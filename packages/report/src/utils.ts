@@ -115,6 +115,7 @@ export function failureCategory(test: LumynTest): LumynFailureCategory | undefin
 /** Extra filters, combined with the status filter and the search. */
 export interface Facets {
   tag?: string;
+  feature?: string;
   severity?: string;
   project?: string;
   category?: string;
@@ -122,6 +123,7 @@ export interface Facets {
 
 export function matchesFacets(test: LumynTest, spec: ReportSpec, facets: Facets): boolean {
   if (facets.tag && !test.tags.includes(facets.tag)) return false;
+  if (facets.feature && test.feature !== facets.feature) return false;
   if (facets.severity && (test.severity ?? 'normal') !== facets.severity) return false;
   if (facets.project && spec.project !== facets.project) return false;
   if (facets.category && failureCategory(test) !== facets.category) return false;
@@ -130,6 +132,7 @@ export function matchesFacets(test: LumynTest, spec: ReportSpec, facets: Facets)
 
 export function facetOptions(report: LumynReport) {
   const tags = new Set<string>();
+  const features = new Set<string>();
   const severities = new Set<string>();
   const projects = new Set<string>();
   const categories = new Set<string>();
@@ -137,6 +140,7 @@ export function facetOptions(report: LumynReport) {
     if (spec.project) projects.add(spec.project);
     for (const test of spec.tests) {
       test.tags.forEach((tag) => tags.add(tag));
+      if (test.feature) features.add(test.feature);
       if (test.severity) severities.add(test.severity);
       const category = failureCategory(test);
       if (category) categories.add(category);
@@ -144,6 +148,7 @@ export function facetOptions(report: LumynReport) {
   }
   return {
     tags: [...tags].sort(),
+    features: [...features].sort(),
     // "normal" is the implicit default, so it only becomes a choice once some test sets a severity.
     severities: severities.size > 0 ? SEVERITY_ORDER.filter((s) => s === 'normal' || severities.has(s)) : [],
     projects: [...projects].sort(),

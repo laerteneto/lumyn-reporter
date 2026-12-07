@@ -13,10 +13,14 @@ import {
   Timer,
   XCircle,
   Zap,
+  Layers3,
+  Server,
   type LucideIcon,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration } from '../utils';
+import { EnvironmentPanel } from './EnvironmentPanel';
+import { groupResults, ResultBars } from './ResultBars';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -33,11 +37,13 @@ export function Overview({
   onSelect,
   onCategory,
   onTag,
+  onFeature,
 }: {
   report: LumynReport;
   onSelect: (id: string) => void;
   onCategory: (category: string) => void;
   onTag: (tag: string) => void;
+  onFeature: (feature: string) => void;
 }) {
   const { t } = useI18n();
   const failures: Array<{ test: LumynTest; spec: string; project?: string }> = [];
@@ -65,17 +71,19 @@ export function Overview({
     .slice(0, 5);
   const maxDuration = slowest[0]?.test.durationMs ?? 1;
 
-  const tagStats = new Map<string, { passed: number; failed: number; other: number }>();
-  for (const { test } of allTests) {
-    for (const tag of test.tags) {
-      const entry = tagStats.get(tag) ?? { passed: 0, failed: 0, other: 0 };
-      if (test.status === 'passed') entry.passed += 1;
-      else if (test.status === 'failed') entry.failed += 1;
-      else entry.other += 1;
-      tagStats.set(tag, entry);
-    }
-  }
-  const tags = [...tagStats.entries()].sort((a, b) => b[1].failed - a[1].failed || a[0].localeCompare(b[0]));
+  const tagGroups = groupResults(
+    allTests.map(({ test }) => test),
+    (test) => test.tags,
+    (tag) => `@${tag}`,
+  );
+  const featureGroups = groupResults(
+    allTests.map(({ test }) => test),
+    (test) => (test.feature ? [test.feature] : []),
+    (feature) => {
+      const epic = allTests.find(({ test }) => test.feature === feature)?.test.epic;
+      return epic ? `${epic} › ${feature}` : feature;
+    },
+  );
   const maxSpecDuration = Math.max(...report.specs.map((s) => s.durationMs), 1);
 
   const row = (
@@ -229,40 +237,23 @@ export function Overview({
             <Tag className="size-4 text-slate-400" />
             {t.byTag}
           </h3>
-          {tags.length === 0 ? (
+          {tagGroups.length === 0 ? (
             <p className="text-xs text-slate-500">{t.noTags}</p>
           ) : (
-            <ul className="space-y-1.5">
-              {tags.map(([tag, counts]) => {
-                const total = counts.passed + counts.failed + counts.other;
-                return (
-                  <li key={tag}>
-                    <button
-                      onClick={() => onTag(tag)}
-                      className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    >
-                      <span className="flex items-center justify-between gap-3 text-xs">
-                        <span className="font-medium text-violet-700 dark:text-violet-300">@{tag}</span>
-                        <span className="tabular-nums text-slate-500">
-                          {counts.passed}/{total - counts.other}
-                        </span>
-                      </span>
-                      <span className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                        <span className="bg-emerald-500" style={{ width: `${(counts.passed / total) * 100}%` }} />
-                        <span className="bg-rose-500" style={{ width: `${(counts.failed / total) * 100}%` }} />
-                        <span
-                          className="bg-slate-300 dark:bg-slate-600"
-                          style={{ width: `${(counts.other / total) * 100}%` }}
-                        />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ResultBars groups={tagGroups} onSelect={onTag} />
           )}
         </section>
       </div>
+
+      {featureGroups.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <Layers3 className="size-4 text-slate-400" />
+            {t.byFeature}
+          </h3>
+          <ResultBars groups={featureGroups} onSelect={onFeature} />
+        </section>
+      )}
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.specsTitle}</h3>
@@ -322,6 +313,13 @@ export function Overview({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+          <Server className="size-4 text-slate-400" />
+          {t.environment}
+        </h3>
+        <EnvironmentPanel environment={report.environment} />
       </section>
     </div>
   );

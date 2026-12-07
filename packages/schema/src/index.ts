@@ -53,6 +53,8 @@ export interface LumynStep {
   state: LumynStepState;
   /** `parent` commands start a chain; `child` commands (assertions, `.click()`…) belong to the previous parent. */
   kind: 'parent' | 'child' | 'system';
+  /** Nesting level inside groups/custom steps (`cy.lumynStep`, `cy.within`, Playwright `test.step`). 0 = top level. */
+  depth?: number;
   /** Hook that produced the step, e.g. `before each`. Absent when the step comes from the test body. */
   hook?: string;
   startedAt: number;
@@ -83,6 +85,12 @@ export interface LumynConsoleEntry {
 export type LumynFailureCategory = 'assertion' | 'element' | 'timeout' | 'app-error' | 'network' | 'other';
 
 export type LumynSeverity = 'blocker' | 'critical' | 'normal' | 'minor' | 'trivial';
+
+/** A value the test ran with (data-driven tests): `{ name: 'user', value: 'admin' }`. */
+export interface LumynParameter {
+  name: string;
+  value: string;
+}
 
 export interface LumynLink {
   /** `issue` (bug tracker), `tms` (test case management) or any other link. */
@@ -126,11 +134,19 @@ export interface LumynTest {
   /** Free text (Markdown not rendered yet) describing what the test checks. */
   description?: string;
   links?: LumynLink[];
+  parameters?: LumynParameter[];
+  /** Behavior hierarchy (like Allure's "Behaviors"): epic › feature › story. */
+  epic?: string;
+  feature?: string;
+  story?: string;
   location?: { file: string; line?: number; column?: number };
 }
 
 /** Metadata an adapter can attach to a test (from annotations, commands, labels…). */
-export type LumynTestMeta = Pick<LumynTest, 'severity' | 'owner' | 'description' | 'links'>;
+export type LumynTestMeta = Pick<
+  LumynTest,
+  'severity' | 'owner' | 'description' | 'links' | 'parameters' | 'epic' | 'feature' | 'story'
+>;
 
 export interface LumynSpecResult {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -156,6 +172,8 @@ export interface LumynEnvironment {
   node?: string;
   baseUrl?: string;
   ci?: { provider?: string; buildUrl?: string; branch?: string; commit?: string };
+  /** Free key/values chosen by the team (app version, test server, data set…), like Allure's environment. */
+  custom?: Record<string, string>;
 }
 
 export interface LumynRunInfo {

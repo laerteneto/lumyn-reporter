@@ -68,7 +68,10 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
                   <span className="pt-0.5">
                     {system ? <Globe className="size-4 text-slate-400" /> : <StepIcon state={step.state} />}
                   </span>
-                  <span className={cx('min-w-0 flex-1', step.kind === 'child' && 'pl-4')}>
+                  <span
+                    className={cx('min-w-0 flex-1', step.kind === 'child' && 'pl-4')}
+                    style={step.depth ? { marginLeft: step.depth * 16 } : undefined}
+                  >
                     <span
                       className={cx(
                         'mr-2 inline-block rounded px-1.5 py-px font-mono text-[11px] font-semibold uppercase',
@@ -76,7 +79,9 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
                           ? 'text-slate-400'
                           : step.name === 'assert'
                             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                            : step.name === 'step'
+                              ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
                         step.state === 'failed' && 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
                       )}
                     >

@@ -4,7 +4,13 @@ describe('Login @auth', () => {
   });
 
   it('signs in with valid credentials @smoke', () => {
-    cy.lumyn({ severity: 'critical', tms: 'https://example.com/test-cases/LOGIN-1' });
+    cy.lumyn({
+      severity: 'critical',
+      tms: 'https://example.com/test-cases/LOGIN-1',
+      epic: 'Accounts',
+      feature: 'Login',
+      parameters: { user: 'ana@lumyn.dev' },
+    });
     cy.get('#email').type('ana@lumyn.dev');
     cy.get('#password').type('secret');
     cy.get('#login-btn').click();

@@ -11,10 +11,12 @@ import {
   Download,
   ExternalLink,
   FileCode2,
+  Layers3,
   Film,
   Link2,
   ListChecks,
   Paperclip,
+  SlidersHorizontal,
   Tag,
   Terminal,
   User,
@@ -131,6 +133,20 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
         </div>
       </div>
 
+      {(test.epic || test.feature || test.story) && (
+        <nav className="flex flex-wrap items-center gap-1.5 text-xs">
+          <Layers3 className="size-3.5 text-slate-400" />
+          {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
+            <span key={i} className="inline-flex items-center gap-1.5">
+              {i > 0 && <ChevronRight className="size-3 text-slate-400" />}
+              <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                {part}
+              </span>
+            </span>
+          ))}
+        </nav>
+      )}
+
       {test.description && (
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
           {test.description}
@@ -188,6 +204,23 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
             </button>
           ))}
         </div>
+      )}
+
+      {test.parameters && test.parameters.length > 0 && (
+        <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
+          <dl className="grid grid-cols-[auto_1fr] overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-800">
+            {test.parameters.map((parameter) => (
+              <div key={parameter.name} className="contents">
+                <dt className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-medium text-slate-600 last-of-type:border-b-0 dark:border-slate-800/80 dark:bg-slate-900 dark:text-slate-400">
+                  {parameter.name}
+                </dt>
+                <dd className="border-b border-slate-100 px-3 py-1.5 font-mono text-xs break-all text-slate-800 dark:border-slate-800/80 dark:text-slate-200">
+                  {parameter.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
       )}
 
       {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}

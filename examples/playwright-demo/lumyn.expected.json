@@ -15,7 +15,10 @@
       "status": "passed",
       "severity": "critical",
       "linkTypes": ["tms"],
-      "hooks": ["before each"]
+      "hooks": ["before each"],
+      "epic": "Accounts",
+      "feature": "Login",
+      "parameters": ["user"]
     },
     {
       "title": "calculates the cart total",
@@ -25,16 +28,30 @@
       "category": "assertion",
       "linkTypes": ["issue"],
       "attachments": ["cart", "trace", "video"],
-      "codeFrame": true
+      "codeFrame": true,
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"]
     },
     {
       "title": "places an order with many items",
       "status": "failed",
       "severity": "blocker",
       "owner": "Bruno Lima",
-      "category": "assertion"
+      "category": "assertion",
+      "feature": "Checkout",
+      "groupedStep": "add every product"
     },
-    { "title": "loads the shop eventually (flaky on purpose)", "status": "passed", "flaky": true },
-    { "title": "supports single sign-on (not implemented yet)", "status": "pending" }
-  ]
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "flaky": true
+    },
+    {
+      "title": "supports single sign-on (not implemented yet)",
+      "status": "pending"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"]
 }

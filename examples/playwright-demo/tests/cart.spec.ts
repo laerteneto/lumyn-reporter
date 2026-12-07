@@ -22,6 +22,11 @@ test.describe('Shopping cart @checkout', () => {
         { type: 'owner', description: 'Ana Souza' },
         { type: 'description', description: 'The total must be the sum of every item in the cart.' },
         { type: 'issue', description: 'https://github.com/laerteneto/lumyn-reporter/issues/1' },
+        { type: 'epic', description: 'Shop' },
+        { type: 'feature', description: 'Cart' },
+        { type: 'story', description: 'Totals' },
+        { type: 'parameter', description: 'products=Notebook, Pen' },
+        { type: 'parameter', description: 'expectedTotal=25.40' },
       ],
     },
     async ({ page }, testInfo) => {
@@ -48,6 +53,9 @@ test.describe('Shopping cart @checkout', () => {
         annotation: [
           { type: 'severity', description: 'blocker' },
           { type: 'owner', description: 'Bruno Lima' },
+          { type: 'epic', description: 'Shop' },
+          { type: 'feature', description: 'Checkout' },
+          { type: 'story', description: 'Place order' },
         ],
       },
       async ({ page }) => {

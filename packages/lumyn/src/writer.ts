@@ -78,6 +78,38 @@ export function detectCi(env: NodeJS.ProcessEnv = process.env): LumynEnvironment
   if (env.CIRCLECI) {
     return { provider: 'CircleCI', buildUrl: env.CIRCLE_BUILD_URL, branch: env.CIRCLE_BRANCH, commit: env.CIRCLE_SHA1 };
   }
+  if (env.TF_BUILD) {
+    return {
+      provider: 'Azure DevOps',
+      buildUrl:
+        env.SYSTEM_COLLECTIONURI && env.SYSTEM_TEAMPROJECT && env.BUILD_BUILDID
+          ? `${env.SYSTEM_COLLECTIONURI}${env.SYSTEM_TEAMPROJECT}/_build/results?buildId=${env.BUILD_BUILDID}`
+          : undefined,
+      branch: env.SYSTEM_PULLREQUEST_SOURCEBRANCH || env.BUILD_SOURCEBRANCHNAME,
+      commit: env.BUILD_SOURCEVERSION,
+    };
+  }
+  if (env.BITBUCKET_BUILD_NUMBER) {
+    return {
+      provider: 'Bitbucket Pipelines',
+      buildUrl:
+        env.BITBUCKET_GIT_HTTP_ORIGIN &&
+        `${env.BITBUCKET_GIT_HTTP_ORIGIN}/addon/pipelines/home#!/results/${env.BITBUCKET_BUILD_NUMBER}`,
+      branch: env.BITBUCKET_BRANCH,
+      commit: env.BITBUCKET_COMMIT,
+    };
+  }
+  if (env.BUILDKITE) {
+    return {
+      provider: 'Buildkite',
+      buildUrl: env.BUILDKITE_BUILD_URL,
+      branch: env.BUILDKITE_BRANCH,
+      commit: env.BUILDKITE_COMMIT,
+    };
+  }
+  if (env.TEAMCITY_VERSION) {
+    return { provider: 'TeamCity', branch: env.BRANCH_NAME, commit: env.BUILD_VCS_NUMBER };
+  }
   if (env.CI) return { provider: 'CI' };
   return undefined;
 }

@@ -67,7 +67,13 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
         title: 'total',
         attempt: 1,
         startedAt: 2_000,
-        meta: { severity: 'critical', owner: 'Ana', links: [{ type: 'issue', url: 'https://jira/SHOP-1' }] },
+        meta: {
+          severity: 'critical',
+          owner: 'Ana',
+          links: [{ type: 'issue', url: 'https://jira/SHOP-1' }],
+          parameters: [{ name: 'items', value: '2' }],
+          feature: 'Cart',
+        },
         attachments: [{ name: 'cart', contentType: 'application/json', content: '{"items":2}' }],
       }),
     );
@@ -115,6 +121,7 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
       owner: 'Ana',
     });
     expect(total.links).toEqual([{ type: 'issue', url: 'https://jira/SHOP-1' }]);
+    expect(total).toMatchObject({ feature: 'Cart', parameters: [{ name: 'items', value: '2' }] });
     expect(total.attempts).toHaveLength(2);
     expect(total.attempts[0].screenshots).toHaveLength(1);
     expect(total.attempts[1].screenshots).toHaveLength(0);

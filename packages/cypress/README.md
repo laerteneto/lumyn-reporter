@@ -55,10 +55,28 @@ it('calculates the cart total', () => {
     description: 'The total must be the sum of every item.',
     issue: 'https://jira.example.com/browse/SHOP-12', // or a list
     tms: 'https://tms.example.com/cases/77',
+    epic: 'Shop', // behavior hierarchy: epic › feature › story
+    feature: 'Cart',
+    story: 'Totals',
+    parameters: { user: 'admin', products: ['Notebook', 'Pen'] }, // data-driven values
   });
   cy.request('/api/cart').then(({ body }) => cy.lumynAttach('cart response', body)); // objects → JSON
 });
 ```
+
+## Custom steps
+
+Group commands under a named step — in the report and in the Cypress Command Log:
+
+```js
+cy.lumynStep('Add every product', () => {
+  cy.get('.add').each(($button) => cy.wrap($button).click());
+});
+```
+
+Commands that Cypress already groups (`cy.within`, `cy.session`…) are nested in the report too.
+
+TypeScript projects get types for `cy.lumyn`, `cy.lumynAttach` and `cy.lumynStep` from the support import.
 
 ## Your own `setupNodeEvents` listeners
 
@@ -92,14 +110,15 @@ Then `npx cypress run --browser webkit`.
 
 ## Options
 
-| Option           | Default             | Description                                            |
-| ---------------- | ------------------- | ------------------------------------------------------ |
-| `resultsDir`     | `lumyn-results`     | Raw results (one JSON per spec + attachments)          |
-| `reportDir`      | `lumyn-report`      | Generated HTML report                                  |
-| `reportTitle`    | `Lumyn Test Report` | Title shown in the report                              |
-| `cleanResults`   | `true`              | Delete previous results when the run starts            |
-| `generateReport` | `true`              | Build the HTML report at the end of `cypress run`      |
-| `includeVideo`   | `true`              | Copy spec videos into the report (needs `video: true`) |
+| Option           | Default             | Description                                                         |
+| ---------------- | ------------------- | ------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`     | Raw results (one JSON per spec + attachments)                       |
+| `reportDir`      | `lumyn-report`      | Generated HTML report                                               |
+| `reportTitle`    | `Lumyn Test Report` | Title shown in the report                                           |
+| `cleanResults`   | `true`              | Delete previous results when the run starts                         |
+| `generateReport` | `true`              | Build the HTML report at the end of `cypress run`                   |
+| `includeVideo`   | `true`              | Copy spec videos into the report (needs `video: true`)              |
+| `environment`    | —                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }` |
 
 ## CLI
 

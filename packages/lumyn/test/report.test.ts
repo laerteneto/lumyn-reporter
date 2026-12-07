@@ -136,6 +136,21 @@ describe('loadResults / buildReport', () => {
     expect(buildReport(loadResults(dir), { title: 'Custom' }).title).toBe('Custom');
   });
 
+  it('merges custom environment values from several runs', () => {
+    const dir = tempDir();
+    const writer = new ResultsWriter(dir);
+    writer.writeSpec(spec('a.cy.js', [makeTest('t')]));
+    writer.writeRun({
+      ...run('a', 'cypress'),
+      environment: { framework: { name: 'cypress' }, custom: { App: '1.2', Server: 'eu' } },
+    });
+    writer.writeRun({
+      ...run('b', 'cypress'),
+      environment: { framework: { name: 'cypress' }, custom: { App: '1.2', Server: 'us' } },
+    });
+    expect(buildReport(loadResults(dir)).environment.custom).toEqual({ App: '1.2', Server: 'eu / us' });
+  });
+
   it('fails clearly when a results folder does not exist', () => {
     expect(() => loadResults('/definitely/not/here')).toThrow(/results directory not found/);
   });

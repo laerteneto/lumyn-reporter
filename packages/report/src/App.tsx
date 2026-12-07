@@ -149,6 +149,7 @@ export function App({ report }: { report: LumynReport }) {
                   setFacets({ category });
                 }}
                 onTag={(tag) => setFacets({ tag })}
+                onFeature={(feature) => setFacets({ feature })}
               />
             )}
           </main>

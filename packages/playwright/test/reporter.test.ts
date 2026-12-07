@@ -36,8 +36,24 @@ describe('playwright-lumyn-reporter', () => {
         { type: 'issue', description: 'https://jira/SHOP-1' },
         { type: 'skip' },
         { type: 'severity', description: 'whatever' },
+        { type: 'epic', description: 'Shop' },
+        { type: 'feature', description: 'Cart' },
+        { type: 'story', description: 'Totals' },
+        { type: 'parameter', description: 'user=admin' },
+        { type: 'parameter', description: 'plan: pro' },
       ]),
-    ).toEqual({ severity: 'critical', owner: 'Ana', links: [{ type: 'issue', url: 'https://jira/SHOP-1' }] });
+    ).toEqual({
+      severity: 'critical',
+      owner: 'Ana',
+      links: [{ type: 'issue', url: 'https://jira/SHOP-1' }],
+      epic: 'Shop',
+      feature: 'Cart',
+      story: 'Totals',
+      parameters: [
+        { name: 'user', value: 'admin' },
+        { name: 'plan', value: 'pro' },
+      ],
+    });
   });
 
   it('writes steps, errors, attachments, console and flaky status per project', () => {
@@ -84,7 +100,7 @@ describe('playwright-lumyn-reporter', () => {
               step('pw:api', 'Navigate', [], { subtitle: '/index.html' }),
             ]),
           ]),
-          step('pw:api', 'Click', [], { subtitle: "getByRole('button')" }),
+          step('test.step', 'add items', [step('pw:api', 'Click', [], { subtitle: "getByRole('button')" })]),
           step('expect', 'Expect "toHaveText"', [], { subtitle: "locator('#total')", error: { message: 'mismatch' } }),
         ],
         attachments: [
@@ -142,9 +158,11 @@ describe('playwright-lumyn-reporter', () => {
     expect(first.error!.message).not.toContain('\u001b');
     expect(first.steps.map((s) => [s.name, s.message, s.hook ?? '-', s.state])).toEqual([
       ['navigate', '/index.html', 'before each', 'passed'],
+      ['step', 'add items', '-', 'passed'],
       ['click', "getByRole('button')", '-', 'passed'],
       ['expect', 'locator(\'#total\')  "toHaveText"', '-', 'failed'],
     ]);
+    expect(first.steps.map((s) => s.depth ?? 0)).toEqual([0, 0, 1, 0]);
     expect(first.screenshots).toHaveLength(1);
     expect(first.attachments!.map((a) => a.contentType)).toEqual(['video/webm']);
     expect(first.console).toEqual([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }]);

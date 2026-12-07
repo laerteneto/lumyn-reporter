@@ -102,6 +102,18 @@ export interface BuildReportOptions {
   generator?: { name: string; version: string };
 }
 
+/** Custom environment values from several runs; a key with different values lists them all. */
+function mergeCustom(maps: Array<Record<string, string> | undefined>): Record<string, string> | undefined {
+  const values = new Map<string, Set<string>>();
+  for (const map of maps) {
+    for (const [key, value] of Object.entries(map ?? {})) {
+      values.set(key, (values.get(key) ?? new Set<string>()).add(String(value)));
+    }
+  }
+  if (values.size === 0) return undefined;
+  return Object.fromEntries([...values].map(([key, set]) => [key, [...set].join(' / ')]));
+}
+
 /** Environment of the report: shared values are kept, values that differ between runs are dropped. */
 function mergeEnvironment(runs: LumynRunInfo[]): LumynEnvironment {
   if (runs.length === 0) return { framework: { name: 'unknown' } };
@@ -117,6 +129,7 @@ function mergeEnvironment(runs: LumynRunInfo[]): LumynEnvironment {
     node: same((e) => e.node) ? first.node : undefined,
     baseUrl: same((e) => e.baseUrl) ? first.baseUrl : undefined,
     ci: first.ci,
+    custom: mergeCustom(runs.map((r) => r.environment.custom)),
   };
 }
 

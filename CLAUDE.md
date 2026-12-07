@@ -42,14 +42,14 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 ## Estado atual
 
-- **Fase 0 concluída.** **Fase 1 em andamento** — detalhes do que foi feito e do que falta em PLAN.md › Progresso.
-  - Testes: `pnpm test` (Vitest, 25 testes: núcleo, plugin Cypress, reporter Playwright).
+- **Fases 0 e 1 concluídas** (detalhes em PLAN.md › Progresso). **Próxima: Fase 2** — adaptadores
+  `jest-lumyn-reporter` e `vitest-lumyn-reporter`, cada um com demo, `lumyn.expected.json` e job no CI.
+  - Testes: `pnpm test` (Vitest, 29 testes: núcleo, plugin Cypress, reporter Playwright).
   - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`:
     Cypress em Electron, Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit.
-  - CI em `.github/workflows/ci.yml` (ainda não rodou no GitHub).
-- Próximos passos da Fase 1: primeira execução do CI no GitHub, parâmetros data-driven, visão por
-  épico/funcionalidade, `cy.lumynStep`, informações de ambiente customizadas.
-- Depois (Fase 2): adaptadores Jest e Vitest; depois (Fase 3): diferenciais (replay, histórico, flaky score…).
+  - CI (`.github/workflows/ci.yml`) verde no GitHub: quality gates, Conventional Commits, matriz de browsers e
+    relatório mesclado como artefato.
+- Depois (Fase 3): diferenciais (replay, histórico, flaky score…), imagens e tabela comparativa no README.
 
 ## Armadilhas técnicas já descobertas
 
@@ -64,9 +64,13 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   Dispositivos (`devices[...]`) usam `defaultBrowserType`, não `browserName`.
 - **Cypress no WebKit**: o Cypress não gera code frame nem stack com source map nos erros (limitação dele);
   o verificador aceita isso via `noCodeFrameBrowsers`.
-- APIs públicas dos adaptadores: Cypress usa comandos `cy.lumyn({...})` / `cy.lumynAttach(...)` e `composeOn(on)`;
-  Playwright usa `annotation` (`severity`, `owner`, `description`, `issue`, `tms`, `link`), `testInfo.attach` e a
-  fixture `playwright-lumyn-reporter/fixture` (anexo `lumyn-console` lido pelo reporter).
+- APIs públicas dos adaptadores: Cypress usa `cy.lumyn({...})` (severity, owner, description, issue, tms, links,
+  parameters, epic, feature, story), `cy.lumynAttach(...)`, `cy.lumynStep(title, fn)` e `composeOn(on)`; Playwright
+  usa `annotation` (mesmos campos; `parameter` como `nome=valor`), `testInfo.attach`, `test.step` e a fixture
+  `playwright-lumyn-reporter/fixture` (anexo `lumyn-console` lido pelo reporter). Os dois aceitam a opção
+  `environment` (valores livres exibidos na seção Ambiente).
+- `cy.lumynStep` usa o agrupamento do Command Log (`Cypress.log({ groupStart: true })` + `endGroup()`); o nível de
+  cada comando vem de `groupLevel` no `log:added` e vira `depth` no passo.
 - Categorias de falha (`categorizeFailure` no núcleo): erros de assert do Playwright sempre trazem
   "waiting for locator" no call log — isso sozinho não significa elemento ausente.
 - **Template do relatório**: o placeholder `__LUMYN_DATA__` deve aparecer uma única vez no HTML; o código da UI

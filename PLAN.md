@@ -110,16 +110,18 @@ Lançamento público recomendado ao fim da Fase 3.
 ### Progresso
 
 - **Fase 0 — concluída.**
-- **Fase 1 — em andamento.** Feito: testes automatizados (Vitest), CI com matriz de browsers + verificação dos
+- **Fase 1 — concluída.** Feito: testes automatizados (Vitest), CI com matriz de browsers + verificação dos
   relatórios + relatório mesclado, Cypress no WebKit, `composeOn` (vários listeners por evento no Cypress),
   metadados (severidade, responsável, descrição, links de issue/TMS), anexos customizados, console do browser no
   Playwright (fixture), categorias de falha ("Por que falhou"), filtros (tag, severidade, browser, motivo),
   gráficos (motivos, mais lentos, por tag, duração por spec), mescla de várias pastas/frameworks, quality gates
   (ESLint, Prettier, markdownlint, TypeScript em testes e demos, Husky, lint-staged, Conventional Commits) e demos
   misturando JavaScript e TypeScript.
-  Falta: rodar o CI no GitHub pela primeira vez, parâmetros de testes data-driven, visão por épico/funcionalidade
-  (como o "Behaviors" do Allure), passos customizados no Cypress (`cy.lumynStep`), informações de ambiente
-  customizadas.
+  CI verde no GitHub, parâmetros de testes data-driven, épico › funcionalidade › história (como o "Behaviors" do
+  Allure) com resultados e filtro por funcionalidade, passos customizados no Cypress (`cy.lumynStep`, também
+  agrupados no Command Log), informações de ambiente customizadas, detecção de 8 provedores de CI e guia de uso
+  por provedor (incluindo a restrição de CSP do Jenkins).
+- **Próxima: Fase 2** — adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`.
 
 ## Compatibilidade
 

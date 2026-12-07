@@ -21,6 +21,10 @@ describe('Shopping cart @checkout', () => {
       owner: 'Ana Souza',
       description: 'The total must be the sum of every item in the cart.',
       issue: 'https://github.com/laerteneto/lumyn-reporter/issues/1',
+      epic: 'Shop',
+      feature: 'Cart',
+      story: 'Totals',
+      parameters: { products: ['Notebook', 'Pen'], expectedTotal: '25.40' },
     });
     cy.contains('.product', 'Notebook').find('button').click();
     cy.contains('.product', 'Pen').find('button').click();
@@ -37,8 +41,10 @@ describe('Shopping cart @checkout', () => {
     });
 
     it('places an order with many items', () => {
-      cy.lumyn({ severity: 'blocker', owner: 'Bruno Lima' });
-      cy.get('.add').each(($btn) => cy.wrap($btn).click());
+      cy.lumyn({ severity: 'blocker', owner: 'Bruno Lima', epic: 'Shop', feature: 'Checkout', story: 'Place order' });
+      cy.lumynStep('add every product', () => {
+        cy.get('.add').each(($btn) => cy.wrap($btn).click());
+      });
       cy.get('#checkout').click();
       cy.get('#checkout-msg').should('have.text', 'Order placed!');
     });

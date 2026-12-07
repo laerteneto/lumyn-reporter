@@ -16,9 +16,13 @@ for developers and QA to debug. One self-contained HTML file: open it with a dou
 - **Deep debugging**: every command/action as a step (grouped by hook), errors with the code frame of the failing
   line, screenshots per attempt, videos, Playwright traces, browser console and uncaught exceptions
 - **Flaky tests**: retries shown as attempts, flaky tests detected automatically
-- **Metadata**: severity, owner, description, issue / test-case links and custom attachments
-- **Filters and charts**: search, status, tag, severity, browser and failure reason; slowest tests, results by tag
+- **Metadata**: severity, owner, description, issue / test-case links, parameters of data-driven tests,
+  epic › feature › story, custom steps and attachments, plus your own environment values
+- **Filters and charts**: search, status, tag, feature, severity, browser and failure reason; slowest tests,
+  results by tag and by feature
 - **One report for everything**: merge results from parallel CI machines and from different frameworks
+- **Any CI**: GitHub Actions, GitLab, Jenkins, Azure DevOps, CircleCI, Bitbucket… (branch, commit and build link
+  detected automatically)
 - English and Portuguese, light and dark theme, deep links, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`)
 
 ## Frameworks

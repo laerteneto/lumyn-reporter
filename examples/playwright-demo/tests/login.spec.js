@@ -16,6 +16,9 @@ test.describe('Login @auth', () => {
       annotation: [
         { type: 'severity', description: 'critical' },
         { type: 'tms', description: 'https://example.com/test-cases/LOGIN-1' },
+        { type: 'epic', description: 'Accounts' },
+        { type: 'feature', description: 'Login' },
+        { type: 'parameter', description: 'user=ana@lumyn.dev' },
       ],
     },
     async ({ page }) => {

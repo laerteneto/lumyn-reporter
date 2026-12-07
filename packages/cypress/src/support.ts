@@ -116,6 +116,8 @@ interface LogAttrs {
   event?: boolean;
   url?: string;
   err?: { message?: string };
+  /** Depth inside Cypress log groups (cy.within, cy.session, cy.lumynStep…). */
+  groupLevel?: number;
 }
 
 /** Name of the hook currently running (`before each`, `after all`…), or undefined inside the test body. */
@@ -153,6 +155,7 @@ function upsertStep(attrs: LogAttrs, isNew: boolean): void {
       state,
       kind: attrs.event ? 'system' : attrs.type === 'child' ? 'child' : 'parent',
       hook: currentHookName(),
+      depth: attrs.groupLevel && attrs.groupLevel > 0 ? attrs.groupLevel : undefined,
       startedAt: now,
       url: attrs.url,
       error: attrs.err?.message ? truncate(attrs.err.message) : undefined,
@@ -293,6 +296,14 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     ? new Date(attrs.wallClockStartedAt).getTime()
     : (buffer?.startedAt ?? Date.now());
 
+  // Steps still running when the attempt ended (e.g. a cy.lumynStep interrupted by a failure) take its outcome.
+  for (const step of buffer?.steps ?? []) {
+    if (step.state === 'pending') {
+      step.state = attrs.state === 'failed' ? 'failed' : 'passed';
+      step.durationMs = Date.now() - step.startedAt;
+    }
+  }
+
   send({
     type: 'test:end',
     spec: Cypress.spec.relative,
@@ -326,14 +337,27 @@ export interface LumynCommandMeta {
   issue?: string | string[];
   tms?: string | string[];
   links?: LumynLink[];
+  /** Values a data-driven test ran with, e.g. `{ user: 'admin', plan: 'pro' }`. */
+  parameters?: Record<string, unknown>;
+  epic?: string;
+  feature?: string;
+  story?: string;
 }
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
-      /** Adds Lumyn metadata to the current test: severity, owner, description and links. */
+      /**
+       * Adds Lumyn metadata to the current test: severity, owner, description, links, parameters and
+       * epic / feature / story.
+       */
       lumyn(meta: LumynCommandMeta): Chainable<void>;
+      /**
+       * Groups the commands run inside `fn` under a named step, in the Lumyn report and in the Cypress Command Log.
+       * @example cy.lumynStep('Add two products', () => { cy.get('.add').first().click() })
+       */
+      lumynStep(title: string, fn: () => void): Chainable<void>;
       /**
        * Attaches text or JSON to the current test in the Lumyn report.
        * Objects are saved as JSON. Default content type: `text/plain` (or `application/json` for objects).
@@ -358,6 +382,40 @@ Cypress.Commands.add('lumyn', (meta: LumynCommandMeta) => {
     ...(meta.links ?? []),
   ];
   if (links.length > 0) target.links = [...(target.links ?? []), ...links];
+  if (meta.parameters) {
+    const parameters = Object.entries(meta.parameters).map(([name, value]) => ({
+      name,
+      // Readable for everyone: lists of simple values become "a, b", anything else is JSON.
+      value:
+        typeof value === 'string'
+          ? value
+          : Array.isArray(value) && value.every((v) => typeof v !== 'object' || v === null)
+            ? value.join(', ')
+            : JSON.stringify(value),
+    }));
+    const byName = new Map((target.parameters ?? []).map((p) => [p.name, p]));
+    for (const parameter of parameters) byName.set(parameter.name, parameter);
+    target.parameters = [...byName.values()];
+  }
+  if (meta.epic) target.epic = meta.epic;
+  if (meta.feature) target.feature = meta.feature;
+  if (meta.story) target.story = meta.story;
+});
+
+Cypress.Commands.add('lumynStep', (title: string, fn: () => void) => {
+  // A Command Log group: commands queued by `fn` are nested under it (they get `groupLevel` > 0).
+  const log = Cypress.log({
+    name: 'step',
+    displayName: 'step',
+    message: title,
+    groupStart: true,
+    autoEnd: false,
+  } as Partial<Cypress.LogConfig> & { groupStart: boolean });
+  fn();
+  cy.then(() => {
+    (log as unknown as { endGroup: () => void }).endGroup();
+    log.end();
+  });
 });
 
 Cypress.Commands.add('lumynAttach', (name: string, content: unknown, contentType?: string) => {

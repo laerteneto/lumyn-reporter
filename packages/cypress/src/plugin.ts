@@ -47,6 +47,8 @@ export interface LumynOptions {
   generateReport?: boolean;
   /** Copy the spec video into the report (requires `video: true`). Default: `true`. */
   includeVideo?: boolean;
+  /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1', Server: 'staging' }`. */
+  environment?: Record<string, string>;
 }
 
 type PluginOn = Cypress.PluginEvents;
@@ -333,6 +335,7 @@ export default async function lumyn(
         node: process.version,
         baseUrl: config.baseUrl ?? undefined,
         ci: detectCi(),
+        custom: options.environment,
       },
     };
     writer.writeRun(runInfo);

@@ -16,7 +16,10 @@
       "status": "passed",
       "severity": "critical",
       "linkTypes": ["tms"],
-      "hooks": ["before each"]
+      "hooks": ["before each"],
+      "epic": "Accounts",
+      "feature": "Login",
+      "parameters": ["user"]
     },
     {
       "title": "calculates the cart total",
@@ -26,13 +29,19 @@
       "category": "assertion",
       "linkTypes": ["issue"],
       "attachments": ["cart"],
-      "codeFrame": true
+      "codeFrame": true,
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"]
     },
     {
       "title": "places an order with many items",
       "status": "failed",
       "severity": "blocker",
-      "category": "app-error"
+      "category": "app-error",
+      "feature": "Checkout",
+      "groupedStep": "add every product"
     },
     {
       "title": "loads the shop eventually (flaky on purpose)",
@@ -49,5 +58,6 @@
       "title": "removes a user",
       "status": "skipped"
     }
-  ]
+  ],
+  "environmentKeys": ["App version", "Test server"]
 }

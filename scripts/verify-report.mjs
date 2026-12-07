@@ -90,11 +90,36 @@ for (const rule of expected.tests ?? []) {
         `${where}: no code frame in the error`,
       );
     }
+    for (const key of ['epic', 'feature', 'story']) {
+      if (rule[key] !== undefined)
+        check(test[key] === rule[key], `${where}: ${key} expected ${rule[key]}, got ${test[key]}`);
+    }
+    for (const name of rule.parameters ?? []) {
+      check(
+        test.parameters?.some((p) => p.name === name),
+        `${where}: missing parameter "${name}"`,
+      );
+    }
+    if (rule.groupedStep) {
+      const steps = test.attempts.flatMap((a) => a.steps);
+      check(
+        steps.some((st) => st.name === 'step' && st.message.includes(rule.groupedStep)),
+        `${where}: missing step "${rule.groupedStep}"`,
+      );
+      check(
+        steps.some((st) => (st.depth ?? 0) > 0),
+        `${where}: no nested steps inside "${rule.groupedStep}"`,
+      );
+    }
     if (rule.hooks) {
       const hooks = new Set(test.attempts.flatMap((a) => a.steps.map((st) => st.hook).filter(Boolean)));
       for (const hook of rule.hooks) check(hooks.has(hook), `${where}: no steps from hook "${hook}"`);
     }
   }
+}
+
+for (const key of expected.environmentKeys ?? []) {
+  check(report.environment.custom?.[key] !== undefined, `environment: missing custom value "${key}"`);
 }
 
 check(!html.includes('__LUMYN_DATA__'), 'index.html still contains the data placeholder');

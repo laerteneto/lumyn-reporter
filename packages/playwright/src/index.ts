@@ -34,6 +34,7 @@ import {
   type LumynConsoleEntry,
   type LumynError,
   type LumynLink,
+  type LumynParameter,
   type LumynSeverity,
   type LumynTestMeta,
   type LumynSpecResult,
@@ -53,6 +54,8 @@ export interface LumynPlaywrightOptions {
   cleanResults?: boolean;
   /** Generate the HTML report when the run ends. Default: `true`. */
   generateReport?: boolean;
+  /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1', Server: 'staging' }`. */
+  environment?: Record<string, string>;
 }
 
 /** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
@@ -64,11 +67,13 @@ type Annotation = { type: string; description?: string };
 
 /**
  * Lumyn metadata from Playwright annotations:
- * `{ type: 'severity' | 'owner' | 'description' | 'issue' | 'tms' | 'link', description: '…' }`.
+ * `{ type: 'severity' | 'owner' | 'description' | 'issue' | 'tms' | 'link' | 'epic' | 'feature' | 'story', description }`
+ * and `{ type: 'parameter', description: 'name=value' }` for data-driven tests.
  */
 export function metaFromAnnotations(annotations: Annotation[]): LumynTestMeta {
   const meta: LumynTestMeta = {};
   const links: LumynLink[] = [];
+  const parameters: LumynParameter[] = [];
   for (const { type, description } of annotations) {
     if (!description) continue;
     const kind = type.toLowerCase();
@@ -77,8 +82,18 @@ export function metaFromAnnotations(annotations: Annotation[]): LumynTestMeta {
     } else if (kind === 'owner') meta.owner = description;
     else if (kind === 'description') meta.description = description;
     else if (kind === 'issue' || kind === 'tms' || kind === 'link') links.push({ type: kind, url: description });
+    else if (kind === 'epic' || kind === 'feature' || kind === 'story') meta[kind] = description;
+    else if (kind === 'parameter') {
+      const separator = description.search(/[=:]/);
+      parameters.push(
+        separator > 0
+          ? { name: description.slice(0, separator).trim(), value: description.slice(separator + 1).trim() }
+          : { name: description, value: '' },
+      );
+    }
   }
   if (links.length > 0) meta.links = links;
+  if (parameters.length > 0) meta.parameters = parameters;
   return meta;
 }
 
@@ -155,6 +170,7 @@ function flattenSteps(steps: TestStep[], out: LumynStep[], depth: number, hook: 
         message: truncate(message, 2000),
         state: step.error ? 'failed' : 'passed',
         kind: depth === 0 ? 'parent' : 'child',
+        depth: depth > 0 ? depth : undefined,
         hook,
         startedAt: step.startTime.getTime(),
         durationMs: Math.max(step.duration, 0),
@@ -379,6 +395,7 @@ export default class LumynReporter implements Reporter {
         node: process.version,
         baseUrl: (this.config?.projects[0]?.use as { baseURL?: string } | undefined)?.baseURL,
         ci: detectCi(),
+        custom: this.options.environment,
       },
     });
 

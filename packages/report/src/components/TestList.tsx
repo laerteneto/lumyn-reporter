@@ -136,6 +136,7 @@ export function TestList({
           ))}
         </div>
         {(options.tags.length > 0 ||
+          options.features.length > 0 ||
           options.severities.length > 0 ||
           options.projects.length > 1 ||
           options.categories.length > 0) && (
@@ -145,6 +146,12 @@ export function TestList({
               onChange={(tag) => onFacets({ ...facets, tag })}
               placeholder={t.allTags}
               options={options.tags.map((tag) => ({ value: tag, label: `@${tag}` }))}
+            />
+            <FacetSelect
+              value={facets.feature}
+              onChange={(feature) => onFacets({ ...facets, feature })}
+              placeholder={t.allFeatures}
+              options={options.features.map((feature) => ({ value: feature, label: feature }))}
             />
             <FacetSelect
               value={facets.severity}

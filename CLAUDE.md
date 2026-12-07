@@ -23,6 +23,10 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   `jest-lumyn-reporter` e `vitest-lumyn-reporter`.
 - **Imagens no README**: o usuário quer screenshots/GIFs da interface no README. Combinado fazer perto do
   lançamento (Fase 3), quando a interface estiver estável — antes disso as imagens ficariam desatualizadas.
+- **Tabela comparativa no README**: o usuário quer uma tabela bem simples com as grandes vantagens do Lumyn
+  frente a concorrentes (Allure, Mochawesome, relatório HTML do Playwright, Cypress Cloud, ReportPortal…).
+  Fazer junto com as imagens (Fase 3): só listar o que já estiver pronto e conferir cada recurso dos
+  concorrentes nas fontes oficiais antes de publicar.
 - **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`;
   demos cobrindo as duas linguagens).
 - **Interface**: um único HTML autocontido (abre via `file://`); idiomas EN (primeiro) e PT; tema claro/escuro;

@@ -17,9 +17,9 @@ jobs:
     name: Typecheck, unit tests, build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -39,13 +39,13 @@ jobs:
       matrix:
         browser: [electron, chrome, firefox, edge, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/Cypress
           key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -59,7 +59,7 @@ jobs:
         run: pnpm exec cypress run --browser ${{ matrix.browser }} || echo "Demo finished with failing tests (expected)"
       - name: Verify the Lumyn report
         run: node scripts/verify-report.mjs examples/cypress-demo
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cypress-${{ matrix.browser }}
@@ -77,9 +77,9 @@ jobs:
       matrix:
         project: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -93,7 +93,7 @@ jobs:
         run: pnpm exec playwright test --project=${{ matrix.project }} || echo "Demo finished with failing tests (expected)"
       - name: Verify the Lumyn report
         run: node scripts/verify-report.mjs examples/playwright-demo
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-${{ matrix.project }}
@@ -108,9 +108,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -118,7 +118,7 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: '0'
       - run: pnpm build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: runs
       - name: Merge every results folder into one report
@@ -126,7 +126,7 @@ jobs:
           args=()
           for dir in runs/*/lumyn-results; do args+=(-r "$dir"); done
           node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI — all browsers"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: merged-report
           path: merged-report

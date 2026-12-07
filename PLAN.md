@@ -95,7 +95,7 @@ examples/
 | **0. Fundação** | Núcleo `lumyn`, adaptadores Cypress e Playwright, HTML único com testes, status, erro, passos, screenshots, vídeos, traces | Ponta a ponta funcionando |
 | **1. Base sólida + paridade Allure** | CI com matriz de browsers, testes automatizados, Cypress no WebKit, anexos, tags, filtros, gráficos, merge de execuções paralelas | Nada básico faltando, sem regressões |
 | **2. Testes de unidade** | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`, API opcional `lumyn.step()` | Cobrir também unidade/integração, em JS e TS |
-| **3. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva, README com imagens/GIFs da interface | O "uau" do lançamento |
+| **3. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva, README com imagens/GIFs da interface e tabela comparativa com concorrentes | O "uau" do lançamento |
 | **4. Time** | Comentário no PR, notificações, quality gates, triagem, quarentena | Uso diário no CI |
 | **5. Plataforma** | Mais adaptadores (WebdriverIO…), Lumyn Server self-hosted opcional | Escala |
 

@@ -43,6 +43,13 @@ fino por framework**. Diferente do Allure, o adaptador já gera o relatório no 
 ### Histórico sem dor
 
 10. `.lumyn/history.json` com adaptadores: local, `gh-pages`, artefato do GitHub Actions, S3
+    - **Quem escolhe o armazenamento é o usuário**, com uma linha de configuração
+      (ex.: `history: { storage: 'gh-pages' | 'artifact' | 's3' }`).
+    - **Padrão sem configuração: histórico local** (pasta do projeto) — funciona na hora na máquina de quem testa.
+    - **Aviso no CI:** se o Lumyn detectar um CI sem armazenamento configurado, avisa que o histórico não vai
+      sobreviver entre execuções e aponta a documentação.
+    - **Documentação obrigatória na entrega:** seção "Histórico" no README do `lumyn` (padrão, `history.storage`,
+      exemplo de cada armazenamento), exemplos no guia de CI e a opção na tabela de cada adaptador.
 11. Tendências: taxa de sucesso, regressão de duração, testes novos/removidos
 
 ### Não técnicos

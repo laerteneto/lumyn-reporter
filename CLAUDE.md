@@ -10,6 +10,9 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 - Mensagens de commit em **Conventional Commits** (`feat(scope): …`, `fix:`, `docs:`, `ci:`, `chore:`…), validadas
   pelo hook `commit-msg` e pelo CI. Escopos sugeridos: lumyn, cypress, playwright, report, schema, demo, ci, deps.
 - Antes de entregar qualquer mudança, rodar `pnpm check` (tipos, ESLint, Prettier, Markdown, testes).
+- **Todo recurso visível para o usuário só está pronto com documentação** (README do pacote afetado e, se for
+  configuração de CI, o guia de CI do `lumyn`). Ex.: o histórico (Fase 3) precisa documentar o padrão local, a opção
+  `history.storage` com exemplo de cada armazenamento e o aviso no CI, que aponta para essa documentação.
 - **Commit, push ou publicação no npm só quando o usuário pedir.**
 - O usuário define nomes e escopo; antes de mudar nomes de pacotes ou o roadmap, perguntar.
 

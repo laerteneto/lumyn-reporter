@@ -82,7 +82,10 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 - Bins de pacotes do workspace (`lumyn`) só são linkados se o `dist` existir na instalação: rodar `pnpm build`
   antes e, se faltar o bin, apagar o `node_modules` do exemplo e rodar `pnpm install` de novo.
 - Hooks de um plugin local bloqueiam `python3 -c` / `node -e` inline: usar heredoc (`python3 - <<'EOF'`).
-- `playwright-webkit` tem `allowBuilds: false` (o script de instalação baixaria o WebKit; o CI instala explicitamente).
+- `playwright-webkit` tem `allowBuilds: false` (o script de instalação baixaria o WebKit).
+- **CI e WebKit**: os jobs do Playwright e o do Cypress · WebKit rodam na imagem `mcr.microsoft.com/playwright:vX-noble`
+  (browsers e bibliotecas já instalados). Instalar com `apt` no runner chegou a levar 20 min em espelhos lentos.
+  Ao atualizar o Playwright, mudar juntos: `@playwright/test`, `playwright-webkit` e a tag da imagem no `ci.yml`.
 - Vitest resolve os pacotes do workspace pelo código-fonte (condição `source` no `exports` do `lumyn`).
 - `.claude/launch.json` tem servidores para os relatórios dos demos (4173 Cypress, 4174 Playwright, 4175 mesclado)
   e a UI em dev (5173). O servidor Python faz cache: após regenerar, recarregar a página sem cache.

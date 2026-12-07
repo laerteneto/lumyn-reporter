@@ -5,7 +5,7 @@ packages:
 allowBuilds:
   cypress: true
   esbuild: true
-  # Downloads WebKit on install; CI installs it explicitly with `playwright install webkit`.
+  # Would download WebKit on install. Locally run `npx playwright install webkit`; CI uses the Playwright image.
   playwright-webkit: false
 
 minimumReleaseAgeExclude:

@@ -65,7 +65,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [electron, chrome, firefox, edge, webkit]
+        # WebKit runs in its own job below (it needs extra system libraries).
+        browser: [electron, chrome, firefox, edge]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -79,9 +80,6 @@ jobs:
           key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Install WebKit
-        if: matrix.browser == 'webkit'
-        run: pnpm --filter lumyn-playwright-demo exec playwright install --with-deps webkit
       - name: Run the demo (some tests fail on purpose)
         working-directory: examples/cypress-demo
         run: pnpm exec cypress run --browser ${{ matrix.browser }} || echo "Demo finished with failing tests (expected)"
@@ -96,10 +94,51 @@ jobs:
             examples/cypress-demo/lumyn-results
           if-no-files-found: warn
 
+  cypress-webkit:
+    name: Cypress demo · webkit
+    needs: checks
+    runs-on: ubuntu-latest
+    # The official Playwright image already has WebKit and its system libraries: installing them with apt on the
+    # runner took up to 20 minutes on slow mirrors. Keep the tag in sync with @playwright/test / playwright-webkit.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the few libraries Cypress needs on top of the Playwright image
+        run: apt-get update && apt-get install -y --no-install-recommends libgtk2.0-0t64 libnotify-dev libgbm-dev xauth
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-container-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Run the demo (some tests fail on purpose)
+        working-directory: examples/cypress-demo
+        run: pnpm exec cypress run --browser webkit || echo "Demo finished with failing tests (expected)"
+      - name: Verify the Lumyn report
+        run: node scripts/verify-report.mjs examples/cypress-demo
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cypress-webkit
+          path: |
+            examples/cypress-demo/lumyn-report
+            examples/cypress-demo/lumyn-results
+          if-no-files-found: warn
+
   playwright:
     name: Playwright demo · ${{ matrix.project }}
     needs: checks
     runs-on: ubuntu-latest
+    # Browsers and system libraries come preinstalled. Keep the tag in sync with @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -115,7 +154,6 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: '0'
       - run: pnpm build
-      - run: pnpm --filter lumyn-playwright-demo exec playwright install --with-deps ${{ matrix.project }}
       - name: Run the demo (some tests fail on purpose)
         working-directory: examples/playwright-demo
         run: pnpm exec playwright test --project=${{ matrix.project }} || echo "Demo finished with failing tests (expected)"
@@ -132,7 +170,7 @@ jobs:
 
   merged-report:
     name: Merged report (all browsers, both frameworks)
-    needs: [cypress, playwright]
+    needs: [cypress, cypress-webkit, playwright]
     if: always()
     runs-on: ubuntu-latest
     steps:

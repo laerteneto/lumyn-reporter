@@ -4,6 +4,7 @@ describe('Login @auth', () => {
   });
 
   it('signs in with valid credentials @smoke', () => {
+    cy.lumyn({ severity: 'critical', tms: 'https://example.com/test-cases/LOGIN-1' });
     cy.get('#email').type('ana@lumyn.dev');
     cy.get('#password').type('secret');
     cy.get('#login-btn').click();

@@ -19,8 +19,10 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   - Diferente do Allure, o adaptador gera o relatório sozinho no fim da execução.
 - **Cypress: somente versão 16+.** Nada de compatibilidade com versões antigas.
 - **Browsers a cobrir**: Chrome, Edge, Firefox, WebKit (Safari) e Electron — no Cypress e no Playwright.
-- **Testes de unidade (Fase 2)**: adaptadores para Jest e Vitest, logo após a Fase 1. Nomes sugeridos
-  `jest-lumyn-reporter` / `vitest-lumyn-reporter` — confirmar com o usuário antes de criar.
+- **Testes de unidade (Fase 2)**: adaptadores para Jest e Vitest, logo após a Fase 1. Nomes confirmados:
+  `jest-lumyn-reporter` e `vitest-lumyn-reporter`.
+- **Imagens no README**: o usuário quer screenshots/GIFs da interface no README. Combinado fazer perto do
+  lançamento (Fase 3), quando a interface estiver estável — antes disso as imagens ficariam desatualizadas.
 - **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`;
   demos cobrindo as duas linguagens).
 - **Interface**: um único HTML autocontido (abre via `file://`); idiomas EN (primeiro) e PT; tema claro/escuro;
@@ -30,16 +32,13 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 ## Estado atual
 
-- **Fase 0 concluída**: núcleo + adaptadores Cypress e Playwright funcionando ponta a ponta.
-  - Cypress demo verificado em Electron, Chrome, Edge e Firefox.
-  - Playwright demo verificado em Chromium, Firefox e WebKit (Playwright 1.65.2, cujos browsers já estão no cache).
-- Próximos passos (Fase 1 — ver PLAN.md):
-  1. Testar o Cypress no WebKit (`experimentalWebKitSupport` + `playwright-webkit`).
-  2. CI (GitHub Actions) com matriz de browsers rodando os dois demos.
-  3. Testes automatizados do núcleo e dos adaptadores.
-  4. Playwright: fixture opcional para capturar o console do browser (o reporter não tem acesso).
-  5. Cypress: composição de listeners (o Cypress aceita só um handler por evento em `setupNodeEvents`).
-  6. Paridade com o Allure: anexos customizados, gráficos, categorias de falha, etc.
+- **Fase 0 concluída.** **Fase 1 em andamento** — detalhes do que foi feito e do que falta em PLAN.md › Progresso.
+  - Testes: `pnpm test` (Vitest, 25 testes: núcleo, plugin Cypress, reporter Playwright).
+  - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`:
+    Cypress em Electron, Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit.
+  - CI em `.github/workflows/ci.yml` (ainda não rodou no GitHub).
+- Próximos passos da Fase 1: primeira execução do CI no GitHub, parâmetros data-driven, visão por
+  épico/funcionalidade, `cy.lumynStep`, informações de ambiente customizadas.
 - Depois (Fase 2): adaptadores Jest e Vitest; depois (Fase 3): diferenciais (replay, histórico, flaky score…).
 
 ## Armadilhas técnicas já descobertas
@@ -53,6 +52,13 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 - Nome do hook de cada passo: `Cypress.state('runnable')` com `type === 'hook'` no momento do `log:added`.
 - Playwright 1.65: o título do passo é curto (`Click`); o alvo (locator/URL) vem em `step.subtitle`.
   Dispositivos (`devices[...]`) usam `defaultBrowserType`, não `browserName`.
+- **Cypress no WebKit**: o Cypress não gera code frame nem stack com source map nos erros (limitação dele);
+  o verificador aceita isso via `noCodeFrameBrowsers`.
+- APIs públicas dos adaptadores: Cypress usa comandos `cy.lumyn({...})` / `cy.lumynAttach(...)` e `composeOn(on)`;
+  Playwright usa `annotation` (`severity`, `owner`, `description`, `issue`, `tms`, `link`), `testInfo.attach` e a
+  fixture `playwright-lumyn-reporter/fixture` (anexo `lumyn-console` lido pelo reporter).
+- Categorias de falha (`categorizeFailure` no núcleo): erros de assert do Playwright sempre trazem
+  "waiting for locator" no call log — isso sozinho não significa elemento ausente.
 - **Template do relatório**: o placeholder `__LUMYN_DATA__` deve aparecer uma única vez no HTML; o código da UI
   não pode conter essa string (detecta dados com `startsWith('{')`).
 
@@ -62,13 +68,18 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 - Bins de pacotes do workspace (`lumyn`) só são linkados se o `dist` existir na instalação: rodar `pnpm build`
   antes e, se faltar o bin, apagar o `node_modules` do exemplo e rodar `pnpm install` de novo.
 - Hooks de um plugin local bloqueiam `python3 -c` / `node -e` inline: usar heredoc (`python3 - <<'EOF'`).
-- `.claude/launch.json` tem servidores para ver os relatórios dos demos (portas 4173 e 4174) e a UI em dev (5173).
+- `playwright-webkit` tem `allowBuilds: false` (o script de instalação baixaria o WebKit; o CI instala explicitamente).
+- Vitest resolve os pacotes do workspace pelo código-fonte (condição `source` no `exports` do `lumyn`).
+- `.claude/launch.json` tem servidores para os relatórios dos demos (4173 Cypress, 4174 Playwright, 4175 mesclado)
+  e a UI em dev (5173). O servidor Python faz cache: após regenerar, recarregar a página sem cache.
 
 ## Comandos
 
 ```bash
 pnpm install && pnpm build
+pnpm test && pnpm typecheck
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
-pnpm typecheck
+pnpm demo:merged         # examples/merged-report/index.html
+pnpm verify:demos
 ```

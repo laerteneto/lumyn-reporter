@@ -7,6 +7,7 @@ import {
   type LumynRunInfo,
   type LumynSpecResult,
 } from '@lumyn/schema';
+import { categorizeFailure } from './categories.js';
 import { computeStats } from './stats.js';
 
 export const DATA_PLACEHOLDER = '__LUMYN_DATA__';
@@ -38,30 +39,85 @@ function readJson<T>(file: string): T | undefined {
   }
 }
 
-/** Reads every run/spec file in a results directory (works with results merged from parallel machines). */
-export function loadResults(resultsDir: string): LoadedResults {
-  if (!existsSync(resultsDir)) throw new Error(`Lumyn: results directory not found: ${resultsDir}`);
+/**
+ * Combines results of the same spec reported by different machines (e.g. Playwright shards that split one
+ * file). Tests are merged by id; when the same test appears twice, the most recent run wins.
+ */
+export function mergeSpecs(specs: LumynSpecResult[]): LumynSpecResult[] {
+  const byId = new Map<string, LumynSpecResult>();
+  for (const spec of specs) {
+    const existing = byId.get(spec.id);
+    if (!existing) {
+      byId.set(spec.id, { ...spec, tests: [...spec.tests] });
+      continue;
+    }
+    const tests = new Map(existing.tests.map((t) => [t.id, t]));
+    for (const test of spec.tests) {
+      const previous = tests.get(test.id);
+      const start = (t: typeof test) => t.attempts[0]?.startedAt ?? 0;
+      if (!previous || start(test) >= start(previous)) tests.set(test.id, test);
+    }
+    const startedAt = Math.min(existing.startedAt, spec.startedAt);
+    const end = Math.max(existing.startedAt + existing.durationMs, spec.startedAt + spec.durationMs);
+    byId.set(spec.id, {
+      ...existing,
+      startedAt,
+      durationMs: end - startedAt,
+      tests: [...tests.values()],
+      video: existing.video ?? spec.video,
+      error: existing.error ?? spec.error,
+    });
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Reads every run/spec file in one or more results directories — e.g. one folder per CI machine,
+ * or results from different frameworks — and merges them.
+ */
+export function loadResults(resultsDirs: string | string[]): LoadedResults {
   const runs: LumynRunInfo[] = [];
   const specs: LumynSpecResult[] = [];
-  for (const file of readdirSync(resultsDir)) {
-    if (!file.endsWith('.json')) continue;
-    if (file.startsWith('run-')) {
-      const run = readJson<LumynRunInfo>(join(resultsDir, file));
-      if (run) runs.push(run);
-    } else if (file.startsWith('spec-')) {
-      const spec = readJson<LumynSpecResult>(join(resultsDir, file));
-      if (spec) specs.push(spec);
+  for (const dir of Array.isArray(resultsDirs) ? resultsDirs : [resultsDirs]) {
+    if (!existsSync(dir)) throw new Error(`Lumyn: results directory not found: ${dir}`);
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith('.json')) continue;
+      if (file.startsWith('run-')) {
+        const run = readJson<LumynRunInfo>(join(dir, file));
+        if (run) runs.push(run);
+      } else if (file.startsWith('spec-')) {
+        const spec = readJson<LumynSpecResult>(join(dir, file));
+        if (spec) specs.push(spec);
+      }
     }
   }
-  specs.sort(
+  const merged = mergeSpecs(specs).sort(
     (a, b) => a.relativePath.localeCompare(b.relativePath) || (a.project ?? '').localeCompare(b.project ?? ''),
   );
-  return { runs, specs };
+  return { runs, specs: merged };
 }
 
 export interface BuildReportOptions {
   title?: string;
   generator?: { name: string; version: string };
+}
+
+/** Environment of the report: shared values are kept, values that differ between runs are dropped. */
+function mergeEnvironment(runs: LumynRunInfo[]): LumynEnvironment {
+  if (runs.length === 0) return { framework: { name: 'unknown' } };
+  const [first, ...rest] = runs.map((r) => r.environment);
+  if (rest.length === 0) return first;
+  const same = <T>(pick: (e: LumynEnvironment) => T) =>
+    rest.every((e) => JSON.stringify(pick(e)) === JSON.stringify(pick(first)));
+  const frameworks = [...new Set(runs.map((r) => r.environment.framework.name))];
+  return {
+    framework: same((e) => e.framework) ? first.framework : { name: frameworks.join(' + ') },
+    browser: same((e) => e.browser) ? first.browser : undefined,
+    os: same((e) => e.os) ? first.os : undefined,
+    node: same((e) => e.node) ? first.node : undefined,
+    baseUrl: same((e) => e.baseUrl) ? first.baseUrl : undefined,
+    ci: first.ci,
+  };
 }
 
 export function buildReport({ runs, specs }: LoadedResults, options: BuildReportOptions = {}): LumynReport {
@@ -73,8 +129,15 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
   const safeStart = Number.isFinite(startedAt) ? startedAt : Date.now();
   const safeEnd = Number.isFinite(finishedAt) ? finishedAt : safeStart;
 
-  const environment: LumynEnvironment = runs[0]?.environment ?? { framework: { name: 'unknown' } };
-  const reportSpecs = specs.map((spec) => ({ ...spec, stats: computeStats(spec.tests, spec.durationMs) }));
+  const reportSpecs = specs.map((spec) => {
+    const tests = spec.tests.map((test) => ({
+      ...test,
+      attempts: test.attempts.map((attempt) =>
+        attempt.error ? { ...attempt, category: attempt.category ?? categorizeFailure(attempt.error) } : attempt,
+      ),
+    }));
+    return { ...spec, tests, stats: computeStats(tests, spec.durationMs) };
+  });
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -83,9 +146,9 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     generatedAt: Date.now(),
     startedAt: safeStart,
     finishedAt: safeEnd,
-    environment,
+    environment: mergeEnvironment(runs),
     stats: computeStats(
-      specs.flatMap((s) => s.tests),
+      reportSpecs.flatMap((s) => s.tests),
       safeEnd - safeStart,
     ),
     specs: reportSpecs,
@@ -102,7 +165,8 @@ export function serializeForHtml(data: unknown): string {
 }
 
 export interface WriteReportOptions extends BuildReportOptions {
-  resultsDir: string;
+  /** One or more results directories (e.g. one per CI machine). */
+  resultsDir: string | string[];
   outDir: string;
   /** Contents of the report UI (single HTML file containing {@link DATA_PLACEHOLDER}). Default: the built-in UI. */
   templateHtml?: string;
@@ -115,9 +179,12 @@ export function writeReport(options: WriteReportOptions): { report: LumynReport;
 
   // Only remove what Lumyn owns: outDir may be a folder with other content.
   rmSync(join(options.outDir, 'attachments'), { recursive: true, force: true });
-  const attachments = join(options.resultsDir, 'attachments');
-  if (existsSync(attachments)) {
-    cpSync(attachments, join(options.outDir, 'attachments'), { recursive: true });
+  // Attachment file names are unique per writer, so folders from several machines can be merged safely.
+  for (const dir of Array.isArray(options.resultsDir) ? options.resultsDir : [options.resultsDir]) {
+    const attachments = join(dir, 'attachments');
+    if (existsSync(attachments)) {
+      cpSync(attachments, join(options.outDir, 'attachments'), { recursive: true });
+    }
   }
 
   const templateHtml = options.templateHtml ?? readFileSync(templatePath(), 'utf8');

@@ -71,6 +71,26 @@ export interface LumynConsoleEntry {
   stack?: string;
 }
 
+/**
+ * Why an attempt failed, detected from the error by the `lumyn` core:
+ * - `assertion`: an expectation did not match (likely a product bug or an outdated test)
+ * - `element`: an element was not found / not visible / not actionable
+ * - `timeout`: the test or an operation ran out of time
+ * - `app-error`: the application threw an uncaught exception
+ * - `network`: a request failed or the server answered with an error
+ * - `other`: anything else
+ */
+export type LumynFailureCategory = 'assertion' | 'element' | 'timeout' | 'app-error' | 'network' | 'other';
+
+export type LumynSeverity = 'blocker' | 'critical' | 'normal' | 'minor' | 'trivial';
+
+export interface LumynLink {
+  /** `issue` (bug tracker), `tms` (test case management) or any other link. */
+  type: 'issue' | 'tms' | 'link';
+  url: string;
+  name?: string;
+}
+
 export interface LumynAttempt {
   index: number;
   status: LumynStatus;
@@ -83,6 +103,8 @@ export interface LumynAttempt {
   screenshots: LumynAttachment[];
   /** Other files produced by the attempt: videos, traces, logs… */
   attachments?: LumynAttachment[];
+  /** Filled by the `lumyn` core when the attempt has an error. */
+  category?: LumynFailureCategory;
 }
 
 export interface LumynTest {
@@ -99,8 +121,16 @@ export interface LumynTest {
   attempts: LumynAttempt[];
   /** Source code of the test body, when available. */
   body?: string;
+  severity?: LumynSeverity;
+  owner?: string;
+  /** Free text (Markdown not rendered yet) describing what the test checks. */
+  description?: string;
+  links?: LumynLink[];
   location?: { file: string; line?: number; column?: number };
 }
+
+/** Metadata an adapter can attach to a test (from annotations, commands, labels…). */
+export type LumynTestMeta = Pick<LumynTest, 'severity' | 'owner' | 'description' | 'links'>;
 
 export interface LumynSpecResult {
   schemaVersion: typeof SCHEMA_VERSION;

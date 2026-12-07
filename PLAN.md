@@ -94,12 +94,24 @@ examples/
 |---|---|---|
 | **0. Fundação** | Núcleo `lumyn`, adaptadores Cypress e Playwright, HTML único com testes, status, erro, passos, screenshots, vídeos, traces | Ponta a ponta funcionando |
 | **1. Base sólida + paridade Allure** | CI com matriz de browsers, testes automatizados, Cypress no WebKit, anexos, tags, filtros, gráficos, merge de execuções paralelas | Nada básico faltando, sem regressões |
-| **2. Testes de unidade** | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter` (nomes a confirmar), API opcional `lumyn.step()` | Cobrir também unidade/integração, em JS e TS |
-| **3. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva | O "uau" do lançamento |
+| **2. Testes de unidade** | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`, API opcional `lumyn.step()` | Cobrir também unidade/integração, em JS e TS |
+| **3. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva, README com imagens/GIFs da interface | O "uau" do lançamento |
 | **4. Time** | Comentário no PR, notificações, quality gates, triagem, quarentena | Uso diário no CI |
 | **5. Plataforma** | Mais adaptadores (WebdriverIO…), Lumyn Server self-hosted opcional | Escala |
 
 Lançamento público recomendado ao fim da Fase 3.
+
+### Progresso
+
+- **Fase 0 — concluída.**
+- **Fase 1 — em andamento.** Feito: testes automatizados (Vitest), CI com matriz de browsers + verificação dos
+  relatórios + relatório mesclado, Cypress no WebKit, `composeOn` (vários listeners por evento no Cypress),
+  metadados (severidade, responsável, descrição, links de issue/TMS), anexos customizados, console do browser no
+  Playwright (fixture), categorias de falha ("Por que falhou"), filtros (tag, severidade, browser, motivo),
+  gráficos (motivos, mais lentos, por tag, duração por spec), mescla de várias pastas/frameworks.
+  Falta: rodar o CI no GitHub pela primeira vez, parâmetros de testes data-driven, visão por épico/funcionalidade
+  (como o "Behaviors" do Allure), passos customizados no Cypress (`cy.lumynStep`), informações de ambiente
+  customizadas.
 
 ## Compatibilidade
 
@@ -114,6 +126,7 @@ Lançamento público recomendado ao fim da Fase 3.
 ## Riscos
 - Tamanho do relatório (replay/vídeo) → "grava sempre, guarda só nas falhas" + compressão
 - Overhead da coleta < ~5% do tempo de execução — medir desde a Fase 0
-- WebKit no Cypress ainda é experimental: tratar diferenças (ex.: vídeo não suportado) sem quebrar o relatório
+- WebKit no Cypress ainda é experimental: tratar diferenças sem quebrar o relatório (confirmado: sem code frame e
+  sem stack com source map nos erros; o resto do relatório funciona)
 - Cypress aceita um só handler por evento em `setupNodeEvents` → documentar e oferecer composição
 - Playwright: o reporter não vê o console do browser → fixture opcional para capturá-lo

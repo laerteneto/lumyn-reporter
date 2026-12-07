@@ -1,5 +1,5 @@
-import type { LumynError } from '@lumyn/schema';
-import { ChevronRight, FileCode2, XCircle } from 'lucide-react';
+import type { LumynError, LumynFailureCategory } from '@lumyn/schema';
+import { ChevronRight, FileCode2, Lightbulb, XCircle } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx } from '../utils';
 import { CopyButton } from './CopyButton';
@@ -36,13 +36,24 @@ function CodeFrame({ frame, file, line, column }: { frame: string; file: string;
   );
 }
 
-export function ErrorCard({ error }: { error: LumynError }) {
+export function ErrorCard({ error, category }: { error: LumynError; category?: LumynFailureCategory }) {
   const { t } = useI18n();
   return (
     <section className="overflow-hidden rounded-2xl border border-rose-200 bg-rose-50/60 dark:border-rose-500/30 dark:bg-rose-500/5">
       <div className="flex items-start gap-3 p-4">
         <XCircle className="mt-0.5 size-5 shrink-0 text-rose-500" />
         <div className="min-w-0 flex-1 space-y-3">
+          {category && t.categories[category] && (
+            <div className="flex items-start gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm dark:bg-slate-950/50">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-500" />
+              <span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {t.whyFailed}: {t.categories[category][0]}.
+                </span>{' '}
+                <span className="text-slate-600 dark:text-slate-400">{t.categories[category][1]}</span>
+              </span>
+            </div>
+          )}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400">{error.name}</p>

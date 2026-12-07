@@ -5,7 +5,7 @@ import { Overview } from './components/Overview';
 import { Summary } from './components/Summary';
 import { TestDetail } from './components/TestDetail';
 import { TestList, type VisibleSpec } from './components/TestList';
-import { matchesFilter, matchesQuery, type Filter } from './utils';
+import { facetOptions, matchesFacets, matchesFilter, matchesQuery, type Facets, type Filter } from './utils';
 
 function readHash(): string | undefined {
   const match = /^#\/test\/([\w-]+)/.exec(location.hash);
@@ -20,6 +20,8 @@ function isTyping(target: EventTarget | null): boolean {
 export function App({ report }: { report: LumynReport }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  const [facets, setFacets] = useState<Facets>({});
+  const options = useMemo(() => facetOptions(report), [report]);
   const [selectedId, setSelectedId] = useState<string | undefined>(readHash);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -60,10 +62,13 @@ export function App({ report }: { report: LumynReport }) {
       report.specs
         .map((spec) => ({
           spec,
-          tests: spec.tests.filter((test) => matchesFilter(test, filter) && matchesQuery(test, spec, query.trim())),
+          tests: spec.tests.filter(
+            (test) =>
+              matchesFilter(test, filter) && matchesFacets(test, spec, facets) && matchesQuery(test, spec, query.trim()),
+          ),
         }))
         .filter((group) => group.tests.length > 0),
-    [report, filter, query],
+    [report, filter, query, facets],
   );
 
   const flatVisible = useMemo(() => visible.flatMap((g) => g.tests.map((t) => t.id)), [visible]);
@@ -120,6 +125,9 @@ export function App({ report }: { report: LumynReport }) {
               selectedId={selectedId}
               onSelect={select}
               searchRef={searchRef}
+              facets={facets}
+              onFacets={setFacets}
+              options={options}
             />
           </div>
           <main
@@ -129,7 +137,15 @@ export function App({ report }: { report: LumynReport }) {
             {selected ? (
               <TestDetail test={selected.test} spec={selected.spec} onBack={() => select(undefined)} />
             ) : (
-              <Overview report={report} onSelect={select} />
+              <Overview
+                report={report}
+                onSelect={select}
+                onCategory={(category) => {
+                  setFilter('all');
+                  setFacets({ category });
+                }}
+                onTag={(tag) => setFacets({ tag })}
+              />
             )}
           </main>
         </div>

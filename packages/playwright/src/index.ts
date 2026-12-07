@@ -31,7 +31,11 @@ import {
   toPosix,
   type LumynAttachment,
   type LumynAttempt,
+  type LumynConsoleEntry,
   type LumynError,
+  type LumynLink,
+  type LumynSeverity,
+  type LumynTestMeta,
   type LumynSpecResult,
   type LumynStatus,
   type LumynStep,
@@ -49,6 +53,33 @@ export interface LumynPlaywrightOptions {
   cleanResults?: boolean;
   /** Generate the HTML report when the run ends. Default: `true`. */
   generateReport?: boolean;
+}
+
+/** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
+export const CONSOLE_ATTACHMENT = 'lumyn-console';
+
+const SEVERITIES = new Set<LumynSeverity>(['blocker', 'critical', 'normal', 'minor', 'trivial']);
+
+type Annotation = { type: string; description?: string };
+
+/**
+ * Lumyn metadata from Playwright annotations:
+ * `{ type: 'severity' | 'owner' | 'description' | 'issue' | 'tms' | 'link', description: '…' }`.
+ */
+export function metaFromAnnotations(annotations: Annotation[]): LumynTestMeta {
+  const meta: LumynTestMeta = {};
+  const links: LumynLink[] = [];
+  for (const { type, description } of annotations) {
+    if (!description) continue;
+    const kind = type.toLowerCase();
+    if (kind === 'severity' && SEVERITIES.has(description.toLowerCase() as LumynSeverity)) {
+      meta.severity = description.toLowerCase() as LumynSeverity;
+    } else if (kind === 'owner') meta.owner = description;
+    else if (kind === 'description') meta.description = description;
+    else if (kind === 'issue' || kind === 'tms' || kind === 'link') links.push({ type: kind, url: description });
+  }
+  if (links.length > 0) meta.links = links;
+  return meta;
 }
 
 const ANSI = /\u001b\[[0-9;]*m/g;
@@ -149,10 +180,17 @@ function projectOf(test: TestCase): string | undefined {
   return test.parent.project()?.name || undefined;
 }
 
+interface TestEntry {
+  test: TestCase;
+  attempts: LumynAttempt[];
+  /** Runtime annotations (`test.info().annotations`) of the latest attempt. */
+  annotations: Annotation[];
+}
+
 interface SpecBucket {
   file: string;
   project?: string;
-  tests: Map<string, { test: TestCase; attempts: LumynAttempt[] }>;
+  tests: Map<string, TestEntry>;
 }
 
 export default class LumynReporter implements Reporter {
@@ -196,7 +234,7 @@ export default class LumynReporter implements Reporter {
     }
     let entry = bucket.tests.get(test.id);
     if (!entry) {
-      entry = { test, attempts: [] };
+      entry = { test, attempts: [], annotations: [] };
       bucket.tests.set(test.id, entry);
     }
     return { key, entry };
@@ -209,7 +247,17 @@ export default class LumynReporter implements Reporter {
     // Copy attachments right away: Playwright may reuse its output folder on the next run.
     const screenshots: LumynAttachment[] = [];
     const attachments: LumynAttachment[] = [];
+    let browserConsole: LumynConsoleEntry[] | undefined;
     for (const attachment of result.attachments) {
+      if (attachment.name === CONSOLE_ATTACHMENT) {
+        try {
+          const raw = attachment.body?.toString('utf8') ?? (attachment.path ? readFileSync(attachment.path, 'utf8') : '[]');
+          browserConsole = JSON.parse(raw) as LumynConsoleEntry[];
+        } catch {
+          browserConsole = [];
+        }
+        continue;
+      }
       const stored = attachment.path
         ? this.writer.copyAttachment(attachment.path, key, { name: attachment.name, contentType: attachment.contentType })
         : attachment.body
@@ -232,7 +280,10 @@ export default class LumynReporter implements Reporter {
       steps,
       screenshots,
       attachments: attachments.length > 0 ? attachments : undefined,
+      console: browserConsole,
     });
+    const runtime = (result as TestResult & { annotations?: Annotation[] }).annotations;
+    if (runtime) entry.annotations = runtime;
   }
 
   private finalStatus(test: TestCase, attempts: LumynAttempt[]): LumynStatus {
@@ -249,7 +300,7 @@ export default class LumynReporter implements Reporter {
     }
   }
 
-  private toLumynTest(spec: SpecBucket, test: TestCase, attempts: LumynAttempt[]): LumynTest {
+  private toLumynTest(spec: SpecBucket, { test, attempts, annotations }: TestEntry): LumynTest {
     const titlePath = titlePathOf(test);
     attempts.sort((a, b) => a.index - b.index);
     const status = this.finalStatus(test, attempts);
@@ -264,6 +315,7 @@ export default class LumynReporter implements Reporter {
       tags: [...new Set([...test.tags.map((t) => t.replace(/^@/, '')), ...extractTags(...titlePath)])],
       attempts,
       location: { file: spec.file, line: test.location.line, column: test.location.column },
+      ...metaFromAnnotations([...test.annotations, ...annotations]),
     };
   }
 
@@ -278,7 +330,7 @@ export default class LumynReporter implements Reporter {
       // Workers finish in any order: list tests as they appear in the file.
       const tests = [...spec.tests.values()]
         .sort((a, b) => a.test.location.line - b.test.location.line || a.test.location.column - b.test.location.column)
-        .map(({ test, attempts }) => this.toLumynTest(spec, test, attempts));
+        .map((entry) => this.toLumynTest(spec, entry));
       const allAttempts = tests.flatMap((t) => t.attempts);
       const start = Math.min(...allAttempts.map((a) => a.startedAt));
       const end = Math.max(...allAttempts.map((a) => a.startedAt + a.durationMs));
@@ -298,8 +350,10 @@ export default class LumynReporter implements Reporter {
       this.writer.writeSpec(specResult);
     }
 
+    // Only the projects that actually ran (`--project=webkit` runs one of several configured projects).
+    const ran = new Set([...this.specs.values()].map((s) => s.project));
     const browsers = new Set(
-      (this.config?.projects ?? []).map((p) => {
+      (this.config?.projects ?? []).filter((p) => ran.has(p.name || undefined)).map((p) => {
         const use = p.use as { browserName?: string; channel?: string; defaultBrowserType?: string };
         return use.channel ?? use.browserName ?? use.defaultBrowserType ?? 'chromium';
       }),

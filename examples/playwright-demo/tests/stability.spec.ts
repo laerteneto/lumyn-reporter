@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+// The Lumyn fixture also records the browser console (errors, warnings, page errors).
+import { expect, test } from 'playwright-lumyn-reporter/fixture';
 import { APP_URL } from './app';
 
 test.describe('Stability', () => {

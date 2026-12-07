@@ -1,8 +1,40 @@
 # Lumyn
 
-Monorepo of **Lumyn**, the test report that explains why tests fail. Like Allure, it has one shared core and a
-thin adapter per framework — every adapter produces the same report. See [PLAN.md](PLAN.md) for the product
-vision and roadmap.
+[![CI](https://github.com/laerteneto/lumyn-reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/laerteneto/lumyn-reporter/actions/workflows/ci.yml)
+
+**Lumyn is the test report that explains *why* tests fail** — clear enough for anyone on the team, deep enough
+for developers and QA to debug. One self-contained HTML file: open it with a double click, no server.
+
+> **Status: early development.** The packages are not published to npm yet. See [PLAN.md](PLAN.md) for the
+> product vision and roadmap.
+
+## Highlights
+
+- **Summary anyone can read**: pass rate, failed / flaky / skipped, duration, failures at a glance
+- **Why it failed**: every failure classified in plain language — assertion, element not found, application
+  error, network, timeout
+- **Deep debugging**: every command/action as a step (grouped by hook), errors with the code frame of the failing
+  line, screenshots per attempt, videos, Playwright traces, browser console and uncaught exceptions
+- **Flaky tests**: retries shown as attempts, flaky tests detected automatically
+- **Metadata**: severity, owner, description, issue / test-case links and custom attachments
+- **Filters and charts**: search, status, tag, severity, browser and failure reason; slowest tests, results by tag
+- **One report for everything**: merge results from parallel CI machines and from different frameworks
+- English and Portuguese, light and dark theme, deep links, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`)
+
+## Frameworks
+
+Like Allure, Lumyn has one shared core and a thin adapter per framework — every adapter produces the same report.
+
+| Framework | Package | Docs |
+|---|---|---|
+| Cypress 16+ | `cypress-lumyn-reporter` | [packages/cypress](packages/cypress/README.md) |
+| Playwright | `playwright-lumyn-reporter` | [packages/playwright](packages/playwright/README.md) |
+| Jest, Vitest | `jest-lumyn-reporter`, `vitest-lumyn-reporter` | planned (phase 2) |
+
+Browsers: Chrome, Edge, Firefox, WebKit (Safari) and Electron. Test projects in JavaScript or TypeScript.
+The core package [`lumyn`](packages/lumyn/README.md) brings the report generator and the `lumyn` CLI.
+
+## Repository layout
 
 | Package | Published as | Description |
 |---|---|---|
@@ -20,8 +52,15 @@ vision and roadmap.
 ```bash
 pnpm install
 pnpm build              # report UI → lumyn → adapters
+pnpm test               # unit tests (Vitest): core, Cypress plugin, Playwright reporter
+pnpm typecheck
 pnpm demo:cypress       # → examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright    # → examples/playwright-demo/lumyn-report/index.html
+pnpm demo:merged        # both demos in one report → examples/merged-report/index.html
+pnpm verify:demos       # checks the demo reports against lumyn.expected.json
 pnpm dev:report         # report UI with hot reload (packages/report/dev/sample-report.json)
-pnpm typecheck
 ```
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the unit tests, then the Cypress demo on
+Electron, Chrome, Edge, Firefox and WebKit and the Playwright demo on Chromium, Firefox and WebKit, verifies
+every report and publishes one merged report as an artifact.

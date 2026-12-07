@@ -7,11 +7,11 @@ const HELP = `
   ✦ lumyn — test report for Cypress, Playwright and more
 
   Usage
-    lumyn generate [options]   Build the HTML report from a results directory
+    lumyn generate [options]   Build the HTML report from one or more results directories
     lumyn open [reportDir]     Open a generated report in the browser
 
   Options
-    -r, --results <dir>   Results directory   (default: lumyn-results)
+    -r, --results <dir>   Results directory, repeatable to merge machines (default: lumyn-results)
     -o, --output <dir>    Report directory    (default: lumyn-report)
     -t, --title <text>    Report title
         --open            Open the report after generating it
@@ -22,6 +22,7 @@ const HELP = `
 function parseArgs(argv: string[]) {
   const positional: string[] = [];
   const flags: Record<string, string | boolean> = {};
+  const results: string[] = [];
   const aliases: Record<string, string> = { r: 'results', o: 'output', t: 'title', h: 'help', v: 'version' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -29,14 +30,15 @@ function parseArgs(argv: string[]) {
       const raw = arg.replace(/^-+/, '');
       const [name, inline] = raw.split('=', 2);
       const key = aliases[name] ?? name;
-      if (inline !== undefined) flags[key] = inline;
+      if (key === 'results') results.push(inline ?? argv[++i] ?? '');
+      else if (inline !== undefined) flags[key] = inline;
       else if (['open', 'help', 'version'].includes(key)) flags[key] = true;
       else flags[key] = argv[++i] ?? '';
     } else {
       positional.push(arg);
     }
   }
-  return { positional, flags };
+  return { positional, flags, results };
 }
 
 function openInBrowser(file: string): void {
@@ -47,7 +49,7 @@ function openInBrowser(file: string): void {
 }
 
 function main(): number {
-  const { positional, flags } = parseArgs(process.argv.slice(2));
+  const { positional, flags, results } = parseArgs(process.argv.slice(2));
   const command = positional[0];
 
   if (flags.version) {
@@ -60,7 +62,7 @@ function main(): number {
   }
 
   if (command === 'generate') {
-    const resultsDir = resolve(String(flags.results ?? 'lumyn-results'));
+    const resultsDir = (results.length > 0 ? results : ['lumyn-results']).map((dir) => resolve(dir));
     const outDir = resolve(String(flags.output ?? 'lumyn-report'));
     if (!existsSync(templatePath())) {
       console.error(`Report template not found: ${templatePath()}`);

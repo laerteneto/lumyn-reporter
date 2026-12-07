@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { LumynTest } from '@lumyn/schema';
 import { ChevronRight, FileCode2, Search, X } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { cx, formatDuration, type Filter, type ReportSpec } from '../utils';
+import { cx, formatDuration, type Facets, type Filter, type ReportSpec, type facetOptions } from '../utils';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
 export interface VisibleSpec {
@@ -19,9 +19,40 @@ interface Props {
   selectedId?: string;
   onSelect: (id: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
+  facets: Facets;
+  onFacets: (facets: Facets) => void;
+  options: ReturnType<typeof facetOptions>;
 }
 
-export function TestList({ visible, filter, onFilter, query, onQuery, selectedId, onSelect, searchRef }: Props) {
+function FacetSelect({ value, onChange, placeholder, options }: {
+  value?: string;
+  onChange: (value?: string) => void;
+  placeholder: string;
+  options: Array<{ value: string; label: string }>;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <select
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value || undefined)}
+      className={cx(
+        'min-w-[45%] flex-1 rounded-lg border bg-white px-2 py-1 text-xs outline-none transition focus:ring-2 focus:ring-violet-400/30 dark:bg-slate-950',
+        value
+          ? 'border-violet-400 text-violet-700 dark:border-violet-500 dark:text-violet-300'
+          : 'border-slate-200 text-slate-500 dark:border-slate-800',
+      )}
+    >
+      <option value="">{placeholder}</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function TestList({ visible, filter, onFilter, query, onQuery, selectedId, onSelect, searchRef, facets, onFacets, options }: Props) {
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const selectedRef = useRef<HTMLButtonElement | null>(null);
@@ -87,6 +118,44 @@ export function TestList({ visible, filter, onFilter, query, onQuery, selectedId
             </button>
           ))}
         </div>
+        {(options.tags.length > 0 || options.severities.length > 0 || options.projects.length > 1 || options.categories.length > 0) && (
+          <div className="flex flex-wrap gap-1.5">
+            <FacetSelect
+              value={facets.tag}
+              onChange={(tag) => onFacets({ ...facets, tag })}
+              placeholder={t.allTags}
+              options={options.tags.map((tag) => ({ value: tag, label: `@${tag}` }))}
+            />
+            <FacetSelect
+              value={facets.severity}
+              onChange={(severity) => onFacets({ ...facets, severity })}
+              placeholder={t.allSeverities}
+              options={options.severities.map((s) => ({ value: s, label: t.severities[s] ?? s }))}
+            />
+            {options.projects.length > 1 && (
+              <FacetSelect
+                value={facets.project}
+                onChange={(project) => onFacets({ ...facets, project })}
+                placeholder={t.allProjects}
+                options={options.projects.map((p) => ({ value: p, label: p }))}
+              />
+            )}
+            <FacetSelect
+              value={facets.category}
+              onChange={(category) => onFacets({ ...facets, category })}
+              placeholder={t.allCategories}
+              options={options.categories.map((c) => ({ value: c, label: t.categories[c]?.[0] ?? c }))}
+            />
+            {Object.values(facets).some(Boolean) && (
+              <button
+                onClick={() => onFacets({})}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+              >
+                {t.clearAll}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
@@ -98,6 +167,7 @@ export function TestList({ visible, filter, onFilter, query, onQuery, selectedId
               onClick={() => {
                 onQuery('');
                 onFilter('all');
+                onFacets({});
               }}
               className="text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
             >

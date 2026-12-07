@@ -7,11 +7,16 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "dev:report": "pnpm --filter @lumyn/report dev",
     "demo:cypress": "pnpm --filter lumyn-cypress-demo test",
-    "demo:playwright": "pnpm --filter lumyn-playwright-demo test"
+    "demo:playwright": "pnpm --filter lumyn-playwright-demo test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo:merged": "node packages/lumyn/dist/cli.js generate -r examples/cypress-demo/lumyn-results -r examples/playwright-demo/lumyn-results -o examples/merged-report --title \"Lumyn Shop \u2014 Cypress + Playwright\"",
+    "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.20.0"
 }

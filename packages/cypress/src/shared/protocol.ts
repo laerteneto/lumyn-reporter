@@ -1,4 +1,4 @@
-import type { LumynConsoleEntry, LumynError, LumynStep } from 'lumyn';
+import type { LumynConsoleEntry, LumynError, LumynStep, LumynTestMeta } from 'lumyn';
 
 /** Key used to expose the collector port from the Node side to the browser side. */
 export const PORT_KEY = 'lumynPort';
@@ -17,6 +17,10 @@ export interface TestEndMessage {
   console: LumynConsoleEntry[];
   body?: string;
   location?: { file: string; line?: number; column?: number };
+  /** Set with `cy.lumyn({...})`. */
+  meta?: LumynTestMeta;
+  /** Added with `cy.lumynAttach(...)`. */
+  attachments?: Array<{ name: string; contentType: string; content: string }>;
 }
 
 export type CollectorMessage = TestEndMessage;

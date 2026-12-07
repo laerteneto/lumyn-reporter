@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  cypress:
+    name: Cypress demo · ${{ matrix.browser }}
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [electron, chrome, firefox, edge, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install WebKit
+        if: matrix.browser == 'webkit'
+        run: pnpm --filter lumyn-playwright-demo exec playwright install --with-deps webkit
+      - name: Run the demo (some tests fail on purpose)
+        working-directory: examples/cypress-demo
+        run: pnpm exec cypress run --browser ${{ matrix.browser }} || echo "Demo finished with failing tests (expected)"
+      - name: Verify the Lumyn report
+        run: node scripts/verify-report.mjs examples/cypress-demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cypress-${{ matrix.browser }}
+          path: |
+            examples/cypress-demo/lumyn-report
+            examples/cypress-demo/lumyn-results
+          if-no-files-found: warn
+
+  playwright:
+    name: Playwright demo · ${{ matrix.project }}
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      - run: pnpm --filter lumyn-playwright-demo exec playwright install --with-deps ${{ matrix.project }}
+      - name: Run the demo (some tests fail on purpose)
+        working-directory: examples/playwright-demo
+        run: pnpm exec playwright test --project=${{ matrix.project }} || echo "Demo finished with failing tests (expected)"
+      - name: Verify the Lumyn report
+        run: node scripts/verify-report.mjs examples/playwright-demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-${{ matrix.project }}
+          path: |
+            examples/playwright-demo/lumyn-report
+            examples/playwright-demo/lumyn-results
+          if-no-files-found: warn
+
+  merged-report:
+    name: Merged report (all browsers, both frameworks)
+    needs: [cypress, playwright]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      - uses: actions/download-artifact@v4
+        with:
+          path: runs
+      - name: Merge every results folder into one report
+        run: |
+          args=()
+          for dir in runs/*/lumyn-results; do args+=(-r "$dir"); done
+          node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI — all browsers"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merged-report
+          path: merged-report

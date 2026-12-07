@@ -20,8 +20,18 @@ npx lumyn generate --results lumyn-results --output lumyn-report --title "Nightl
 npx lumyn open lumyn-report
 ```
 
-Running tests on several CI machines? Copy every machine's `lumyn-results` folder into one directory and
-run `lumyn generate` once — results are merged automatically, even from different frameworks.
+Running tests on several CI machines, or with several frameworks? Pass every results folder — they are
+merged into one report (specs split across shards are combined, attachment names never collide):
+
+```bash
+npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r playwright/lumyn-results
+```
+
+## Why it failed
+
+Every failed attempt gets a category, detected from the error, explained in plain language in the report:
+`assertion`, `element` (not found / not visible / not clickable), `timeout`, `app-error` (uncaught exception
+in the application), `network` and `other`. Use `categorizeFailure(error)` in your own tooling.
 
 ## Writing an adapter
 

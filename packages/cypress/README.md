@@ -9,6 +9,8 @@ no server. (Using Playwright too? [`playwright-lumyn-reporter`](../playwright/RE
 - Errors with the **code frame** of the failing line, stack trace and copy button
 - Screenshots per attempt, video per spec, app `console.error`/`warn` and uncaught exceptions
 - Retries shown as attempts, **flaky tests** detected automatically
+- **Why it failed**: every failure classified in plain language (assertion, element not found, app error…)
+- Severity, owner, description, issue / test-case links and custom attachments per test
 - Search, filters, deep links, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`)
 - English and Portuguese, light and dark theme
 
@@ -43,6 +45,51 @@ import 'cypress-lumyn-reporter/support';
 
 **3. Run** `npx cypress run`. The report is written to `lumyn-report/index.html`.
 
+## Metadata and attachments
+
+```js
+it('calculates the cart total', () => {
+  cy.lumyn({
+    severity: 'critical',                // blocker | critical | normal | minor | trivial
+    owner: 'Ana Souza',
+    description: 'The total must be the sum of every item.',
+    issue: 'https://jira.example.com/browse/SHOP-12', // or a list
+    tms: 'https://tms.example.com/cases/77',
+  });
+  cy.request('/api/cart').then(({ body }) => cy.lumynAttach('cart response', body)); // objects → JSON
+});
+```
+
+## Your own `setupNodeEvents` listeners
+
+Cypress keeps **one listener per event**, so a second `on('after:spec', …)` silently replaces the first.
+Wrap `on` with `composeOn` and every listener — yours and Lumyn's — runs:
+
+```js
+import lumyn, { composeOn } from 'cypress-lumyn-reporter';
+
+setupNodeEvents(on, config) {
+  on = composeOn(on);
+  on('after:spec', (spec, results) => { /* yours */ });
+  return lumyn(on, config);
+}
+```
+
+## Browsers
+
+Electron, Chrome, Edge and Firefox work out of the box. For **WebKit** (Safari's engine):
+
+```bash
+npm i -D playwright-webkit
+npx playwright install webkit
+```
+
+```js
+export default defineConfig({ experimentalWebKitSupport: true /* … */ });
+```
+
+Then `npx cypress run --browser webkit`.
+
 ## Options
 
 | Option | Default | Description |
@@ -68,7 +115,8 @@ directory and run `lumyn generate` once — results are merged automatically.
 
 ## Notes
 
-- Cypress keeps **one listener per event** in `setupNodeEvents`. Lumyn uses `before:run`, `before:spec`,
-  `after:spec`, `after:run` and `after:screenshot`. If you also listen to these, compose the handlers
-  (for example with `cypress-on-fix`).
+- Lumyn listens to `before:run`, `before:spec`, `after:spec`, `after:run` and `after:screenshot` — use
+  `composeOn` (above) if you listen to them too.
+- On **WebKit** (Cypress' experimental Safari engine support), Cypress does not provide code frames or
+  source-mapped stack traces, so errors show the message and stack only.
 - Requires **Cypress 16+**. Target browsers: Chrome, Edge, Firefox and WebKit (Safari engine, via Cypress' experimental WebKit support).

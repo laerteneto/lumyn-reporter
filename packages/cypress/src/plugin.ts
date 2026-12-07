@@ -181,6 +181,7 @@ function buildTests(
   specRelative: string,
   results: CypressSpecResults | undefined,
   collected: ReturnType<Collector['take']>,
+  writer: ResultsWriter,
 ): LumynTest[] {
   const seen = new Set<string>();
   const tests: LumynTest[] = [];
@@ -200,6 +201,7 @@ function buildTests(
       steps: m.steps,
       console: m.console,
       screenshots: shots?.get(m.attempt) ?? [],
+      attachments: m.attachments?.map((a) => writer.writeAttachment(a.content, a.name, a.contentType, specRelative)),
     }));
 
     // The browser never reports tests that did not run (e.g. skipped after a hook failure).
@@ -231,6 +233,8 @@ function buildTests(
       tags: extractTags(...titlePath),
       attempts,
       body: last?.body ?? fallback?.body,
+      // Metadata from `cy.lumyn()`: the latest attempt that set it wins.
+      ...[...messages].reverse().find((m) => m.meta)?.meta,
       location,
     });
   };
@@ -293,7 +297,7 @@ export default async function lumyn(
     const results = rawResults as CypressSpecResults | undefined;
     const specRelative = toPosix(spec.relative);
     const collected = collector.take(specRelative);
-    const tests = buildTests(specRelative, results, collected);
+    const tests = buildTests(specRelative, results, collected, writer);
 
     const startedAt = results?.stats?.startedAt
       ? new Date(results.stats.startedAt).getTime()
@@ -358,3 +362,4 @@ export default async function lumyn(
 }
 
 export { lumyn };
+export { composeOn } from './compose';

@@ -1,22 +1,67 @@
 import type { LumynReport, LumynTest } from '@lumyn/schema';
-import { CheckCircle2, ChevronRight, FileCode2, PartyPopper, XCircle, Zap } from 'lucide-react';
+import { AlertOctagon, CheckCircle2, ChevronRight, Clock, FileCode2, Globe, MousePointerClick, PartyPopper, SearchX, Tag, Timer, XCircle, Zap, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { cx, errorSummary, formatDuration } from '../utils';
+import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration } from '../utils';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
-export function Overview({ report, onSelect }: { report: LumynReport; onSelect: (id: string) => void }) {
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  assertion: SearchX,
+  element: MousePointerClick,
+  timeout: Timer,
+  'app-error': AlertOctagon,
+  network: Globe,
+  other: XCircle,
+};
+
+export function Overview({
+  report,
+  onSelect,
+  onCategory,
+  onTag,
+}: {
+  report: LumynReport;
+  onSelect: (id: string) => void;
+  onCategory: (category: string) => void;
+  onTag: (tag: string) => void;
+}) {
   const { t } = useI18n();
-  const failures: Array<{ test: LumynTest; spec: string }> = [];
-  const flaky: Array<{ test: LumynTest; spec: string }> = [];
+  const failures: Array<{ test: LumynTest; spec: string; project?: string }> = [];
+  const flaky: Array<{ test: LumynTest; spec: string; project?: string }> = [];
   for (const spec of report.specs) {
     for (const test of spec.tests) {
-      if (test.status === 'failed') failures.push({ test, spec: spec.relativePath });
-      if (test.flaky) flaky.push({ test, spec: spec.relativePath });
+      if (test.status === 'failed') failures.push({ test, spec: spec.relativePath, project: spec.project });
+      if (test.flaky) flaky.push({ test, spec: spec.relativePath, project: spec.project });
     }
   }
   const specErrors = report.specs.filter((s) => s.error);
 
-  const row = ({ test, spec }: { test: LumynTest; spec: string }, tone: 'failed' | 'flaky') => (
+  const categoryCounts = new Map<string, number>();
+  for (const { test } of failures) {
+    const category = failureCategory(test) ?? 'other';
+    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+  }
+
+  const allTests = report.specs.flatMap((spec) => spec.tests.map((test) => ({ test, spec: spec.relativePath, project: spec.project })));
+  const slowest = allTests
+    .filter(({ test }) => test.durationMs > 0)
+    .sort((a, b) => b.test.durationMs - a.test.durationMs)
+    .slice(0, 5);
+  const maxDuration = slowest[0]?.test.durationMs ?? 1;
+
+  const tagStats = new Map<string, { passed: number; failed: number; other: number }>();
+  for (const { test } of allTests) {
+    for (const tag of test.tags) {
+      const entry = tagStats.get(tag) ?? { passed: 0, failed: 0, other: 0 };
+      if (test.status === 'passed') entry.passed += 1;
+      else if (test.status === 'failed') entry.failed += 1;
+      else entry.other += 1;
+      tagStats.set(tag, entry);
+    }
+  }
+  const tags = [...tagStats.entries()].sort((a, b) => b[1].failed - a[1].failed || a[0].localeCompare(b[0]));
+  const maxSpecDuration = Math.max(...report.specs.map((s) => s.durationMs), 1);
+
+  const row = ({ test, spec, project }: { test: LumynTest; spec: string; project?: string }, tone: 'failed' | 'flaky') => (
     <li key={test.id}>
       <button
         onClick={() => onSelect(test.id)}
@@ -28,7 +73,15 @@ export function Overview({ report, onSelect }: { report: LumynReport; onSelect: 
           <Zap className="mt-0.5 size-4 shrink-0 text-amber-500" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-slate-900 dark:text-white">{test.title}</span>
+          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
+            {test.title}
+            {project && <ProjectBadge project={project} />}
+            {tone === 'failed' && failureCategory(test) && (
+              <span className="rounded-md bg-rose-50 px-1.5 py-px text-[11px] font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                {t.categories[failureCategory(test)!]?.[0]}
+              </span>
+            )}
+          </span>
           <span className="block truncate text-xs text-slate-400">
             {spec} {test.titlePath.length > 1 && `› ${test.titlePath.slice(0, -1).join(' › ')}`}
           </span>
@@ -66,6 +119,38 @@ export function Overview({ report, onSelect }: { report: LumynReport; onSelect: 
         )}
       </section>
 
+      {categoryCounts.size > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.failureReasons}</h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {CATEGORY_ORDER.filter((c) => categoryCounts.has(c)).map((category) => {
+              const Icon = CATEGORY_ICONS[category] ?? XCircle;
+              const [label, explanation] = t.categories[category] ?? [category, ''];
+              return (
+                <button
+                  key={category}
+                  onClick={() => onCategory(category)}
+                  className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/40"
+                >
+                  <span className="rounded-lg bg-rose-50 p-2 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-slate-900 dark:text-white">{label}</span>
+                      <span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                        {categoryCounts.get(category)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">{explanation}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {flaky.length > 0 && (
         <section className="space-y-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
@@ -75,6 +160,78 @@ export function Overview({ report, onSelect }: { report: LumynReport; onSelect: 
           <ul className="space-y-2">{flaky.map((f) => row(f, 'flaky'))}</ul>
         </section>
       )}
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <section className="space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <Clock className="size-4 text-slate-400" />
+            {t.slowest}
+          </h3>
+          <ul className="space-y-1.5">
+            {slowest.map(({ test, spec, project }) => (
+              <li key={test.id}>
+                <button
+                  onClick={() => onSelect(test.id)}
+                  className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <span className="flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate text-slate-700 dark:text-slate-300">
+                      {test.title}
+                      <span className="ml-1.5 text-slate-400">
+                        {spec}
+                        {project ? ` · ${project}` : ''}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-slate-500">{formatDuration(test.durationMs)}</span>
+                  </span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <span
+                      className={cx('block h-full rounded-full', test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400')}
+                      style={{ width: `${(test.durationMs / maxDuration) * 100}%` }}
+                    />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <Tag className="size-4 text-slate-400" />
+            {t.byTag}
+          </h3>
+          {tags.length === 0 ? (
+            <p className="text-xs text-slate-500">{t.noTags}</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {tags.map(([tag, counts]) => {
+                const total = counts.passed + counts.failed + counts.other;
+                return (
+                  <li key={tag}>
+                    <button
+                      onClick={() => onTag(tag)}
+                      className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <span className="flex items-center justify-between gap-3 text-xs">
+                        <span className="font-medium text-violet-700 dark:text-violet-300">@{tag}</span>
+                        <span className="tabular-nums text-slate-500">
+                          {counts.passed}/{total - counts.other}
+                        </span>
+                      </span>
+                      <span className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <span className="bg-emerald-500" style={{ width: `${(counts.passed / total) * 100}%` }} />
+                        <span className="bg-rose-500" style={{ width: `${(counts.failed / total) * 100}%` }} />
+                        <span className="bg-slate-300 dark:bg-slate-600" style={{ width: `${(counts.other / total) * 100}%` }} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.specsTitle}</h3>
@@ -109,7 +266,15 @@ export function Overview({ report, onSelect }: { report: LumynReport; onSelect: 
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs whitespace-nowrap text-slate-400 tabular-nums">
-                      {formatDuration(spec.durationMs)}
+                      <span className="flex items-center justify-end gap-2">
+                        <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-800">
+                          <span
+                            className="block h-full rounded-full bg-violet-400"
+                            style={{ width: `${(spec.durationMs / maxSpecDuration) * 100}%` }}
+                          />
+                        </span>
+                        {formatDuration(spec.durationMs)}
+                      </span>
                     </td>
                   </tr>
                 );

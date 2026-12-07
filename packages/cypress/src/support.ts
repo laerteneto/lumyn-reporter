@@ -8,12 +8,13 @@
  * Listens to Cypress events (Command Log, test lifecycle, app console, uncaught exceptions)
  * and sends one message per test attempt to the collector started by the Node plugin.
  */
-import type { LumynConsoleEntry, LumynError, LumynStep, LumynStepState } from 'lumyn';
+import type { LumynConsoleEntry, LumynError, LumynLink, LumynSeverity, LumynStep, LumynStepState, LumynTestMeta } from 'lumyn';
 import { PORT_KEY, type CollectorMessage } from './shared/protocol';
 
 const MAX_TEXT = 2000;
 const MAX_STEPS = 2000;
 const MAX_CONSOLE = 300;
+const MAX_ATTACHMENT = 1_000_000;
 
 interface AttemptBuffer {
   testId: string;
@@ -24,6 +25,8 @@ interface AttemptBuffer {
   stepIndex: Map<string, LumynStep>;
   console: LumynConsoleEntry[];
   location?: { file: string; line?: number; column?: number };
+  meta: LumynTestMeta;
+  attachments: Array<{ name: string; contentType: string; content: string }>;
 }
 
 let current: AttemptBuffer | undefined;
@@ -240,6 +243,8 @@ on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     stepIndex: new Map(),
     console: [],
     location: locationOf(attrs.invocationDetails) ?? locationOf(runnable.invocationDetails),
+    meta: {},
+    attachments: [],
   };
 });
 
@@ -300,9 +305,65 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     body: attrs.body,
     location:
       locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
+    meta: buffer && Object.keys(buffer.meta).length > 0 ? buffer.meta : undefined,
+    attachments: buffer && buffer.attachments.length > 0 ? buffer.attachments : undefined,
   });
 
   if (buffer === current) current = undefined;
 });
 
-export {};
+// ---------------------------------------------------------------------------------------------------------------
+// Public API: custom commands available in every spec.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Options of `cy.lumyn()`. `issue` / `tms` accept one URL or a list. */
+export interface LumynCommandMeta {
+  severity?: LumynSeverity;
+  owner?: string;
+  description?: string;
+  issue?: string | string[];
+  tms?: string | string[];
+  links?: LumynLink[];
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Cypress {
+    interface Chainable {
+      /** Adds Lumyn metadata to the current test: severity, owner, description and links. */
+      lumyn(meta: LumynCommandMeta): Chainable<void>;
+      /**
+       * Attaches text or JSON to the current test in the Lumyn report.
+       * Objects are saved as JSON. Default content type: `text/plain` (or `application/json` for objects).
+       */
+      lumynAttach(name: string, content: unknown, contentType?: string): Chainable<void>;
+    }
+  }
+}
+
+const asList = (value: string | string[] | undefined) => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+
+Cypress.Commands.add('lumyn', (meta: LumynCommandMeta) => {
+  if (!current) return;
+  const target = current.meta;
+  if (meta.severity) target.severity = meta.severity;
+  if (meta.owner) target.owner = meta.owner;
+  if (meta.description) target.description = meta.description;
+  const links: LumynLink[] = [
+    ...asList(meta.issue).map((url) => ({ type: 'issue' as const, url })),
+    ...asList(meta.tms).map((url) => ({ type: 'tms' as const, url })),
+    ...(meta.links ?? []),
+  ];
+  if (links.length > 0) target.links = [...(target.links ?? []), ...links];
+});
+
+Cypress.Commands.add('lumynAttach', (name: string, content: unknown, contentType?: string) => {
+  if (!current) return;
+  const isText = typeof content === 'string';
+  const text = isText ? (content as string) : JSON.stringify(content, null, 2);
+  current.attachments.push({
+    name,
+    contentType: contentType ?? (isText ? 'text/plain' : 'application/json'),
+    content: truncate(text ?? String(content), MAX_ATTACHMENT),
+  });
+});

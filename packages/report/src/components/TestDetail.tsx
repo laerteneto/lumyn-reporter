@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { LumynTest } from '@lumyn/schema';
-import { ArrowLeft, Camera, ChevronRight, Clock, Code2, Download, FileCode2, Film, Link2, ListChecks, Paperclip, Tag, Terminal, Zap } from 'lucide-react';
+import { ArrowLeft, Bug, Camera, ChevronRight, ClipboardList, Clock, Code2, Download, ExternalLink, FileCode2, Film, Link2, ListChecks, Paperclip, Tag, Terminal, User, Zap } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { assetUrl, cx, formatDuration, type ReportSpec } from '../utils';
+import { assetUrl, cx, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
 import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
 import { Lightbox } from './Lightbox';
@@ -77,6 +77,20 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
               {test.location.line ? `:${test.location.line}` : ''}
             </span>
           )}
+          {test.severity && (
+            <span
+              className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}
+              title={t.severity}
+            >
+              {t.severities[test.severity] ?? test.severity}
+            </span>
+          )}
+          {test.owner && (
+            <span className="inline-flex items-center gap-1" title={t.owner}>
+              <User className="size-3.5" />
+              {test.owner}
+            </span>
+          )}
           {test.tags.map((tag) => (
             <span
               key={tag}
@@ -87,6 +101,32 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
           ))}
         </div>
       </div>
+
+      {test.description && (
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          {test.description}
+        </p>
+      )}
+
+      {test.links && test.links.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {test.links.map((link) => {
+            const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
+            return (
+              <a
+                key={`${link.type}-${link.url}`}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
+              >
+                <Icon className="size-3.5" />
+                {link.name ?? link.url.replace(/^https?:\/\//, '')}
+              </a>
+            );
+          })}
+        </div>
+      )}
 
       {test.flaky && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
@@ -116,7 +156,7 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
         </div>
       )}
 
-      {attempt?.error && <ErrorCard error={attempt.error} />}
+      {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}
 
       {attempt && attempt.screenshots.length > 0 && (
         <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
@@ -179,10 +219,21 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
                       <CopyButton text={`npx playwright show-trace ${file.path}`} />
                     </span>
                   )}
+                  {isTextLike(file.contentType) && (
+                    <a
+                      href={assetUrl(file.path)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <ExternalLink className="size-3.5" />
+                      {t.open}
+                    </a>
+                  )}
                   <a
                     href={assetUrl(file.path)}
                     download
-                    className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                    className={cx(!isTextLike(file.contentType) && 'ml-auto', 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10')}
                   >
                     <Download className="size-3.5" />
                     {t.download}

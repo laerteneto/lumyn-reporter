@@ -14,6 +14,12 @@
       "port": 4174
     },
     {
+      "name": "merged-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4175", "-d", "examples/merged-report"],
+      "port": 4175
+    },
+    {
       "name": "report-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@lumyn/report", "dev", "--port", "5173"],

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+// The Lumyn fixture also records the browser console (errors, warnings, page errors).
+import { expect, test } from 'playwright-lumyn-reporter/fixture';
 import { APP_URL } from './app';
 
 test.describe('Login @auth', () => {
@@ -6,7 +7,13 @@ test.describe('Login @auth', () => {
     await page.goto(APP_URL);
   });
 
-  test('signs in with valid credentials', { tag: '@smoke' }, async ({ page }) => {
+  test('signs in with valid credentials', {
+    tag: '@smoke',
+    annotation: [
+      { type: 'severity', description: 'critical' },
+      { type: 'tms', description: 'https://example.com/test-cases/LOGIN-1' },
+    ],
+  }, async ({ page }) => {
     await page.locator('#email').fill('ana@lumyn.dev');
     await page.locator('#password').fill('secret');
     await page.locator('#login-btn').click();

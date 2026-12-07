@@ -10,6 +10,9 @@ failed. One self-contained HTML file: open it with a double click, no server.
 - Screenshots, videos and traces per attempt (download the trace or open it with `npx playwright show-trace`)
 - Retries shown as attempts, **flaky tests** detected automatically
 - One section per project/browser (`chromium`, `firefox`, `webkit`…)
+- **Why it failed**: every failure classified in plain language (assertion, element not found, timeout…)
+- Severity, owner, description and issue / test-case links from annotations; any `testInfo.attach()` file
+- Optional fixture that records the **browser console** and page errors
 
 ## Install
 
@@ -37,6 +40,33 @@ export default defineConfig({
 
 Run `npx playwright test`. The report is written to `lumyn-report/index.html` (next to the config file).
 
+## Metadata (annotations)
+
+```ts
+test('calculates the cart total', {
+  annotation: [
+    { type: 'severity', description: 'critical' }, // blocker | critical | normal | minor | trivial
+    { type: 'owner', description: 'Ana Souza' },
+    { type: 'description', description: 'The total must be the sum of every item.' },
+    { type: 'issue', description: 'https://jira.example.com/browse/SHOP-12' },
+    { type: 'tms', description: 'https://tms.example.com/cases/77' },
+  ],
+}, async ({ page }, testInfo) => {
+  await testInfo.attach('cart', { body: JSON.stringify(cart), contentType: 'application/json' });
+});
+```
+
+## Browser console (optional)
+
+A Playwright reporter cannot see the browser console. Import `test` from the Lumyn fixture instead of
+`@playwright/test` and errors, warnings and uncaught page errors appear in the report:
+
+```ts
+import { test, expect } from 'playwright-lumyn-reporter/fixture';
+```
+
+Already have your own fixtures? Merge them: `base.extend(lumynFixtures)` (`lumynFixtures` is exported too).
+
 ## Options
 
 | Option | Default | Description |
@@ -49,6 +79,4 @@ Run `npx playwright test`. The report is written to `lumyn-report/index.html` (n
 
 ## Notes
 
-- The application's browser console is not captured yet (a Playwright reporter cannot see it); it is planned
-  through an optional fixture.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) comes from the [`lumyn`](../lumyn/README.md) core package.

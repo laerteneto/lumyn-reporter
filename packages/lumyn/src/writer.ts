@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import type { LumynAttachment, LumynEnvironment, LumynRunInfo, LumynSpecResult, LumynStatus } from '@lumyn/schema';
 import { stableId, toPosix } from './ids.js';
 
@@ -84,6 +85,8 @@ export class ResultsWriter {
   readonly resultsDir: string;
   readonly attachmentsDir: string;
   private counter = 0;
+  /** Makes attachment names unique across machines, so results folders can be merged. */
+  private readonly prefix = randomBytes(3).toString('hex');
 
   constructor(resultsDir: string) {
     this.resultsDir = resultsDir;
@@ -100,7 +103,7 @@ export class ResultsWriter {
     const folder = stableId(scope);
     mkdirSync(join(this.attachmentsDir, folder), { recursive: true });
     this.counter += 1;
-    const fileName = `${this.counter}-${safeFileName(name)}`;
+    const fileName = `${this.prefix}-${this.counter}-${safeFileName(name)}`;
     return {
       file: join(this.attachmentsDir, folder, fileName),
       path: toPosix(join('attachments', folder, fileName)),

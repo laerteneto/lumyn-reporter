@@ -16,8 +16,17 @@ describe('Shopping cart @checkout', () => {
   });
 
   it('calculates the cart total', () => {
+    cy.lumyn({
+      severity: 'critical',
+      owner: 'Ana Souza',
+      description: 'The total must be the sum of every item in the cart.',
+      issue: 'https://github.com/laerteneto/lumyn-reporter/issues/1',
+    });
     cy.contains('.product', 'Notebook').find('button').click();
     cy.contains('.product', 'Pen').find('button').click();
+    cy.get('#cart li').then(($items) =>
+      cy.lumynAttach('cart', { items: [...$items].map((li) => li.textContent), expectedTotal: '25.40' }),
+    );
     cy.get('#cart-total').should('have.text', '25.40');
   });
 
@@ -28,6 +37,7 @@ describe('Shopping cart @checkout', () => {
     });
 
     it('places an order with many items', () => {
+      cy.lumyn({ severity: 'blocker', owner: 'Bruno Lima' });
       cy.get('.add').each(($btn) => cy.wrap($btn).click());
       cy.get('#checkout').click();
       cy.get('#checkout-msg').should('have.text', 'Order placed!');

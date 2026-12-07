@@ -20,7 +20,7 @@ export function StatusBadge({ status, flaky }: { status: LumynStatus | 'flaky'; 
   const { t } = useI18n();
   const key = flaky ? 'flaky' : status;
   const tone = statusTone[key];
-  const label = { passed: t.passed, failed: t.failed, flaky: t.flaky, skipped: t.skipped, pending: t.pending }[key];
+  const label = t.status[key] ?? key;
   return (
     <span
       className={cx(

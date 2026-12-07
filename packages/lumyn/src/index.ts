@@ -8,6 +8,7 @@
  * Adapters: `cypress-lumyn-reporter`, `playwright-lumyn-reporter`.
  */
 export * from '@lumyn/schema';
+export * from './categories.js';
 export * from './ids.js';
 export * from './stats.js';
 export * from './report.js';

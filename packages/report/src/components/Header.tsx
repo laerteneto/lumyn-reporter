@@ -45,9 +45,9 @@ export function Header({ report, dark, onToggleTheme }: { report: LumynReport; d
           </p>
         </div>
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          {env.framework?.version && (
+          {env.framework?.name && env.framework.name !== 'unknown' && (
             <Chip icon={<span className="size-2 rounded-full bg-emerald-500" />}>
-              {capitalize(env.framework.name)} {env.framework.version}
+              {env.framework.name.split(' + ').map(capitalize).join(' + ')} {env.framework.version ?? ''}
             </Chip>
           )}
           {env.browser && (

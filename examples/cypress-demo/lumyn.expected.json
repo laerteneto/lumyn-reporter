@@ -1,0 +1,63 @@
+{
+  "noCodeFrameBrowsers": [
+    "webkit"
+  ],
+  "perProject": {
+    "total": 10,
+    "passed": 5,
+    "failed": 3,
+    "flaky": 1,
+    "notRun": 2,
+    "minSteps": 120,
+    "minScreenshots": 10,
+    "minConsole": 10
+  },
+  "tests": [
+    {
+      "title": "signs in with valid credentials @smoke",
+      "status": "passed",
+      "severity": "critical",
+      "linkTypes": [
+        "tms"
+      ],
+      "hooks": [
+        "before each"
+      ]
+    },
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "linkTypes": [
+        "issue"
+      ],
+      "attachments": [
+        "cart"
+      ],
+      "codeFrame": true
+    },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "severity": "blocker",
+      "category": "app-error"
+    },
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "flaky": true
+    },
+    {
+      "title": "lists users",
+      "status": "failed",
+      "category": "element",
+      "codeFrame": true
+    },
+    {
+      "title": "removes a user",
+      "status": "skipped"
+    }
+  ]
+}

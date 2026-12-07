@@ -1,4 +1,4 @@
-import type { LumynReport, LumynStatus, LumynTest } from '@lumyn/schema';
+import type { LumynFailureCategory, LumynReport, LumynStatus, LumynTest } from '@lumyn/schema';
 
 export type ReportSpec = LumynReport['specs'][number];
 export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
@@ -40,6 +40,7 @@ export function matchesQuery(test: LumynTest, spec: ReportSpec, query: string): 
   if (test.fullTitle.toLowerCase().includes(q)) return true;
   if (spec.relativePath.toLowerCase().includes(q)) return true;
   if (test.tags.some((tag) => `@${tag}`.toLowerCase().includes(q))) return true;
+  if (test.owner?.toLowerCase().includes(q)) return true;
   return test.attempts.some((a) => a.error?.message.toLowerCase().includes(q));
 }
 
@@ -94,4 +95,63 @@ export function cx(...classes: Array<string | false | null | undefined>): string
 export function errorSummary(test: LumynTest): string | undefined {
   const failed = [...test.attempts].reverse().find((a) => a.error);
   return failed?.error ? `${failed.error.name}: ${failed.error.message}` : undefined;
+}
+
+export const CATEGORY_ORDER: LumynFailureCategory[] = ['assertion', 'element', 'app-error', 'network', 'timeout', 'other'];
+export const SEVERITY_ORDER = ['blocker', 'critical', 'normal', 'minor', 'trivial'] as const;
+
+/** Why the test failed: category of its last failed attempt. */
+export function failureCategory(test: LumynTest): LumynFailureCategory | undefined {
+  return [...test.attempts].reverse().find((a) => a.status === 'failed' && a.category)?.category;
+}
+
+/** Extra filters, combined with the status filter and the search. */
+export interface Facets {
+  tag?: string;
+  severity?: string;
+  project?: string;
+  category?: string;
+}
+
+export function matchesFacets(test: LumynTest, spec: ReportSpec, facets: Facets): boolean {
+  if (facets.tag && !test.tags.includes(facets.tag)) return false;
+  if (facets.severity && (test.severity ?? 'normal') !== facets.severity) return false;
+  if (facets.project && spec.project !== facets.project) return false;
+  if (facets.category && failureCategory(test) !== facets.category) return false;
+  return true;
+}
+
+export function facetOptions(report: LumynReport) {
+  const tags = new Set<string>();
+  const severities = new Set<string>();
+  const projects = new Set<string>();
+  const categories = new Set<string>();
+  for (const spec of report.specs) {
+    if (spec.project) projects.add(spec.project);
+    for (const test of spec.tests) {
+      test.tags.forEach((tag) => tags.add(tag));
+      if (test.severity) severities.add(test.severity);
+      const category = failureCategory(test);
+      if (category) categories.add(category);
+    }
+  }
+  return {
+    tags: [...tags].sort(),
+    // "normal" is the implicit default, so it only becomes a choice once some test sets a severity.
+    severities: severities.size > 0 ? SEVERITY_ORDER.filter((s) => s === 'normal' || severities.has(s)) : [],
+    projects: [...projects].sort(),
+    categories: CATEGORY_ORDER.filter((c) => categories.has(c)),
+  };
+}
+
+export const severityTone: Record<string, string> = {
+  blocker: 'bg-rose-600 text-white',
+  critical: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+  normal: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  minor: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  trivial: 'bg-slate-50 text-slate-500 dark:bg-slate-900 dark:text-slate-400',
+};
+
+export function isTextLike(contentType: string): boolean {
+  return contentType.startsWith('text/') || /json|xml|markdown|yaml/.test(contentType);
 }

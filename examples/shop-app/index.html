@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lumyn Shop</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; color: #0f172a; }
+      .hidden { display: none; }
+      .product { display: flex; justify-content: space-between; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin: 8px 0; }
+      button { background: #7c3aed; color: white; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+      input { display: block; margin: 8px 0; padding: 8px; width: 260px; }
+      .error { color: #e11d48; }
+    </style>
+  </head>
+  <body>
+    <h1>Lumyn Shop</h1>
+
+    <form id="login">
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Password" />
+      <button id="login-btn" type="submit">Sign in</button>
+      <p id="login-error" class="error hidden">Invalid credentials</p>
+    </form>
+
+    <section id="shop" class="hidden">
+      <p id="welcome"></p>
+      <div class="product" data-price="19.90"><span>Notebook</span><button class="add" data-name="Notebook">Add</button></div>
+      <div class="product" data-price="5.50"><span>Pen</span><button class="add" data-name="Pen">Add</button></div>
+      <div class="product" data-price="42.00"><span>Backpack</span><button class="add" data-name="Backpack">Add</button></div>
+      <h2>Cart (<span id="cart-count">0</span>)</h2>
+      <ul id="cart"></ul>
+      <p>Total: $<span id="cart-total">0.00</span></p>
+      <button id="checkout">Checkout</button>
+      <p id="checkout-msg"></p>
+    </section>
+
+    <script>
+      console.warn('[analytics] Using deprecated tracking API v1');
+      const cart = [];
+      document.getElementById('login').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        if (password === 'secret') {
+          document.getElementById('login').classList.add('hidden');
+          document.getElementById('shop').classList.remove('hidden');
+          document.getElementById('welcome').textContent = 'Welcome, ' + email;
+        } else {
+          document.getElementById('login-error').classList.remove('hidden');
+        }
+      });
+      document.querySelectorAll('.add').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const price = Number(btn.parentElement.dataset.price);
+          cart.push({ name: btn.dataset.name, price });
+          document.getElementById('cart-count').textContent = cart.length;
+          document.getElementById('cart').innerHTML = cart.map((i) => '<li>' + i.name + '</li>').join('');
+          // BUG on purpose: the total ignores the first item in the cart.
+          const total = cart.slice(1).reduce((sum, i) => sum + i.price, 0);
+          document.getElementById('cart-total').textContent = total.toFixed(2);
+        }),
+      );
+      document.getElementById('checkout').addEventListener('click', () => {
+        if (cart.length === 0) {
+          console.error('Checkout failed: cart is empty');
+          document.getElementById('checkout-msg').textContent = 'Your cart is empty';
+          return;
+        }
+        // BUG on purpose: crashes when the cart has more than 2 items.
+        if (cart.length > 2) throw new TypeError("Cannot read properties of undefined (reading 'shippingRate')");
+        document.getElementById('checkout-msg').textContent = 'Order placed!';
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "playwright-lumyn-reporter",
+  "version": "0.1.0",
+  "description": "Playwright adapter for Lumyn — a beautiful, deep test report: steps, errors with code frames, screenshots, videos, traces and flaky tests in a single HTML file.",
+  "keywords": ["playwright", "playwright-reporter", "reporter", "test-report", "allure", "e2e", "flaky-tests", "lumyn"],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "lumyn": "workspace:^"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.40"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "tsup": "^9.0.0"
+  }
+}

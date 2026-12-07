@@ -1,0 +1,45 @@
+{
+  "name": "cypress-lumyn-reporter",
+  "version": "0.1.0",
+  "description": "Cypress adapter for Lumyn — a beautiful, deep test report: steps, errors with code frames, screenshots, app console and flaky tests in a single HTML file.",
+  "keywords": ["cypress", "cypress-plugin", "reporter", "test-report", "allure", "e2e", "flaky-tests", "lumyn"],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/plugin.cjs",
+  "module": "./dist/plugin.js",
+  "types": "./dist/plugin.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js",
+      "require": "./dist/plugin.cjs"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js",
+      "require": "./dist/plugin.cjs"
+    },
+    "./support": {
+      "types": "./dist/support.d.ts",
+      "import": "./dist/support.js",
+      "require": "./dist/support.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "lumyn": "workspace:^"
+  },
+  "peerDependencies": {
+    "cypress": ">=16"
+  },
+  "devDependencies": {
+    "cypress": "16.5.0",
+    "tsup": "^9.0.0"
+  }
+}

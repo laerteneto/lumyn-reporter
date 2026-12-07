@@ -1,0 +1,36 @@
+const login = () => {
+  cy.visit('index.html');
+  cy.get('#email').type('ana@lumyn.dev');
+  cy.get('#password').type('secret');
+  cy.get('#login-btn').click();
+};
+
+describe('Shopping cart @checkout', () => {
+  beforeEach(login);
+
+  it('adds products to the cart @smoke', () => {
+    cy.contains('.product', 'Notebook').find('button').click();
+    cy.contains('.product', 'Pen').find('button').click();
+    cy.get('#cart-count').should('have.text', '2');
+    cy.get('#cart li').should('have.length', 2);
+  });
+
+  it('calculates the cart total', () => {
+    cy.contains('.product', 'Notebook').find('button').click();
+    cy.contains('.product', 'Pen').find('button').click();
+    cy.get('#cart-total').should('have.text', '25.40');
+  });
+
+  describe('Checkout', () => {
+    it('warns when the cart is empty', () => {
+      cy.get('#checkout').click();
+      cy.get('#checkout-msg').should('have.text', 'Your cart is empty');
+    });
+
+    it('places an order with many items', () => {
+      cy.get('.add').each(($btn) => cy.wrap($btn).click());
+      cy.get('#checkout').click();
+      cy.get('#checkout-msg').should('have.text', 'Order placed!');
+    });
+  });
+});

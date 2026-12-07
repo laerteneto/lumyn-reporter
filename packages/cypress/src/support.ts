@@ -1,0 +1,308 @@
+/// <reference types="cypress" />
+/**
+ * Lumyn — browser side. Import it from your support file:
+ *
+ *   // cypress/support/e2e.js
+ *   import 'cypress-lumyn-reporter/support'
+ *
+ * Listens to Cypress events (Command Log, test lifecycle, app console, uncaught exceptions)
+ * and sends one message per test attempt to the collector started by the Node plugin.
+ */
+import type { LumynConsoleEntry, LumynError, LumynStep, LumynStepState } from 'lumyn';
+import { PORT_KEY, type CollectorMessage } from './shared/protocol';
+
+const MAX_TEXT = 2000;
+const MAX_STEPS = 2000;
+const MAX_CONSOLE = 300;
+
+interface AttemptBuffer {
+  testId: string;
+  titlePath: string[];
+  attempt: number;
+  startedAt: number;
+  steps: LumynStep[];
+  stepIndex: Map<string, LumynStep>;
+  console: LumynConsoleEntry[];
+  location?: { file: string; line?: number; column?: number };
+}
+
+let current: AttemptBuffer | undefined;
+let warnedMissingPort = false;
+
+function truncate(text: unknown, max = MAX_TEXT): string {
+  const str = typeof text === 'string' ? text : text == null ? '' : String(text);
+  return str.length > max ? `${str.slice(0, max)}… (+${str.length - max} chars)` : str;
+}
+
+function readPort(): number | undefined {
+  // Values set in `config.expose` by the plugin are read with `Cypress.expose()` (Cypress 16+).
+  try {
+    const value = (Cypress as unknown as { expose: (key: string) => unknown }).expose(PORT_KEY);
+    return value ? Number(value) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function send(message: CollectorMessage): void {
+  const port = readPort();
+  if (!port) {
+    if (!warnedMissingPort) {
+      warnedMissingPort = true;
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[lumyn] Collector port not found. Did you register the plugin in setupNodeEvents? ' +
+          'See the cypress-lumyn-reporter README.',
+      );
+    }
+    return;
+  }
+  try {
+    // Synchronous on purpose: guarantees the data reaches Node before Cypress moves to the next spec.
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `http://127.0.0.1:${port}/event`, false);
+    xhr.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
+    xhr.send(JSON.stringify(message));
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('[lumyn] Failed to send test data', error);
+  }
+}
+
+function formatArg(arg: unknown): string {
+  if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
+  if (typeof arg === 'string') return arg;
+  try {
+    return JSON.stringify(arg);
+  } catch {
+    return String(arg);
+  }
+}
+
+function pushConsole(entry: LumynConsoleEntry): void {
+  if (!current || current.console.length >= MAX_CONSOLE) return;
+  current.console.push(entry);
+}
+
+function mapState(state: unknown): LumynStepState {
+  switch (state) {
+    case 'passed':
+    case 'failed':
+    case 'warned':
+      return state;
+    default:
+      return 'pending';
+  }
+}
+
+interface LogAttrs {
+  id: string;
+  name?: string;
+  displayName?: string;
+  message?: unknown;
+  state?: string;
+  type?: string;
+  instrument?: string;
+  event?: boolean;
+  url?: string;
+  err?: { message?: string };
+}
+
+/** Name of the hook currently running (`before each`, `after all`…), or undefined inside the test body. */
+function currentHookName(): string | undefined {
+  try {
+    const runnable = (Cypress as unknown as { state: (key: string) => any }).state('runnable');
+    if (runnable?.type !== 'hook') return undefined;
+    if (runnable.hookName) return String(runnable.hookName);
+    const match = /^"(.+?)" hook/.exec(String(runnable.title ?? ''));
+    return match?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+function isCollectorRequest(attrs: LogAttrs): boolean {
+  const port = readPort();
+  return !!port && !!attrs.url && attrs.url.includes(`127.0.0.1:${port}`);
+}
+
+function upsertStep(attrs: LogAttrs, isNew: boolean): void {
+  if (!current || attrs.instrument !== 'command') return;
+  if (isCollectorRequest(attrs)) return;
+  const existing = current.stepIndex.get(attrs.id);
+  const now = Date.now();
+  const state = mapState(attrs.state);
+
+  if (!existing) {
+    if (!isNew && !attrs.name) return;
+    if (current.steps.length >= MAX_STEPS) return;
+    const step: LumynStep = {
+      id: attrs.id,
+      name: attrs.displayName || attrs.name || 'command',
+      message: truncate(attrs.message),
+      state,
+      kind: attrs.event ? 'system' : attrs.type === 'child' ? 'child' : 'parent',
+      hook: currentHookName(),
+      startedAt: now,
+      url: attrs.url,
+      error: attrs.err?.message ? truncate(attrs.err.message) : undefined,
+    };
+    if (state !== 'pending') step.durationMs = 0;
+    current.steps.push(step);
+    current.stepIndex.set(attrs.id, step);
+    return;
+  }
+
+  existing.message = truncate(attrs.message ?? existing.message);
+  if (existing.state === 'pending' && state !== 'pending') {
+    existing.durationMs = now - existing.startedAt;
+  }
+  existing.state = state;
+  if (attrs.url) existing.url = attrs.url;
+  if (attrs.err?.message) existing.error = truncate(attrs.err.message);
+}
+
+interface CypressError {
+  name?: string;
+  message?: string;
+  stack?: string;
+  codeFrame?: {
+    frame?: string;
+    line?: number;
+    column?: number;
+    language?: string;
+    relativeFile?: string;
+    originalFile?: string;
+  };
+}
+
+function serializeError(err: CypressError | undefined): LumynError | undefined {
+  if (!err) return undefined;
+  const codeFrame = err.codeFrame;
+  return {
+    name: err.name || 'Error',
+    message: truncate(err.message, 10_000),
+    stack: err.stack ? truncate(err.stack, 10_000) : undefined,
+    codeFrame:
+      codeFrame?.frame && codeFrame.line != null
+        ? {
+            frame: codeFrame.frame,
+            file: codeFrame.relativeFile || codeFrame.originalFile || '',
+            line: codeFrame.line,
+            column: codeFrame.column ?? 0,
+            language: codeFrame.language,
+          }
+        : undefined,
+  };
+}
+
+interface TestAttrs {
+  id: string;
+  title: string;
+  state?: string;
+  duration?: number;
+  currentRetry?: number;
+  body?: string;
+  err?: CypressError;
+  wallClockStartedAt?: string | Date;
+  invocationDetails?: { relativeFile?: string; line?: number; column?: number };
+}
+
+interface MochaRunnable {
+  titlePath(): string[];
+  currentRetry?(): number;
+  invocationDetails?: { relativeFile?: string; line?: number; column?: number };
+}
+
+function locationOf(details: TestAttrs['invocationDetails']) {
+  return details?.relativeFile
+    ? { file: details.relativeFile, line: details.line, column: details.column }
+    : undefined;
+}
+
+function attemptOf(attrs: TestAttrs, runnable: MochaRunnable): number {
+  if (typeof attrs.currentRetry === 'number') return attrs.currentRetry;
+  if (typeof runnable.currentRetry === 'function') return runnable.currentRetry();
+  return 0;
+}
+
+const on = Cypress.on.bind(Cypress) as (event: string, fn: (...args: any[]) => unknown) => void;
+
+on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
+  const titlePath = runnable.titlePath();
+  const attempt = attemptOf(attrs, runnable);
+  current = {
+    testId: attrs.id,
+    titlePath,
+    attempt,
+    startedAt: Date.now(),
+    steps: [],
+    stepIndex: new Map(),
+    console: [],
+    location: locationOf(attrs.invocationDetails) ?? locationOf(runnable.invocationDetails),
+  };
+});
+
+on('log:added', (attrs: LogAttrs) => upsertStep(attrs, true));
+on('log:changed', (attrs: LogAttrs) => upsertStep(attrs, false));
+
+on('window:before:load', (win: Window & { console: Console }) => {
+  const levels = ['error', 'warn'] as const;
+  for (const level of levels) {
+    const original = win.console[level];
+    win.console[level] = (...args: unknown[]) => {
+      pushConsole({
+        level,
+        source: 'app',
+        message: truncate(args.map(formatArg).join(' ')),
+        timestamp: Date.now(),
+      });
+      return original.apply(win.console, args);
+    };
+  }
+});
+
+on('uncaught:exception', (err: Error) => {
+  pushConsole({
+    level: 'error',
+    source: 'exception',
+    message: truncate(`${err.name}: ${err.message}`),
+    stack: err.stack ? truncate(err.stack) : undefined,
+    timestamp: Date.now(),
+  });
+  // Returning undefined keeps Cypress' default behavior (the test fails).
+  return undefined;
+});
+
+on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
+  const titlePath = runnable.titlePath();
+  const attempt = attemptOf(attrs, runnable);
+  const buffer =
+    current && current.testId === attrs.id && current.attempt === attempt ? current : undefined;
+
+
+  const startedAt = attrs.wallClockStartedAt
+    ? new Date(attrs.wallClockStartedAt).getTime()
+    : (buffer?.startedAt ?? Date.now());
+
+  send({
+    type: 'test:end',
+    spec: Cypress.spec.relative,
+    titlePath,
+    title: attrs.title,
+    attempt,
+    state: attrs.state ?? 'failed',
+    startedAt,
+    durationMs: attrs.duration ?? Date.now() - startedAt,
+    error: serializeError(attrs.err),
+    steps: buffer?.steps ?? [],
+    console: buffer?.console ?? [],
+    body: attrs.body,
+    location:
+      locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
+  });
+
+  if (buffer === current) current = undefined;
+});
+
+export {};

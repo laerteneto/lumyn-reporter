@@ -1,0 +1,2461 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "cypress-lumyn-reporter",
+    "version": "0.1.0"
+  },
+  "title": "Lumyn Shop — E2E",
+  "generatedAt": 1796655858511,
+  "startedAt": 1796655792661,
+  "finishedAt": 1796655818619,
+  "environment": {
+    "framework": {
+      "name": "cypress",
+      "version": "16.5.0"
+    },
+    "browser": {
+      "name": "electron",
+      "version": "150.0.7871.250"
+    },
+    "os": {
+      "name": "darwin",
+      "version": "macOS - 27.2.1"
+    },
+    "node": "v24.19.0"
+  },
+  "stats": {
+    "total": 10,
+    "passed": 5,
+    "failed": 3,
+    "skipped": 1,
+    "pending": 1,
+    "flaky": 1,
+    "durationMs": 24776,
+    "wallClockMs": 25958,
+    "passRate": 62.5
+  },
+  "specs": [
+    {
+      "schemaVersion": 1,
+      "id": "f580c4e04838",
+      "runId": "1e73054e-2744-4f36-a45a-e21eaaa59982",
+      "relativePath": "cypress/e2e/cart.cy.js",
+      "name": "cart.cy.js",
+      "startedAt": 1796655792661,
+      "durationMs": 16780,
+      "tests": [
+        {
+          "id": "7774b7b3b66e",
+          "title": "adds products to the cart @smoke",
+          "titlePath": [
+            "Shopping cart @checkout",
+            "adds products to the cart @smoke"
+          ],
+          "fullTitle": "Shopping cart @checkout › adds products to the cart @smoke",
+          "status": "passed",
+          "flaky": false,
+          "durationMs": 540,
+          "tags": [
+            "checkout",
+            "smoke"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "passed",
+              "startedAt": 1796655792661,
+              "durationMs": 540,
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-1",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655792675,
+                  "url": "app/index.html",
+                  "durationMs": 28
+                },
+                {
+                  "id": "log-http://localhost:52264-2",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655792698,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-3",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655792700,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 132
+                },
+                {
+                  "id": "log-http://localhost:52264-4",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655792828,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4
+                },
+                {
+                  "id": "log-http://localhost:52264-5",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655792828,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 150
+                },
+                {
+                  "id": "log-http://localhost:52264-6",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655792973,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-7",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655792974,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 80
+                },
+                {
+                  "id": "log-http://localhost:52264-8",
+                  "name": "contains",
+                  "message": ".product, Notebook",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793048,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-9",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793050,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-10",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793052,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-11",
+                  "name": "contains",
+                  "message": ".product, Pen",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793124,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-12",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793124,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-13",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793125,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 77
+                },
+                {
+                  "id": "log-http://localhost:52264-14",
+                  "name": "get",
+                  "message": "#cart-count",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793196,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 11
+                },
+                {
+                  "id": "log-http://localhost:52264-15",
+                  "name": "assert",
+                  "message": "expected **<span#cart-count>** to have text **'2'**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793199,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-16",
+                  "name": "get",
+                  "message": "#cart li",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793199,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-17",
+                  "name": "assert",
+                  "message": "expected **[ <li>, 1 more... ]** to have a length of **2**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793200,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655792696
+                }
+              ],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {\n    cy.contains('.product', 'Notebook').find('button').click();\n    cy.contains('.product', 'Pen').find('button').click();\n    cy.get('#cart-count').should('have.text', '2');\n    cy.get('#cart li').should('have.length', 2);\n  }",
+          "location": {
+            "file": "cypress/e2e/cart.cy.js",
+            "line": 11,
+            "column": 2
+          }
+        },
+        {
+          "id": "9007eb991e35",
+          "title": "calculates the cart total",
+          "titlePath": [
+            "Shopping cart @checkout",
+            "calculates the cart total"
+          ],
+          "fullTitle": "Shopping cart @checkout › calculates the cart total",
+          "status": "failed",
+          "flaky": false,
+          "durationMs": 13694,
+          "tags": [
+            "checkout"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "failed",
+              "startedAt": 1796655793232,
+              "durationMs": 4576,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                "stack": "AssertionError: Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/cart.cy.js:21:26)",
+                "codeFrame": {
+                  "frame": "  19 |     cy.contains('.product', 'Notebook').find('button').click();\n  20 |     cy.contains('.product', 'Pen').find('button').click();\n> 21 |     cy.get('#cart-total').should('have.text', '25.40');\n     |                           ^\n  22 |   });\n  23 |\n  24 |   describe('Checkout', () => {",
+                  "file": "examples/demo/cypress/e2e/cart.cy.js",
+                  "line": 21,
+                  "column": 27,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-19",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655793237,
+                  "url": "app/index.html",
+                  "durationMs": 20
+                },
+                {
+                  "id": "log-http://localhost:52264-20",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655793252,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-21",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655793252,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 129
+                },
+                {
+                  "id": "log-http://localhost:52264-22",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655793376,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-23",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655793377,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-24",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655793501,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-25",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655793503,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 79
+                },
+                {
+                  "id": "log-http://localhost:52264-26",
+                  "name": "contains",
+                  "message": ".product, Notebook",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793575,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 7
+                },
+                {
+                  "id": "log-http://localhost:52264-27",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793578,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-28",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793580,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-29",
+                  "name": "contains",
+                  "message": ".product, Pen",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793653,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-30",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793654,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-31",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655793655,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-32",
+                  "name": "get",
+                  "message": "#cart-total",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655793728,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4003
+                },
+                {
+                  "id": "log-http://localhost:52264-33",
+                  "name": "assert",
+                  "message": "expected **<span#cart-total>** to have text **25.40**, but the text was **5.50**",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655793729,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                  "durationMs": 4003
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655793250
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- calculates the cart total (failed).png",
+                  "path": "attachments/f580c4e04838/1-Shopping-cart-checkout-calculates-the-cart-total-failed.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655797731,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "status": "failed",
+              "startedAt": 1796655797829,
+              "durationMs": 4559,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                "stack": "AssertionError: Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/cart.cy.js:21:26)",
+                "codeFrame": {
+                  "frame": "  19 |     cy.contains('.product', 'Notebook').find('button').click();\n  20 |     cy.contains('.product', 'Pen').find('button').click();\n> 21 |     cy.get('#cart-total').should('have.text', '25.40');\n     |                           ^\n  22 |   });\n  23 |\n  24 |   describe('Checkout', () => {",
+                  "file": "examples/demo/cypress/e2e/cart.cy.js",
+                  "line": 21,
+                  "column": 27,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-254",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655797837,
+                  "url": "app/index.html",
+                  "durationMs": 24
+                },
+                {
+                  "id": "log-http://localhost:52264-255",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655797857,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-256",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655797857,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 128
+                },
+                {
+                  "id": "log-http://localhost:52264-257",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655797981,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-258",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655797981,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-259",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655798104,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 7
+                },
+                {
+                  "id": "log-http://localhost:52264-260",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655798104,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 77
+                },
+                {
+                  "id": "log-http://localhost:52264-261",
+                  "name": "contains",
+                  "message": ".product, Notebook",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655798175,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 7
+                },
+                {
+                  "id": "log-http://localhost:52264-262",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655798176,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-263",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655798178,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-264",
+                  "name": "contains",
+                  "message": ".product, Pen",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655798249,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-265",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655798250,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-266",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655798251,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 74
+                },
+                {
+                  "id": "log-http://localhost:52264-267",
+                  "name": "get",
+                  "message": "#cart-total",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655798320,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 3992
+                },
+                {
+                  "id": "log-http://localhost:52264-268",
+                  "name": "assert",
+                  "message": "expected **<span#cart-total>** to have text **25.40**, but the text was **5.50**",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655798321,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                  "durationMs": 3991
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655797856
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- calculates the cart total (failed) (attempt 2).png",
+                  "path": "attachments/f580c4e04838/2-Shopping-cart-checkout-calculates-the-cart-total-failed-attempt-2.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655802311,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "status": "failed",
+              "startedAt": 1796655802403,
+              "durationMs": 4559,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                "stack": "AssertionError: Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/cart.cy.js:21:26)",
+                "codeFrame": {
+                  "frame": "  19 |     cy.contains('.product', 'Notebook').find('button').click();\n  20 |     cy.contains('.product', 'Pen').find('button').click();\n> 21 |     cy.get('#cart-total').should('have.text', '25.40');\n     |                           ^\n  22 |   });\n  23 |\n  24 |   describe('Checkout', () => {",
+                  "file": "examples/demo/cypress/e2e/cart.cy.js",
+                  "line": 21,
+                  "column": 27,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-490",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655802414,
+                  "url": "app/index.html",
+                  "durationMs": 18
+                },
+                {
+                  "id": "log-http://localhost:52264-491",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655802427,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-492",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655802428,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-493",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655802550,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-494",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655802550,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 128
+                },
+                {
+                  "id": "log-http://localhost:52264-495",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655802673,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-496",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655802674,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 74
+                },
+                {
+                  "id": "log-http://localhost:52264-497",
+                  "name": "contains",
+                  "message": ".product, Notebook",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655802745,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-498",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655802746,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 7
+                },
+                {
+                  "id": "log-http://localhost:52264-499",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655802747,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-500",
+                  "name": "contains",
+                  "message": ".product, Pen",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655802817,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-501",
+                  "name": "find",
+                  "message": "button",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655802818,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-502",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655802819,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-503",
+                  "name": "get",
+                  "message": "#cart-total",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655802888,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4007
+                },
+                {
+                  "id": "log-http://localhost:52264-504",
+                  "name": "assert",
+                  "message": "expected **<span#cart-total>** to have text **25.40**, but the text was **5.50**",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655802889,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 4000ms: expected '<span#cart-total>' to have text '25.40', but the text was '5.50'",
+                  "durationMs": 4002
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655802426
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- calculates the cart total (failed) (attempt 3).png",
+                  "path": "attachments/f580c4e04838/3-Shopping-cart-checkout-calculates-the-cart-total-failed-attempt-3.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655806890,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            }
+          ],
+          "body": "() => {\n    cy.contains('.product', 'Notebook').find('button').click();\n    cy.contains('.product', 'Pen').find('button').click();\n    cy.get('#cart-total').should('have.text', '25.40');\n  }",
+          "location": {
+            "file": "cypress/e2e/cart.cy.js",
+            "line": 18,
+            "column": 2
+          }
+        },
+        {
+          "id": "e3c38b0db1c4",
+          "title": "warns when the cart is empty",
+          "titlePath": [
+            "Shopping cart @checkout",
+            "Checkout",
+            "warns when the cart is empty"
+          ],
+          "fullTitle": "Shopping cart @checkout › Checkout › warns when the cart is empty",
+          "status": "passed",
+          "flaky": false,
+          "durationMs": 410,
+          "tags": [
+            "checkout"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "passed",
+              "startedAt": 1796655806977,
+              "durationMs": 410,
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-727",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655806982,
+                  "url": "app/index.html",
+                  "durationMs": 16
+                },
+                {
+                  "id": "log-http://localhost:52264-728",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655806993,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-729",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655806994,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 126
+                },
+                {
+                  "id": "log-http://localhost:52264-730",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807115,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-731",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655807116,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 126
+                },
+                {
+                  "id": "log-http://localhost:52264-732",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807237,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-733",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655807238,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-734",
+                  "name": "get",
+                  "message": "#checkout",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807314,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-735",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655807315,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-736",
+                  "name": "get",
+                  "message": "#checkout-msg",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807386,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-737",
+                  "name": "assert",
+                  "message": "expected **<p#checkout-msg>** to have text **Your cart is empty**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655807387,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655806992
+                },
+                {
+                  "level": "error",
+                  "source": "app",
+                  "message": "Checkout failed: cart is empty",
+                  "timestamp": 1796655807334
+                }
+              ],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {\n      cy.get('#checkout').click();\n      cy.get('#checkout-msg').should('have.text', 'Your cart is empty');\n    }",
+          "location": {
+            "file": "cypress/e2e/cart.cy.js",
+            "line": 25,
+            "column": 4
+          }
+        },
+        {
+          "id": "8e25a895b6a0",
+          "title": "places an order with many items",
+          "titlePath": [
+            "Shopping cart @checkout",
+            "Checkout",
+            "places an order with many items"
+          ],
+          "fullTitle": "Shopping cart @checkout › Checkout › places an order with many items",
+          "status": "failed",
+          "flaky": false,
+          "durationMs": 1986,
+          "tags": [
+            "checkout"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "failed",
+              "startedAt": 1796655807417,
+              "durationMs": 670,
+              "error": {
+                "name": "TypeError",
+                "message": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)"
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-739",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807422,
+                  "url": "app/index.html",
+                  "durationMs": 18
+                },
+                {
+                  "id": "log-http://localhost:52264-740",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807435,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-741",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655807436,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 128
+                },
+                {
+                  "id": "log-http://localhost:52264-742",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807560,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-743",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655807561,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 128
+                },
+                {
+                  "id": "log-http://localhost:52264-744",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655807685,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-745",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655807686,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-746",
+                  "name": "get",
+                  "message": ".add",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807764,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-747",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807765,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-748",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655807766,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-749",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807837,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4
+                },
+                {
+                  "id": "log-http://localhost:52264-750",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655807837,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-751",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807907,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-752",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655807907,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-753",
+                  "name": "get",
+                  "message": "#checkout",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655807978,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4
+                },
+                {
+                  "id": "log-http://localhost:52264-754",
+                  "name": "click",
+                  "message": "",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655807978,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                  "durationMs": 30
+                },
+                {
+                  "id": "log-http://localhost:52264-755",
+                  "name": "uncaught exception",
+                  "message": "TypeError: Cannot read properties of undefined (reading 'shippingRate')",
+                  "state": "failed",
+                  "kind": "system",
+                  "startedAt": 1796655807999,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Cannot read properties of undefined (reading 'shippingRate')",
+                  "durationMs": 0
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655807434
+                },
+                {
+                  "level": "error",
+                  "source": "exception",
+                  "message": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.",
+                  "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)",
+                  "timestamp": 1796655807998
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- Checkout -- places an order with many items (failed).png",
+                  "path": "attachments/f580c4e04838/4-Shopping-cart-checkout-Checkout-places-an-order-with-many-items-failed.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655808003,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "status": "failed",
+              "startedAt": 1796655808100,
+              "durationMs": 663,
+              "error": {
+                "name": "TypeError",
+                "message": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)"
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-757",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808108,
+                  "url": "app/index.html",
+                  "durationMs": 24
+                },
+                {
+                  "id": "log-http://localhost:52264-758",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808128,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-759",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655808128,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 128
+                },
+                {
+                  "id": "log-http://localhost:52264-760",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808251,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-761",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655808252,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-762",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808374,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-763",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655808375,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-764",
+                  "name": "get",
+                  "message": ".add",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655808451,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-765",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655808451,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-766",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655808452,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 73
+                },
+                {
+                  "id": "log-http://localhost:52264-767",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655808520,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-768",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655808521,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-769",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655808592,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 4
+                },
+                {
+                  "id": "log-http://localhost:52264-770",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655808592,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 74
+                },
+                {
+                  "id": "log-http://localhost:52264-771",
+                  "name": "get",
+                  "message": "#checkout",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655808662,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-772",
+                  "name": "click",
+                  "message": "",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655808662,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                  "durationMs": 24
+                },
+                {
+                  "id": "log-http://localhost:52264-773",
+                  "name": "uncaught exception",
+                  "message": "TypeError: Cannot read properties of undefined (reading 'shippingRate')",
+                  "state": "failed",
+                  "kind": "system",
+                  "startedAt": 1796655808682,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Cannot read properties of undefined (reading 'shippingRate')",
+                  "durationMs": 0
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655808126
+                },
+                {
+                  "level": "error",
+                  "source": "exception",
+                  "message": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.",
+                  "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)",
+                  "timestamp": 1796655808681
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- Checkout -- places an order with many items (failed) (attempt 2).png",
+                  "path": "attachments/f580c4e04838/5-Shopping-cart-checkout-Checkout-places-an-order-with-many-items-failed-attempt-2.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655808683,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "status": "failed",
+              "startedAt": 1796655808776,
+              "durationMs": 653,
+              "error": {
+                "name": "TypeError",
+                "message": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)"
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-775",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808786,
+                  "url": "app/index.html",
+                  "durationMs": 17
+                },
+                {
+                  "id": "log-http://localhost:52264-776",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808797,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-777",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655808797,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-778",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655808919,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-779",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655808920,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-780",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655809041,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-781",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655809042,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-782",
+                  "name": "get",
+                  "message": ".add",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809118,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-783",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809119,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-784",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655809119,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 75
+                },
+                {
+                  "id": "log-http://localhost:52264-785",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809189,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-786",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655809189,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-787",
+                  "name": "wrap",
+                  "message": "<button.add>",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809260,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-788",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655809260,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 74
+                },
+                {
+                  "id": "log-http://localhost:52264-789",
+                  "name": "get",
+                  "message": "#checkout",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809329,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-790",
+                  "name": "click",
+                  "message": "",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655809330,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n\nhttps://on.cypress.io/uncaught-exception-from-application",
+                  "durationMs": 24
+                },
+                {
+                  "id": "log-http://localhost:52264-791",
+                  "name": "uncaught exception",
+                  "message": "TypeError: Cannot read properties of undefined (reading 'shippingRate')",
+                  "state": "failed",
+                  "kind": "system",
+                  "startedAt": 1796655809349,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Cannot read properties of undefined (reading 'shippingRate')",
+                  "durationMs": 0
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655808796
+                },
+                {
+                  "level": "error",
+                  "source": "exception",
+                  "message": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.",
+                  "stack": "TypeError: The following error originated from your application code, not from Cypress.\n\n  > Cannot read properties of undefined (reading 'shippingRate')\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nThis behavior is configurable, and you can choose to turn this off by listening to the `uncaught:exception` event.\n    at HTMLButtonElement.<anonymous> (http://localhost:52264/app/index.html:70:36)\n    at sendEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:162343:32)\n    at sendMouseEvent (http://localhost:52264/__cypress/runner/cypress_runner.js:161700:12)\n    at sendClick (http://localhost:52264/__cypress/runner/cypress_runner.js:161761:12)\n    at Object._mouseClickEvents (http://localhost:52264/__cypress/runner/cypress_runner.js:162254:21)\n    at Object.click (http://localhost:52264/__cypress/runner/cypress_runner.js:162194:38)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112959:37)\n    at onReady (http://localhost:52264/__cypress/runner/cypress_runner.js:112917:32)\n    at runAllChecks (http://localhost:52264/__cypress/runner/cypress_runner.js:113636:14)\n    at retryActionability (http://localhost:52264/__cypress/runner/cypress_runner.js:113659:16)",
+                  "timestamp": 1796655809349
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Shopping cart @checkout -- Checkout -- places an order with many items (failed) (attempt 3).png",
+                  "path": "attachments/f580c4e04838/6-Shopping-cart-checkout-Checkout-places-an-order-with-many-items-failed-attempt-3.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655809351,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            }
+          ],
+          "body": "() => {\n      cy.get('.add').each($btn => cy.wrap($btn).click());\n      cy.get('#checkout').click();\n      cy.get('#checkout-msg').should('have.text', 'Order placed!');\n    }",
+          "location": {
+            "file": "cypress/e2e/cart.cy.js",
+            "line": 30,
+            "column": 4
+          }
+        }
+      ],
+      "stats": {
+        "total": 4,
+        "passed": 2,
+        "failed": 2,
+        "skipped": 0,
+        "pending": 0,
+        "flaky": 0,
+        "durationMs": 16630,
+        "wallClockMs": 16780,
+        "passRate": 50
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "102376235a54",
+      "runId": "1e73054e-2744-4f36-a45a-e21eaaa59982",
+      "relativePath": "cypress/e2e/login.cy.js",
+      "name": "login.cy.js",
+      "startedAt": 1796655809887,
+      "durationMs": 775,
+      "tests": [
+        {
+          "id": "f8c6dc865dfe",
+          "title": "signs in with valid credentials @smoke",
+          "titlePath": [
+            "Login @auth",
+            "signs in with valid credentials @smoke"
+          ],
+          "fullTitle": "Login @auth › signs in with valid credentials @smoke",
+          "status": "passed",
+          "flaky": false,
+          "durationMs": 379,
+          "tags": [
+            "auth",
+            "smoke"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "passed",
+              "startedAt": 1796655809888,
+              "durationMs": 379,
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-1",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655809900,
+                  "url": "app/index.html",
+                  "durationMs": 21
+                },
+                {
+                  "id": "log-http://localhost:52264-2",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655809916,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-3",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655809918,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 131
+                },
+                {
+                  "id": "log-http://localhost:52264-4",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810044,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-5",
+                  "name": "type",
+                  "message": "secret",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810045,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 153
+                },
+                {
+                  "id": "log-http://localhost:52264-6",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810193,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-7",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810194,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 74
+                },
+                {
+                  "id": "log-http://localhost:52264-8",
+                  "name": "get",
+                  "message": "#welcome",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810264,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 9
+                },
+                {
+                  "id": "log-http://localhost:52264-9",
+                  "name": "assert",
+                  "message": "expected **<p#welcome>** to have text **Welcome, ana@lumyn.dev**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810266,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655809913
+                }
+              ],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {\n    cy.get('#email').type('ana@lumyn.dev');\n    cy.get('#password').type('secret');\n    cy.get('#login-btn').click();\n    cy.get('#welcome').should('have.text', 'Welcome, ana@lumyn.dev');\n  }",
+          "location": {
+            "file": "cypress/e2e/login.cy.js",
+            "line": 6,
+            "column": 2
+          }
+        },
+        {
+          "id": "ac8e4a880af4",
+          "title": "shows an error with a wrong password",
+          "titlePath": [
+            "Login @auth",
+            "shows an error with a wrong password"
+          ],
+          "fullTitle": "Login @auth › shows an error with a wrong password",
+          "status": "passed",
+          "flaky": false,
+          "durationMs": 339,
+          "tags": [
+            "auth"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "passed",
+              "startedAt": 1796655810288,
+              "durationMs": 339,
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-11",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655810291,
+                  "url": "app/index.html",
+                  "durationMs": 16
+                },
+                {
+                  "id": "log-http://localhost:52264-12",
+                  "name": "get",
+                  "message": "#email",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810303,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-13",
+                  "name": "type",
+                  "message": "ana@lumyn.dev",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810304,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 127
+                },
+                {
+                  "id": "log-http://localhost:52264-14",
+                  "name": "get",
+                  "message": "#password",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810426,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-15",
+                  "name": "type",
+                  "message": "wrong",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810427,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 129
+                },
+                {
+                  "id": "log-http://localhost:52264-16",
+                  "name": "get",
+                  "message": "#login-btn",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810552,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-17",
+                  "name": "click",
+                  "message": "",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810553,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 76
+                },
+                {
+                  "id": "log-http://localhost:52264-18",
+                  "name": "get",
+                  "message": "#login-error",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655810625,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 6
+                },
+                {
+                  "id": "log-http://localhost:52264-19",
+                  "name": "assert",
+                  "message": "expected **<p#login-error.error>** to be **visible**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655810627,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655810301
+                }
+              ],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {\n    cy.get('#email').type('ana@lumyn.dev');\n    cy.get('#password').type('wrong');\n    cy.get('#login-btn').click();\n    cy.get('#login-error').should('be.visible');\n  }",
+          "location": {
+            "file": "cypress/e2e/login.cy.js",
+            "line": 13,
+            "column": 2
+          }
+        },
+        {
+          "id": "6a2cd364dd5d",
+          "title": "supports single sign-on (not implemented yet)",
+          "titlePath": [
+            "Login @auth",
+            "supports single sign-on (not implemented yet)"
+          ],
+          "fullTitle": "Login @auth › supports single sign-on (not implemented yet)",
+          "status": "pending",
+          "flaky": false,
+          "durationMs": 7,
+          "tags": [
+            "auth"
+          ],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "pending",
+              "startedAt": 1796655810651,
+              "durationMs": 7,
+              "steps": [],
+              "console": [],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {}",
+          "location": {
+            "file": "cypress/e2e/login.cy.js",
+            "line": 20,
+            "column": 5
+          }
+        }
+      ],
+      "stats": {
+        "total": 3,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 1,
+        "flaky": 0,
+        "durationMs": 725,
+        "wallClockMs": 775,
+        "passRate": 100
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "331b30e032eb",
+      "runId": "1e73054e-2744-4f36-a45a-e21eaaa59982",
+      "relativePath": "cypress/e2e/stability.cy.js",
+      "name": "stability.cy.js",
+      "startedAt": 1796655811111,
+      "durationMs": 7508,
+      "tests": [
+        {
+          "id": "cc393d8e2bcd",
+          "title": "loads the shop eventually (flaky on purpose)",
+          "titlePath": [
+            "Stability",
+            "loads the shop eventually (flaky on purpose)"
+          ],
+          "fullTitle": "Stability › loads the shop eventually (flaky on purpose)",
+          "status": "passed",
+          "flaky": true,
+          "durationMs": 4122,
+          "tags": [],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "failed",
+              "startedAt": 1796655811112,
+              "durationMs": 4097,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 4000ms: expected '<h1>' to have text 'Lumyn Store', but the text was 'Lumyn Shop'",
+                "stack": "AssertionError: Timed out retrying after 4000ms: expected '<h1>' to have text 'Lumyn Store', but the text was 'Lumyn Shop'\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/stability.cy.js:5:17)",
+                "codeFrame": {
+                  "frame": "  3 |     cy.visit('app/index.html');\n  4 |     // Fails on the first attempt, passes on the retry — simulates a race condition.\n> 5 |     cy.get('h1').should('have.text', Cypress.currentRetry === 0 ? 'Lumyn Store' : 'Lumyn Shop');\n    |                  ^\n  6 |   });\n  7 |\n  8 |   describe('Admin area', () => {",
+                  "file": "examples/demo/cypress/e2e/stability.cy.js",
+                  "line": 5,
+                  "column": 18,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-1",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655811124,
+                  "url": "app/index.html",
+                  "durationMs": 19
+                },
+                {
+                  "id": "log-http://localhost:52264-2",
+                  "name": "get",
+                  "message": "h1",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655811139,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 3997
+                },
+                {
+                  "id": "log-http://localhost:52264-3",
+                  "name": "assert",
+                  "message": "expected **<h1>** to have text **Lumyn Store**, but the text was **Lumyn Shop**",
+                  "state": "failed",
+                  "kind": "child",
+                  "startedAt": 1796655811142,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 4000ms: expected '<h1>' to have text 'Lumyn Store', but the text was 'Lumyn Shop'",
+                  "durationMs": 3995
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655811136
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Stability -- loads the shop eventually (flaky on purpose) (failed).png",
+                  "path": "attachments/331b30e032eb/7-Stability-loads-the-shop-eventually-flaky-on-purpose-failed.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655815136,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "status": "passed",
+              "startedAt": 1796655815234,
+              "durationMs": 25,
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-224",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655815241,
+                  "url": "app/index.html",
+                  "durationMs": 20
+                },
+                {
+                  "id": "log-http://localhost:52264-225",
+                  "name": "get",
+                  "message": "h1",
+                  "state": "passed",
+                  "kind": "parent",
+                  "startedAt": 1796655815257,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                },
+                {
+                  "id": "log-http://localhost:52264-226",
+                  "name": "assert",
+                  "message": "expected **<h1>** to have text **Lumyn Shop**",
+                  "state": "passed",
+                  "kind": "child",
+                  "startedAt": 1796655815258,
+                  "url": "http://localhost:52264/app/index.html",
+                  "durationMs": 5
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655815256
+                }
+              ],
+              "screenshots": []
+            }
+          ],
+          "body": "() => {\n    cy.visit('app/index.html');\n    // Fails on the first attempt, passes on the retry — simulates a race condition.\n    cy.get('h1').should('have.text', Cypress.currentRetry === 0 ? 'Lumyn Store' : 'Lumyn Shop');\n  }",
+          "location": {
+            "file": "cypress/e2e/stability.cy.js",
+            "line": 2,
+            "column": 2
+          }
+        },
+        {
+          "id": "8a7858207862",
+          "title": "lists users",
+          "titlePath": [
+            "Stability",
+            "Admin area",
+            "lists users"
+          ],
+          "fullTitle": "Stability › Admin area › lists users",
+          "status": "failed",
+          "flaky": false,
+          "durationMs": 3299,
+          "tags": [],
+          "attempts": [
+            {
+              "index": 0,
+              "status": "failed",
+              "startedAt": 1796655815278,
+              "durationMs": 1099,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                "stack": "AssertionError: Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/stability.cy.js:11:48)",
+                "codeFrame": {
+                  "frame": "   9 |     beforeEach(() => {\n  10 |       cy.visit('app/index.html');\n> 11 |       cy.get('#admin-panel', { timeout: 1000 }).should('exist');\n     |                                                 ^\n  12 |     });\n  13 |\n  14 |     it('lists users', () => {",
+                  "file": "examples/demo/cypress/e2e/stability.cy.js",
+                  "line": 11,
+                  "column": 49,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-228",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655815281,
+                  "url": "app/index.html",
+                  "durationMs": 18
+                },
+                {
+                  "id": "log-http://localhost:52264-229",
+                  "name": "get",
+                  "message": "#admin-panel",
+                  "state": "failed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655815295,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1005
+                },
+                {
+                  "id": "log-http://localhost:52264-230",
+                  "name": "assert",
+                  "message": "expected **#admin-panel** to exist in the DOM",
+                  "state": "failed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655815296,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1005
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655815294
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Stability -- Admin area -- lists users (failed).png",
+                  "path": "attachments/331b30e032eb/8-Stability-Admin-area-lists-users-failed.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655816302,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "status": "failed",
+              "startedAt": 1796655816391,
+              "durationMs": 1103,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                "stack": "AssertionError: Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/stability.cy.js:11:48)",
+                "codeFrame": {
+                  "frame": "   9 |     beforeEach(() => {\n  10 |       cy.visit('app/index.html');\n> 11 |       cy.get('#admin-panel', { timeout: 1000 }).should('exist');\n     |                                                 ^\n  12 |     });\n  13 |\n  14 |     it('lists users', () => {",
+                  "file": "examples/demo/cypress/e2e/stability.cy.js",
+                  "line": 11,
+                  "column": 49,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-341",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655816396,
+                  "url": "app/index.html",
+                  "durationMs": 16
+                },
+                {
+                  "id": "log-http://localhost:52264-342",
+                  "name": "get",
+                  "message": "#admin-panel",
+                  "state": "failed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655816407,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1004
+                },
+                {
+                  "id": "log-http://localhost:52264-343",
+                  "name": "assert",
+                  "message": "expected **#admin-panel** to exist in the DOM",
+                  "state": "failed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655816408,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1004
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655816406
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Stability -- Admin area -- lists users (failed) (attempt 2).png",
+                  "path": "attachments/331b30e032eb/9-Stability-Admin-area-lists-users-failed-attempt-2.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655817409,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "status": "failed",
+              "startedAt": 1796655817507,
+              "durationMs": 1097,
+              "error": {
+                "name": "AssertionError",
+                "message": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.\n\nBecause this error occurred during a `before each` hook we are skipping the remaining tests in the current suite: `Admin area`",
+                "stack": "AssertionError: Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.\n\nBecause this error occurred during a `before each` hook we are skipping the remaining tests in the current suite: `Admin area`\n    at Context.eval (webpack://lumyn-demo/./cypress/e2e/stability.cy.js:11:48)",
+                "codeFrame": {
+                  "frame": "   9 |     beforeEach(() => {\n  10 |       cy.visit('app/index.html');\n> 11 |       cy.get('#admin-panel', { timeout: 1000 }).should('exist');\n     |                                                 ^\n  12 |     });\n  13 |\n  14 |     it('lists users', () => {",
+                  "file": "examples/demo/cypress/e2e/stability.cy.js",
+                  "line": 11,
+                  "column": 49,
+                  "language": "js"
+                }
+              },
+              "steps": [
+                {
+                  "id": "log-http://localhost:52264-456",
+                  "name": "visit",
+                  "message": "app/index.html",
+                  "state": "passed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655817514,
+                  "url": "app/index.html",
+                  "durationMs": 18
+                },
+                {
+                  "id": "log-http://localhost:52264-457",
+                  "name": "get",
+                  "message": "#admin-panel",
+                  "state": "failed",
+                  "kind": "parent",
+                  "hook": "before each",
+                  "startedAt": 1796655817528,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1001
+                },
+                {
+                  "id": "log-http://localhost:52264-458",
+                  "name": "assert",
+                  "message": "expected **#admin-panel** to exist in the DOM",
+                  "state": "failed",
+                  "kind": "child",
+                  "hook": "before each",
+                  "startedAt": 1796655817528,
+                  "url": "http://localhost:52264/app/index.html",
+                  "error": "Timed out retrying after 1000ms: Expected to find element: `#admin-panel`, but never found it.",
+                  "durationMs": 1001
+                }
+              ],
+              "console": [
+                {
+                  "level": "warn",
+                  "source": "app",
+                  "message": "[analytics] Using deprecated tracking API v1",
+                  "timestamp": 1796655817527
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "Stability -- Admin area -- lists users -- before each hook (failed) (attempt 3).png",
+                  "path": "attachments/331b30e032eb/10-Stability-Admin-area-lists-users-before-each-hook-failed-attempt-3.png",
+                  "contentType": "image/png",
+                  "takenAt": 1796655818522,
+                  "width": 2560,
+                  "height": 1440
+                }
+              ]
+            }
+          ],
+          "body": "() => {\n      cy.get('#users').should('exist');\n    }",
+          "location": {
+            "file": "cypress/e2e/stability.cy.js",
+            "line": 14,
+            "column": 4
+          }
+        },
+        {
+          "id": "b3857eaa6ede",
+          "title": "removes a user",
+          "titlePath": [
+            "Stability",
+            "Admin area",
+            "removes a user"
+          ],
+          "fullTitle": "Stability › Admin area › removes a user",
+          "status": "skipped",
+          "flaky": false,
+          "durationMs": 0,
+          "tags": [],
+          "attempts": []
+        }
+      ],
+      "stats": {
+        "total": 3,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 1,
+        "pending": 0,
+        "flaky": 1,
+        "durationMs": 7421,
+        "wallClockMs": 7508,
+        "passRate": 50
+      }
+    }
+  ]
+}

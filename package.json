@@ -1,0 +1,17 @@
+{
+  "name": "lumyn-monorepo",
+  "private": true,
+  "description": "Lumyn \u2014 the test report that explains why tests fail (Cypress, Playwright)",
+  "scripts": {
+    "build": "pnpm --filter @lumyn/report build && pnpm --filter lumyn build && pnpm --filter cypress-lumyn-reporter --filter playwright-lumyn-reporter build",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "dev:report": "pnpm --filter @lumyn/report dev",
+    "demo:cypress": "pnpm --filter lumyn-cypress-demo test",
+    "demo:playwright": "pnpm --filter lumyn-playwright-demo test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~6.0.3"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

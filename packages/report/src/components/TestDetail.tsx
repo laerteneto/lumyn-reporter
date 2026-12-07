@@ -1,0 +1,237 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { LumynTest } from '@lumyn/schema';
+import { ArrowLeft, Camera, ChevronRight, Clock, Code2, Download, FileCode2, Film, Link2, ListChecks, Paperclip, Tag, Terminal, Zap } from 'lucide-react';
+import { useI18n } from '../i18n';
+import { assetUrl, cx, formatDuration, type ReportSpec } from '../utils';
+import { CopyButton } from './CopyButton';
+import { ErrorCard } from './ErrorCard';
+import { Lightbox } from './Lightbox';
+import { ProjectBadge, StatusBadge } from './StatusBadge';
+import { Steps } from './Steps';
+
+function Section({ icon, title, count, children }: { icon: ReactNode; title: string; count?: number; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+        <span className="text-slate-400">{icon}</span>
+        {title}
+        {count !== undefined && (
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-slate-500 dark:bg-slate-800">{count}</span>
+        )}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: ReportSpec; onBack: () => void }) {
+  const { t } = useI18n();
+  const [attemptIndex, setAttemptIndex] = useState(Math.max(test.attempts.length - 1, 0));
+  const [preview, setPreview] = useState<{ src: string; caption: string } | null>(null);
+
+  useEffect(() => setAttemptIndex(Math.max(test.attempts.length - 1, 0)), [test.id, test.attempts.length]);
+
+  const attempt = test.attempts[attemptIndex];
+  // Undefined when the framework adapter cannot capture the app console (e.g. Playwright reporter).
+  const appConsole = attempt?.console;
+  const videos = attempt?.attachments?.filter((a) => a.contentType.startsWith('video/')) ?? [];
+  const files = attempt?.attachments?.filter((a) => !a.contentType.startsWith('video/')) ?? [];
+  const link = `${location.href.split('#')[0]}#/test/${test.id}`;
+
+  return (
+    <article className="space-y-6">
+      <div className="space-y-3">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+        >
+          <ArrowLeft className="size-3.5" />
+          {t.back}
+        </button>
+        <nav className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+          <FileCode2 className="size-3.5" />
+          <span className="font-mono">{spec.relativePath}</span>
+          {spec.project && <ProjectBadge project={spec.project} />}
+          {test.titlePath.slice(0, -1).map((part, i) => (
+            <span key={i} className="inline-flex items-center gap-1">
+              <ChevronRight className="size-3" />
+              {part}
+            </span>
+          ))}
+        </nav>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{test.title}</h2>
+          <CopyButton text={link} label={t.copyLink} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <StatusBadge status={test.status} />
+          {test.flaky && <StatusBadge status="flaky" flaky />}
+          <span className="inline-flex items-center gap-1">
+            <Clock className="size-3.5" />
+            {formatDuration(test.durationMs)}
+          </span>
+          {test.location && (
+            <span className="inline-flex items-center gap-1 font-mono">
+              <Link2 className="size-3.5" />
+              {test.location.file}
+              {test.location.line ? `:${test.location.line}` : ''}
+            </span>
+          )}
+          {test.tags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+            >
+              <Tag className="size-3" />@{tag}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {test.flaky && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <Zap className="mt-0.5 size-4 shrink-0" />
+          {t.flakyExplain}
+        </div>
+      )}
+
+      {test.attempts.length > 1 && (
+        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+          {test.attempts.map((a, i) => (
+            <button
+              key={i}
+              onClick={() => setAttemptIndex(i)}
+              className={cx(
+                'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                i === attemptIndex
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+              )}
+            >
+              <span className={cx('size-1.5 rounded-full', a.status === 'passed' ? 'bg-emerald-500' : a.status === 'failed' ? 'bg-rose-500' : 'bg-slate-400')} />
+              {t.attempt} {i + 1}
+              <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {attempt?.error && <ErrorCard error={attempt.error} />}
+
+      {attempt && attempt.screenshots.length > 0 && (
+        <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {attempt.screenshots.map((shot) => (
+              <button
+                key={shot.path}
+                onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
+                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+              >
+                <img src={assetUrl(shot.path)} alt={shot.name} loading="lazy" className="aspect-video w-full object-cover object-top" />
+                <p className="truncate px-3 py-2 text-xs text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-300">
+                  {shot.name}
+                </p>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {attempt && (
+        <Section icon={<ListChecks className="size-4" />} title={t.steps} count={attempt.steps.filter((s) => s.kind !== 'system').length}>
+          <Steps steps={attempt.steps} startedAt={attempt.startedAt} />
+        </Section>
+      )}
+
+      {videos.length > 0 && (
+        <Section icon={<Film className="size-4" />} title={t.videos} count={videos.length}>
+          {videos.map((video) => (
+            <video
+              key={video.path}
+              src={assetUrl(video.path)}
+              controls
+              preload="metadata"
+              className="w-full rounded-xl border border-slate-200 bg-black dark:border-slate-800"
+            />
+          ))}
+        </Section>
+      )}
+
+      {files.length > 0 && (
+        <Section icon={<Paperclip className="size-4" />} title={t.attachments} count={files.length}>
+          <ul className="space-y-2">
+            {files.map((file) => {
+              const isTrace = file.name === 'trace' || file.path.endsWith('.zip');
+              return (
+                <li
+                  key={file.path}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
+                >
+                  <Paperclip className="size-4 text-slate-400" />
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{file.name}</span>
+                  <span className="font-mono text-xs text-slate-400">{file.contentType}</span>
+                  {isTrace && (
+                    <span className="flex items-center gap-1 text-xs text-slate-500">
+                      {t.traceHint}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
+                        npx playwright show-trace {file.path}
+                      </code>
+                      <CopyButton text={`npx playwright show-trace ${file.path}`} />
+                    </span>
+                  )}
+                  <a
+                    href={assetUrl(file.path)}
+                    download
+                    className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                  >
+                    <Download className="size-3.5" />
+                    {t.download}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+
+      {appConsole && (
+        <Section icon={<Terminal className="size-4" />} title={t.console} count={appConsole.length}>
+          {appConsole.length === 0 ? (
+            <p className="text-sm text-slate-500">{t.noConsole}</p>
+          ) : (
+            <ul className="overflow-hidden rounded-xl border border-slate-200 font-mono text-xs dark:border-slate-800">
+              {appConsole.map((entry, i) => (
+                <li
+                  key={i}
+                  className={cx(
+                    'border-b border-slate-100 px-3 py-2 last:border-b-0 dark:border-slate-800/80',
+                    entry.level === 'error' ? 'bg-rose-50/60 text-rose-700 dark:bg-rose-500/5 dark:text-rose-300' : 'bg-amber-50/60 text-amber-800 dark:bg-amber-500/5 dark:text-amber-300',
+                  )}
+                >
+                  <span className="mr-2 font-semibold uppercase">{entry.source === 'exception' ? t.exception : entry.level}</span>
+                  <span className="break-words whitespace-pre-wrap">{entry.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+
+      {spec.video && (
+        <Section icon={<Film className="size-4" />} title={t.video}>
+          <video src={assetUrl(spec.video.path)} controls preload="metadata" className="w-full rounded-xl border border-slate-200 bg-black dark:border-slate-800" />
+        </Section>
+      )}
+
+      {test.body && (
+        <Section icon={<Code2 className="size-4" />} title={t.code}>
+          <pre className="scrollbar-thin overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[12.5px] leading-relaxed text-slate-300">
+            {test.body}
+          </pre>
+        </Section>
+      )}
+
+      {preview && <Lightbox src={preview.src} caption={preview.caption} onClose={() => setPreview(null)} />}
+    </article>
+  );
+}

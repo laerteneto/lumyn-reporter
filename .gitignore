@@ -1,0 +1,10 @@
+node_modules/
+dist/
+lumyn-results/
+lumyn-report/
+examples/cypress-demo/cypress/screenshots/
+examples/cypress-demo/cypress/videos/
+test-results/
+playwright-report/
+.DS_Store
+*.log

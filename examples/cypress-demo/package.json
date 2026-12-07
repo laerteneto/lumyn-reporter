@@ -1,0 +1,15 @@
+{
+  "name": "lumyn-cypress-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cypress run",
+    "open": "cypress open",
+    "report": "lumyn generate --open"
+  },
+  "devDependencies": {
+    "cypress": "16.5.0",
+    "cypress-lumyn-reporter": "workspace:*",
+    "lumyn": "workspace:*"
+  }
+}

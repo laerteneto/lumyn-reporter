@@ -1,0 +1,14 @@
+/**
+ * lumyn — core package.
+ *
+ * - The results format (types + SCHEMA_VERSION), shared by every adapter.
+ * - {@link ResultsWriter}: writes results to disk in that format.
+ * - {@link writeReport}: turns a results directory into the HTML report.
+ *
+ * Adapters: `cypress-lumyn-reporter`, `playwright-lumyn-reporter`.
+ */
+export * from '@lumyn/schema';
+export * from './ids.js';
+export * from './stats.js';
+export * from './report.js';
+export * from './writer.js';

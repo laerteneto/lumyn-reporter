@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cypress-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4173", "-d", "examples/cypress-demo/lumyn-report"],
+      "port": 4173
+    },
+    {
+      "name": "playwright-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4174", "-d", "examples/playwright-demo/lumyn-report"],
+      "port": 4174
+    },
+    {
+      "name": "report-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@lumyn/report", "dev", "--port", "5173"],
+      "port": 5173
+    }
+  ]
+}

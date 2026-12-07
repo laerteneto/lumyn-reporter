@@ -1,0 +1,14 @@
+{
+  "name": "lumyn-playwright-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "lumyn generate --open"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "lumyn": "workspace:*",
+    "playwright-lumyn-reporter": "workspace:*"
+  }
+}

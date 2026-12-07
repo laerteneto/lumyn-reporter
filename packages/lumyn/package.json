@@ -1,0 +1,45 @@
+{
+  "name": "lumyn",
+  "version": "0.1.0",
+  "description": "Lumyn \u2014 the test report that explains why tests fail. Core package: results format, report generator, HTML UI and CLI. Use it with cypress-lumyn-reporter or playwright-lumyn-reporter.",
+  "keywords": [
+    "test-report",
+    "reporter",
+    "cypress",
+    "playwright",
+    "allure",
+    "e2e",
+    "flaky-tests"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "lumyn": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup && node scripts/copy-template.mjs",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@lumyn/schema": "workspace:*",
+    "tsup": "^9.0.0"
+  }
+}

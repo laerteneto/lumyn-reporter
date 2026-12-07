@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { LumynReport } from '@lumyn/schema';
+import { Header } from './components/Header';
+import { Overview } from './components/Overview';
+import { Summary } from './components/Summary';
+import { TestDetail } from './components/TestDetail';
+import { TestList, type VisibleSpec } from './components/TestList';
+import { matchesFilter, matchesQuery, type Filter } from './utils';
+
+function readHash(): string | undefined {
+  const match = /^#\/test\/([\w-]+)/.exec(location.hash);
+  return match?.[1];
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
+
+export function App({ report }: { report: LumynReport }) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | undefined>(readHash);
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const mainRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    document.title = `${report.title} · Lumyn`;
+  }, [report.title]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    try {
+      localStorage.setItem('lumyn:theme', dark ? 'dark' : 'light');
+    } catch {
+      /* ignore */
+    }
+  }, [dark]);
+
+  useEffect(() => {
+    const onHash = () => setSelectedId(readHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const select = useCallback((id: string | undefined) => {
+    setSelectedId(id);
+    history.replaceState(null, '', id ? `#/test/${id}` : location.pathname + location.search);
+    const main = mainRef.current;
+    main?.scrollTo({ top: 0 });
+    // Stacked layout (narrow screens): bring the details panel into view.
+    if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
+      main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const visible: VisibleSpec[] = useMemo(
+    () =>
+      report.specs
+        .map((spec) => ({
+          spec,
+          tests: spec.tests.filter((test) => matchesFilter(test, filter) && matchesQuery(test, spec, query.trim())),
+        }))
+        .filter((group) => group.tests.length > 0),
+    [report, filter, query],
+  );
+
+  const flatVisible = useMemo(() => visible.flatMap((g) => g.tests.map((t) => t.id)), [visible]);
+
+  const selected = useMemo(() => {
+    if (!selectedId) return undefined;
+    for (const spec of report.specs) {
+      const test = spec.tests.find((t) => t.id === selectedId);
+      if (test) return { spec, test };
+    }
+    return undefined;
+  }, [report, selectedId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (isTyping(e.target)) (e.target as HTMLElement).blur();
+        else if (selectedId) select(undefined);
+        return;
+      }
+      if (isTyping(e.target)) return;
+      if (e.key === '/') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (flatVisible.length === 0) return;
+        e.preventDefault();
+        const index = selectedId ? flatVisible.indexOf(selectedId) : -1;
+        const delta = e.key === 'j' || e.key === 'ArrowDown' ? 1 : -1;
+        const next = index === -1 ? 0 : Math.min(Math.max(index + delta, 0), flatVisible.length - 1);
+        select(flatVisible[next]);
+      } else if (e.key === 'f') {
+        setFilter((f) => (f === 'failed' ? 'all' : 'failed'));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [flatVisible, selectedId, select]);
+
+  return (
+    <div className="flex min-h-full flex-col lg:h-full">
+      <Header report={report} dark={dark} onToggleTheme={() => setDark((d) => !d)} />
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:min-h-0 lg:flex-1 lg:p-5">
+        <Summary report={report} filter={filter} onFilter={setFilter} compact={!!selected} />
+        <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
+          <div className="flex h-[42vh] min-h-0 flex-col lg:h-auto">
+            <TestList
+              visible={visible}
+              filter={filter}
+              onFilter={setFilter}
+              query={query}
+              onQuery={setQuery}
+              selectedId={selectedId}
+              onSelect={select}
+              searchRef={searchRef}
+            />
+          </div>
+          <main
+            ref={mainRef}
+            className="card scrollbar-thin h-[calc(100dvh-5.5rem)] scroll-mt-20 overflow-y-auto p-5 lg:h-auto lg:min-h-0 lg:p-6"
+          >
+            {selected ? (
+              <TestDetail test={selected.test} spec={selected.spec} onBack={() => select(undefined)} />
+            ) : (
+              <Overview report={report} onSelect={select} />
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

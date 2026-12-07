@@ -1,0 +1,97 @@
+import type { LumynReport, LumynStatus, LumynTest } from '@lumyn/schema';
+
+export type ReportSpec = LumynReport['specs'][number];
+export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
+
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 2 : 1)} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds % 60);
+  if (minutes < 60) return `${minutes}m ${String(rest).padStart(2, '0')}s`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
+export function formatDate(epoch: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'en', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(epoch));
+}
+
+export function matchesFilter(test: LumynTest, filter: Filter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'flaky':
+      return test.flaky;
+    case 'skipped':
+      return test.status === 'skipped' || test.status === 'pending';
+    default:
+      return test.status === filter;
+  }
+}
+
+export function matchesQuery(test: LumynTest, spec: ReportSpec, query: string): boolean {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  if (test.fullTitle.toLowerCase().includes(q)) return true;
+  if (spec.relativePath.toLowerCase().includes(q)) return true;
+  if (test.tags.some((tag) => `@${tag}`.toLowerCase().includes(q))) return true;
+  return test.attempts.some((a) => a.error?.message.toLowerCase().includes(q));
+}
+
+export const statusTone: Record<LumynStatus | 'flaky', { text: string; bg: string; dot: string; ring: string }> = {
+  passed: {
+    text: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-500/10',
+    dot: 'bg-emerald-500',
+    ring: 'ring-emerald-500/20',
+  },
+  failed: {
+    text: 'text-rose-700 dark:text-rose-400',
+    bg: 'bg-rose-50 dark:bg-rose-500/10',
+    dot: 'bg-rose-500',
+    ring: 'ring-rose-500/20',
+  },
+  flaky: {
+    text: 'text-amber-700 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-500/10',
+    dot: 'bg-amber-500',
+    ring: 'ring-amber-500/20',
+  },
+  skipped: {
+    text: 'text-slate-600 dark:text-slate-400',
+    bg: 'bg-slate-100 dark:bg-slate-500/10',
+    dot: 'bg-slate-400',
+    ring: 'ring-slate-500/20',
+  },
+  pending: {
+    text: 'text-sky-700 dark:text-sky-400',
+    bg: 'bg-sky-50 dark:bg-sky-500/10',
+    dot: 'bg-sky-400',
+    ring: 'ring-sky-500/20',
+  },
+};
+
+/** Encodes each path segment so attachment names with spaces or symbols load from disk or a server. */
+export function assetUrl(path: string): string {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
+export function osLabel(name?: string, version?: string): string | undefined {
+  if (version && /^(macOS|Windows|Linux|Ubuntu|Debian)/i.test(version)) return version.replace(/\s+-\s+/, ' ');
+  const names: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
+  return name ? (names[name] ?? name) : undefined;
+}
+
+export function cx(...classes: Array<string | false | null | undefined>): string {
+  return classes.filter(Boolean).join(' ');
+}
+
+export function errorSummary(test: LumynTest): string | undefined {
+  const failed = [...test.attempts].reverse().find((a) => a.error);
+  return failed?.error ? `${failed.error.name}: ${failed.error.message}` : undefined;
+}

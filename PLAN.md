@@ -1,0 +1,113 @@
+# Lumyn Reporter — Plano do produto
+
+> Marca: **Lumyn** ("ilumina por que o teste falhou") · Pacotes npm: `lumyn` (núcleo),
+> `cypress-lumyn-reporter` e `playwright-lumyn-reporter` (adaptadores)
+
+## Posicionamento
+
+O Allure é forte por ser agnóstico de framework — e essa é a fraqueza: trata o Cypress como "mais um adapter".
+O Allure 3 (TypeScript) já removeu Java e trouxe arquivo de histórico, então competir só em "instalar fácil" não basta.
+
+**Lumyn = o reporter que entende cada framework por dentro e que qualquer pessoa do time consegue ler.**
+
+Arquitetura igual à do Allure: **um núcleo compartilhado** (formato, relatório, interface, CLI) e **um adaptador
+fino por framework**. Diferente do Allure, o adaptador já gera o relatório no fim da execução (sem passo extra).
+
+| Ponto fraco do Allure | Resposta do Lumyn |
+|---|---|
+| Na falha: stack trace, print e talvez vídeo | **Replay da falha** (DOM navegável por comando, tipo Test Replay do Cypress Cloud — que é pago) |
+| Flaky = "passou no retry" | **Motor de flakiness**: score, tendência, causa provável, quarentena |
+| Erros iguais espalhados em vários testes | **Agrupamento de falhas** por assinatura de erro |
+| Interface para técnicos | **Dois modos**: Visão Executiva e Visão Debug |
+| Comparar execuções é trabalhoso | **Diff entre execuções**: novas falhas, corrigidas, persistentes, mais lentas |
+| Rede/console fora ou como anexo solto | **Rede, console e erros do app** sincronizados na linha do tempo |
+| Pouca ajuda no "por que é flaky?" | **Detector de más práticas** (`cy.wait(ms)`, seletores frágeis, asserts no limite do timeout) |
+
+## Funcionalidades diferenciais
+
+### Debug profundo
+1. Time-travel replay (rrweb no AUT, padrão: guarda só nas falhas)
+2. Linha do tempo unificada: comandos, rede, console, exceções, screenshots, vídeo
+3. "Por que falhou?" automático por heurísticas (sem IA)
+4. Análise com IA opcional (chave do usuário, desligada por padrão)
+5. Diff de assert legível (estrutural para objetos/JSON)
+
+### Flaky tests
+6. Flaky score por teste baseado em histórico
+7. Classificação da causa provável (timing, ordem, dado compartilhado, rede, ambiente)
+8. Quarentena via `lumyn.quarantine.json`
+9. Ranking "Top 10 que mais custam" (tempo de CI desperdiçado)
+
+### Histórico sem dor
+10. `.lumyn/history.json` com adaptadores: local, `gh-pages`, artefato do GitHub Actions, S3
+11. Tendências: taxa de sucesso, regressão de duração, testes novos/removidos
+
+### Não técnicos
+12. Visão Executiva: semáforo "Pronto para release", health score 0–100, falhas por funcionalidade de negócio
+13. Quality gates configuráveis (também definem o exit code no CI)
+14. Exportar PDF / resumo
+15. Interface pt-BR / en, tema claro/escuro
+
+### Colaboração
+16. Comentário automático no PR (GitHub/GitLab)
+17. Notificações Slack / Teams / Discord
+18. Triagem de falhas (produto / teste / ambiente) + link para Jira/GitHub
+19. Deep links para teste, passo e momento do replay
+
+### Experiência
+20. Um único HTML autocontido (abre com duplo clique, `file://`)
+21. Busca e atalhos de teclado (`/`, `j`/`k`, `f`)
+22. `npx lumyn init` configura tudo
+23. Integrações: cypress-axe, cucumber/Gherkin, visual testing
+
+## Arquitetura
+
+```
+packages/
+  lumyn/       lumyn                      Núcleo publicado: API (ResultsWriter, writeReport…), tipos, interface HTML, CLI `lumyn`
+  cypress/     cypress-lumyn-reporter     Adaptador Cypress 16+: plugin (Node) + support (browser)
+  playwright/  playwright-lumyn-reporter  Adaptador Playwright: Reporter API
+  schema/      @lumyn/schema (privado)    Tipos do formato de resultados, embutidos no `lumyn`
+  report/      @lumyn/report (privado)    UI React + Vite → um único index.html, embutido no `lumyn`
+examples/
+  shop-app/          App de demonstração compartilhado
+  cypress-demo/      Demo Cypress
+  playwright-demo/   Demo Playwright (Chromium, Firefox, WebKit)
+```
+
+- **Formato único em disco** (`spec-*.json`, `run-*.json`, `attachments/`) para todos os adaptadores, gravado
+  pelo `ResultsWriter` do núcleo. Execuções paralelas e de frameworks diferentes podem ser mescladas.
+- **Cypress — browser** (support file): Command Log (`log:added`/`log:changed`), `test:before:run`/`test:after:run`,
+  `console.error`/`warn` do AUT, `uncaught:exception`; envia ao Node via servidor HTTP local do plugin
+  (o canal do `cy.task` é fechado no Cypress 16).
+- **Cypress — Node** (plugin): associa screenshots (`after:screenshot`), grava um JSON por spec em `after:spec`
+  e gera o relatório em `after:run`.
+- **Playwright** (reporter): `onTestEnd` por tentativa (passos com hooks e `test.step`, erro com code frame,
+  screenshots, vídeo, trace); `onEnd` agrupa por arquivo + projeto e gera o relatório.
+- **Novos frameworks** (Jest, Vitest, WebdriverIO…): só um adaptador fino usando a API do `lumyn`.
+
+## Roadmap
+
+| Fase | Entrega | Objetivo |
+|---|---|---|
+| **0. Fundação** | Núcleo `lumyn`, adaptadores Cypress e Playwright, HTML único com testes, status, erro, passos, screenshots, vídeos, traces | Ponta a ponta funcionando |
+| **1. Paridade Allure** | Anexos, vídeo, tags, filtros, gráficos, merge de execuções paralelas | Nada básico faltando |
+| **2. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva | O "uau" do lançamento |
+| **3. Time** | Comentário no PR, notificações, quality gates, triagem, quarentena | Uso diário no CI |
+| **4. Plataforma** | Mais adaptadores (Jest, Vitest, WebdriverIO), Lumyn Server self-hosted opcional | Escala |
+
+Lançamento público recomendado ao fim da Fase 2.
+
+## Compatibilidade
+
+- **Cypress:** somente a partir da **versão 16** (não há suporte a versões anteriores).
+- **Browsers (matriz de testes no CI):** Chrome, Edge, Firefox e **WebKit** (motor do Safari, via
+  `experimentalWebKitSupport` do Cypress + `playwright-webkit`). Electron (padrão do Cypress) também é coberto.
+- **Node:** 18+.
+
+## Riscos
+- Tamanho do relatório (replay/vídeo) → "grava sempre, guarda só nas falhas" + compressão
+- Overhead da coleta < ~5% do tempo de execução — medir desde a Fase 0
+- WebKit no Cypress ainda é experimental: tratar diferenças (ex.: vídeo não suportado) sem quebrar o relatório
+- Cypress aceita um só handler por evento em `setupNodeEvents` → documentar e oferecer composição
+- Playwright: o reporter não vê o console do browser → fixture opcional para capturá-lo

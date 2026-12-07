@@ -28,6 +28,11 @@ const RULES: Array<{ category: LumynFailureCategory; test: RegExp }> = [
     category: 'timeout',
     test: /timed? ?out|Timeout \d+ms exceeded|exceeded timeout/i,
   },
+  {
+    // A runtime error that is not an assertion: thrown by the code under test (unit tests) or by the page.
+    category: 'app-error',
+    test: /^(TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError):/,
+  },
 ];
 
 export function categorizeFailure(error: LumynError | undefined): LumynFailureCategory | undefined {

@@ -10,6 +10,8 @@ the `lumyn` CLI. To collect results, add the adapter for your framework:
 | ----------- | ------------------------------------------------------ |
 | Cypress 16+ | [`cypress-lumyn-reporter`](../cypress/README.md)       |
 | Playwright  | [`playwright-lumyn-reporter`](../playwright/README.md) |
+| Jest 29+    | [`jest-lumyn-reporter`](../jest/README.md)             |
+| Vitest 5+   | [`vitest-lumyn-reporter`](../vitest/README.md)         |
 
 Adapters depend on `lumyn` and generate the report automatically at the end of the run.
 
@@ -87,3 +89,8 @@ writeReport({ resultsDir: 'lumyn-results', outDir: 'lumyn-report' });
 ```
 
 All types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep`…) are exported from `lumyn`.
+
+Helpers for adapters: `codeFrameFromSource(file, line, column)` builds a code frame from the source file,
+`locationInStack(stack, file)` finds the failing line of a test file, `categorizeFailure(error)` explains a failure,
+`metaFromAnnotations(...)` maps annotations to metadata, and `createRuntimeApi(emit)` gives tests the
+`meta / step / attach` API (used by the Jest and Vitest adapters).

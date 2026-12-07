@@ -107,6 +107,15 @@ examples/
 
 Lançamento público recomendado ao fim da Fase 3.
 
+### Automação do repositório (bots do GitHub)
+
+- **Já (antes da Fase 3):** Renovate para atualizar dependências — monorepo pnpm, PRs validados pelo CI, auto-merge
+  de patches com CI verde, atualização das actions, e grupo que atualiza junto `@playwright/test`,
+  `playwright-webkit` e a tag da imagem Docker do `ci.yml`. Ativar alertas de segurança do GitHub (Dependabot
+  alerts) e CodeQL. Templates de issue/PR e labeler por pacote.
+- **No lançamento (fim da Fase 3):** release-please — usa os Conventional Commits para manter um PR de release com
+  CHANGELOG e versões por pacote; ao aprovar, cria tag, GitHub Release e publica no npm.
+
 ### Progresso
 
 - **Fase 0 — concluída.**
@@ -121,7 +130,12 @@ Lançamento público recomendado ao fim da Fase 3.
   Allure) com resultados e filtro por funcionalidade, passos customizados no Cypress (`cy.lumynStep`, também
   agrupados no Command Log), informações de ambiente customizadas, detecção de 8 provedores de CI e guia de uso
   por provedor (incluindo a restrição de CSP do Jenkins).
-- **Próxima: Fase 2** — adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`.
+- **Fase 2 — concluída.** Adaptadores `jest-lumyn-reporter` (Jest 29+) e `vitest-lumyn-reporter` (Vitest 5+) com
+  tentativas/retries e flaky, erros com trecho de código gerado a partir do arquivo-fonte, diff colorido, console
+  (Vitest), API opcional `lumyn.meta / step / attach` comum aos dois, demos em JS e TS, testes e jobs no CI. O núcleo
+  ganhou `codeFrameFromSource`, `createRuntimeApi` e a separação de specs de frameworks diferentes ao mesclar.
+- **Próxima: Fase 3** — diferenciais (replay, histórico, flaky score, agrupamento de falhas, Visão Executiva) e o
+  README com imagens e tabela comparativa.
 
 ## Compatibilidade
 

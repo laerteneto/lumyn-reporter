@@ -9,7 +9,9 @@
  */
 export * from '@lumyn/schema';
 export * from './categories.js';
+export * from './codeframe.js';
 export * from './ids.js';
 export * from './stats.js';
 export * from './report.js';
+export * from './runtime.js';
 export * from './writer.js';

@@ -1,0 +1,63 @@
+{
+  "perProject": {
+    "total": 10,
+    "passed": 5,
+    "failed": 3,
+    "flaky": 1,
+    "notRun": 2,
+    "minSteps": 6,
+    "minScreenshots": 0,
+    "minConsole": 2
+  },
+  "environmentKeys": ["App version", "Test suite"],
+  "tests": [
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"],
+      "linkTypes": ["issue"],
+      "attachments": ["cart"],
+      "codeFrame": true
+    },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "severity": "blocker",
+      "owner": "Bruno Lima",
+      "feature": "Checkout",
+      "category": "app-error",
+      "codeFrame": true
+    },
+    {
+      "title": "applies the vip20 code",
+      "status": "failed",
+      "feature": "Discounts",
+      "parameters": ["code", "total", "expected"],
+      "category": "assertion"
+    },
+    {
+      "title": "applies the WELCOME10 code",
+      "status": "passed",
+      "feature": "Discounts"
+    },
+    {
+      "title": "loads prices eventually (flaky on purpose)",
+      "status": "passed",
+      "flaky": true
+    },
+    {
+      "title": "stacks two discount codes",
+      "status": "pending"
+    },
+    {
+      "title": "syncs with the warehouse (not implemented yet)",
+      "status": "pending"
+    }
+  ]
+}

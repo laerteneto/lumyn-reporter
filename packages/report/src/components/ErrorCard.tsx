@@ -36,6 +36,28 @@ function CodeFrame({ frame, file, line, column }: { frame: string; file: string;
   );
 }
 
+/** Colors "- Expected / + Received" diffs (Jest, Vitest, Playwright) like a terminal does. */
+function ErrorMessage({ message }: { message: string }) {
+  const hasDiff = /^- Expected/m.test(message) && /^\+ Received/m.test(message);
+  if (!hasDiff) return <RichText text={message} />;
+  return (
+    <>
+      {message.split('\n').map((line, i) => (
+        <span
+          key={i}
+          className={cx(
+            'block',
+            line.startsWith('-') && 'font-mono text-[13px] text-emerald-700 dark:text-emerald-400',
+            line.startsWith('+') && 'font-mono text-[13px] text-rose-700 dark:text-rose-400',
+          )}
+        >
+          {line || ' '}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function ErrorCard({ error, category }: { error: LumynError; category?: LumynFailureCategory }) {
   const { t } = useI18n();
   return (
@@ -58,7 +80,7 @@ export function ErrorCard({ error, category }: { error: LumynError; category?: L
             <div className="min-w-0">
               <p className="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400">{error.name}</p>
               <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-slate-800 dark:text-slate-200">
-                <RichText text={error.message} />
+                <ErrorMessage message={error.message} />
               </p>
             </div>
             <CopyButton text={`${error.name}: ${error.message}`} className="shrink-0" />

@@ -3,6 +3,8 @@ packages:
   - examples/*
 
 allowBuilds:
+  # Optional native file watcher pulled in by Jest; not needed to run tests.
+  '@parcel/watcher': false
   cypress: true
   esbuild: true
   # Would download WebKit on install. Locally run `npx playwright install webkit`; CI uses the Playwright image.

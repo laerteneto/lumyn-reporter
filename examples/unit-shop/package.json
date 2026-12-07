@@ -1,0 +1,6 @@
+{
+  "name": "lumyn-unit-shop",
+  "private": true,
+  "type": "module",
+  "main": "./cart.js"
+}

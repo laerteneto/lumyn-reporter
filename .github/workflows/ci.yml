@@ -168,9 +168,41 @@ jobs:
             examples/playwright-demo/lumyn-results
           if-no-files-found: warn
 
+  unit:
+    name: ${{ matrix.framework }} demo
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [jest, vitest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      - name: Run the demo (some tests fail on purpose)
+        run: pnpm --filter lumyn-${{ matrix.framework }}-demo test || echo "Demo finished with failing tests (expected)"
+      - name: Verify the Lumyn report
+        run: node scripts/verify-report.mjs examples/${{ matrix.framework }}-demo
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.framework }}
+          path: |
+            examples/${{ matrix.framework }}-demo/lumyn-report
+            examples/${{ matrix.framework }}-demo/lumyn-results
+          if-no-files-found: warn
+
   merged-report:
-    name: Merged report (all browsers, both frameworks)
-    needs: [cypress, cypress-webkit, playwright]
+    name: Merged report (all frameworks and browsers)
+    needs: [cypress, cypress-webkit, playwright, unit]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -191,7 +223,7 @@ jobs:
         run: |
           args=()
           for dir in runs/*/lumyn-results; do args+=(-r "$dir"); done
-          node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI — all browsers"
+          node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI — all frameworks and browsers"
       - uses: actions/upload-artifact@v7
         with:
           name: merged-report

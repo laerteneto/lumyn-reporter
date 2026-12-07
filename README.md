@@ -27,13 +27,15 @@ for developers and QA to debug. One self-contained HTML file: open it with a dou
 
 ## Frameworks
 
-Like Allure, Lumyn has one shared core and a thin adapter per framework — every adapter produces the same report.
+Like Allure, Lumyn has one shared core and a thin adapter per framework — end-to-end and unit tests, every adapter
+produces the same report.
 
-| Framework    | Package                                        | Docs                                                 |
-| ------------ | ---------------------------------------------- | ---------------------------------------------------- |
-| Cypress 16+  | `cypress-lumyn-reporter`                       | [packages/cypress](packages/cypress/README.md)       |
-| Playwright   | `playwright-lumyn-reporter`                    | [packages/playwright](packages/playwright/README.md) |
-| Jest, Vitest | `jest-lumyn-reporter`, `vitest-lumyn-reporter` | planned (phase 2)                                    |
+| Framework   | Package                     | Docs                                                 |
+| ----------- | --------------------------- | ---------------------------------------------------- |
+| Cypress 16+ | `cypress-lumyn-reporter`    | [packages/cypress](packages/cypress/README.md)       |
+| Playwright  | `playwright-lumyn-reporter` | [packages/playwright](packages/playwright/README.md) |
+| Jest 29+    | `jest-lumyn-reporter`       | [packages/jest](packages/jest/README.md)             |
+| Vitest 5+   | `vitest-lumyn-reporter`     | [packages/vitest](packages/vitest/README.md)         |
 
 Browsers: Chrome, Edge, Firefox, WebKit (Safari) and Electron. Test projects in JavaScript or TypeScript.
 The core package [`lumyn`](packages/lumyn/README.md) brings the report generator and the `lumyn` CLI.
@@ -45,18 +47,23 @@ The core package [`lumyn`](packages/lumyn/README.md) brings the report generator
 | [`packages/lumyn`](packages/lumyn)                     | `lumyn`                           | **Core**: results format, report generator, report UI and `lumyn` CLI |
 | [`packages/cypress`](packages/cypress)                 | `cypress-lumyn-reporter`          | Cypress 16+ adapter (plugin + support file)                           |
 | [`packages/playwright`](packages/playwright)           | `playwright-lumyn-reporter`       | Playwright adapter (reporter)                                         |
+| [`packages/jest`](packages/jest)                       | `jest-lumyn-reporter`             | Jest adapter (reporter + optional API)                                |
+| [`packages/vitest`](packages/vitest)                   | `vitest-lumyn-reporter`           | Vitest adapter (reporter + optional API)                              |
 | [`packages/schema`](packages/schema)                   | — (private, bundled into `lumyn`) | Versioned, framework-agnostic results types                           |
 | [`packages/report`](packages/report)                   | — (private, bundled into `lumyn`) | React UI, built into one self-contained HTML file                     |
 | [`examples/shop-app`](examples/shop-app)               | —                                 | Demo app shared by both demos                                         |
 | [`examples/cypress-demo`](examples/cypress-demo)       | —                                 | Passing, failing, flaky and skipped Cypress tests                     |
 | [`examples/playwright-demo`](examples/playwright-demo) | —                                 | Same scenarios in Playwright (Chromium, Firefox, WebKit)              |
+| [`examples/unit-shop`](examples/unit-shop)             | —                                 | Cart logic shared by the unit-test demos (bugs on purpose)            |
+| [`examples/jest-demo`](examples/jest-demo)             | —                                 | Jest demo (TypeScript and JavaScript tests)                           |
+| [`examples/vitest-demo`](examples/vitest-demo)         | —                                 | Vitest demo (TypeScript and JavaScript tests)                         |
 
 ## Development
 
 ```bash
 pnpm install
 pnpm build              # report UI → lumyn → adapters
-pnpm test               # unit tests (Vitest): core, Cypress plugin, Playwright reporter
+pnpm test               # unit tests (Vitest): core and the four adapters
 pnpm typecheck          # TypeScript in every package and demo (incl. the JavaScript demo spec)
 pnpm lint               # ESLint (TypeScript, React hooks, Node and browser code)
 pnpm format             # Prettier (format:check in CI)
@@ -64,13 +71,16 @@ pnpm lint:md            # markdownlint
 pnpm check              # all of the above
 pnpm demo:cypress       # → examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright    # → examples/playwright-demo/lumyn-report/index.html
-pnpm demo:merged        # both demos in one report → examples/merged-report/index.html
+pnpm demo:jest          # → examples/jest-demo/lumyn-report/index.html
+pnpm demo:vitest        # → examples/vitest-demo/lumyn-report/index.html
+pnpm demo:merged        # all demos in one report → examples/merged-report/index.html
 pnpm verify:demos       # checks the demo reports against lumyn.expected.json
 pnpm dev:report         # report UI with hot reload (packages/report/dev/sample-report.json)
 ```
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the quality gates and checks commit messages, then the Cypress demo on
-Electron, Chrome, Edge, Firefox and WebKit and the Playwright demo on Chromium, Firefox and WebKit, verifies
+Electron, Chrome, Edge, Firefox and WebKit, the Playwright demo on Chromium, Firefox and WebKit and the Jest and
+Vitest demos, verifies
 every report and publishes one merged report as an artifact.
 
 ## Contributing

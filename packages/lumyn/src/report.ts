@@ -8,6 +8,7 @@ import {
   type LumynSpecResult,
 } from '@lumyn/schema';
 import { categorizeFailure } from './categories.js';
+import { stableId } from './ids.js';
 import { computeStats } from './stats.js';
 
 export const DATA_PLACEHOLDER = '__LUMYN_DATA__';
@@ -43,12 +44,16 @@ function readJson<T>(file: string): T | undefined {
  * Combines results of the same spec reported by different machines (e.g. Playwright shards that split one
  * file). Tests are merged by id; when the same test appears twice, the most recent run wins.
  */
-export function mergeSpecs(specs: LumynSpecResult[]): LumynSpecResult[] {
+export function mergeSpecs(
+  specs: LumynSpecResult[],
+  keyOf: (spec: LumynSpecResult) => string = (spec) => spec.id,
+): LumynSpecResult[] {
   const byId = new Map<string, LumynSpecResult>();
   for (const spec of specs) {
-    const existing = byId.get(spec.id);
+    const key = keyOf(spec);
+    const existing = byId.get(key);
     if (!existing) {
-      byId.set(spec.id, { ...spec, tests: [...spec.tests] });
+      byId.set(key, { ...spec, tests: [...spec.tests] });
       continue;
     }
     const tests = new Map(existing.tests.map((t) => [t.id, t]));
@@ -59,7 +64,7 @@ export function mergeSpecs(specs: LumynSpecResult[]): LumynSpecResult[] {
     }
     const startedAt = Math.min(existing.startedAt, spec.startedAt);
     const end = Math.max(existing.startedAt + existing.durationMs, spec.startedAt + spec.durationMs);
-    byId.set(spec.id, {
+    byId.set(key, {
       ...existing,
       startedAt,
       durationMs: end - startedAt,
@@ -91,7 +96,25 @@ export function loadResults(resultsDirs: string | string[]): LoadedResults {
       }
     }
   }
-  const merged = mergeSpecs(specs).sort(
+  // Specs are merged across machines of the same framework only: a Jest and a Vitest file can share a path.
+  const frameworkOf = new Map(runs.map((run) => [run.runId, run.environment.framework.name]));
+  const framework = (spec: LumynSpecResult) => frameworkOf.get(spec.runId) ?? '';
+  let merged = mergeSpecs(specs, (spec) => `${spec.id}\u0000${framework(spec)}`);
+
+  // Mixed frameworks: label each spec with its framework so same-named files stay distinguishable.
+  if (new Set(merged.map(framework)).size > 1) {
+    merged = merged.map((spec) => {
+      const name = framework(spec);
+      if (!name) return spec;
+      return {
+        ...spec,
+        id: stableId(spec.id, name),
+        project: spec.project ? `${name} · ${spec.project}` : name,
+        tests: spec.tests.map((test) => ({ ...test, id: stableId(test.id, name) })),
+      };
+    });
+  }
+  merged.sort(
     (a, b) => a.relativePath.localeCompare(b.relativePath) || (a.project ?? '').localeCompare(b.project ?? ''),
   );
   return { runs, specs: merged };
@@ -133,6 +156,24 @@ function mergeEnvironment(runs: LumynRunInfo[]): LumynEnvironment {
   };
 }
 
+/**
+ * Time during which tests were actually running: the union of the run intervals. Parallel machines overlap (counted
+ * once); runs made at different times add up (the gap between them is not counted).
+ */
+export function activeDuration(intervals: Array<[number, number]>): number {
+  const sorted = intervals.filter(([start, end]) => end >= start && start > 0).sort((a, b) => a[0] - b[0]);
+  let total = 0;
+  let current: [number, number] | undefined;
+  for (const [start, end] of sorted) {
+    if (current && start <= current[1]) current[1] = Math.max(current[1], end);
+    else {
+      if (current) total += current[1] - current[0];
+      current = [start, end];
+    }
+  }
+  return total + (current ? current[1] - current[0] : 0);
+}
+
 export function buildReport({ runs, specs }: LoadedResults, options: BuildReportOptions = {}): LumynReport {
   const startedAt = Math.min(...runs.map((r) => r.startedAt), ...specs.map((s) => s.startedAt));
   const finishedAt = Math.max(...runs.map((r) => r.finishedAt), ...specs.map((s) => s.startedAt + s.durationMs));
@@ -159,7 +200,9 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     environment: mergeEnvironment(runs),
     stats: computeStats(
       reportSpecs.flatMap((s) => s.tests),
-      safeEnd - safeStart,
+      runs.length > 0
+        ? activeDuration(runs.map((r) => [r.startedAt, r.finishedAt]))
+        : activeDuration(specs.map((s) => [s.startedAt, s.startedAt + s.durationMs])) || safeEnd - safeStart,
     ),
     specs: reportSpecs,
   };

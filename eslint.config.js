@@ -42,6 +42,9 @@ export default tseslint.config(
       'packages/cypress/src/compose.ts',
       'scripts/**',
       'examples/playwright-demo/**',
+      'examples/vitest-demo/**',
+      'examples/jest-demo/**',
+      'examples/unit-shop/**',
       '**/*.config.{js,ts,mjs}',
       '**/test/**',
     ],
@@ -61,6 +64,15 @@ export default tseslint.config(
     // Adapter and test code talks to loosely typed framework internals.
     files: ['packages/cypress/**', 'packages/playwright/**', '**/test/**'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
+    // Jest injects its globals (describe, test, expect, jest) into test files.
+    files: ['examples/jest-demo/**'],
+    languageOptions: { globals: { ...globals.jest } },
+  },
+  {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
     files: ['examples/cypress-demo/**'],

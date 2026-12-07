@@ -1,0 +1,55 @@
+{
+  "name": "jest-lumyn-reporter",
+  "version": "0.1.0",
+  "description": "Jest adapter for Lumyn — a beautiful, deep test report: errors with code frames, retries, flaky tests, steps and metadata in a single HTML file.",
+  "keywords": [
+    "jest",
+    "jest-reporter",
+    "reporter",
+    "test-report",
+    "allure",
+    "unit-tests",
+    "flaky-tests",
+    "lumyn"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./api": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js",
+      "require": "./dist/api.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "lumyn": "workspace:^"
+  },
+  "peerDependencies": {
+    "jest": ">=29"
+  },
+  "devDependencies": {
+    "@jest/reporters": "^30.5.2",
+    "@jest/test-result": "^30.5.2",
+    "@jest/types": "^30.5.1",
+    "tsup": "^9.0.0"
+  }
+}

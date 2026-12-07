@@ -65,6 +65,13 @@ Call log:
     );
   });
 
+  it('treats runtime errors thrown by the code under test as application errors (unit tests)', () => {
+    expect(categorizeFailure(error('TypeError', "Cannot read properties of undefined (reading 'rate')"))).toBe(
+      'app-error',
+    );
+    expect(categorizeFailure(error('ReferenceError', 'total is not defined'))).toBe('app-error');
+  });
+
   it('falls back to other and ignores missing errors', () => {
     expect(categorizeFailure(error('Error', 'Something unexpected'))).toBe('other');
     expect(categorizeFailure(undefined)).toBeUndefined();

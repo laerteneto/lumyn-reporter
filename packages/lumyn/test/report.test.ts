@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   DATA_PLACEHOLDER,
+  activeDuration,
   ResultsWriter,
   SCHEMA_VERSION,
   buildReport,
@@ -151,8 +152,44 @@ describe('loadResults / buildReport', () => {
     expect(buildReport(loadResults(dir)).environment.custom).toEqual({ App: '1.2', Server: 'eu / us' });
   });
 
+  it('keeps same-named files of different frameworks apart and labels them', () => {
+    const jest = tempDir();
+    const vitest = tempDir();
+    new ResultsWriter(jest).writeSpec(spec('tests/cart.test.ts', [makeTest('total')], { runId: 'j' }));
+    new ResultsWriter(jest).writeRun({ ...run('j', 'jest'), runId: 'j' });
+    new ResultsWriter(vitest).writeSpec(spec('tests/cart.test.ts', [makeTest('total')], { runId: 'v' }));
+    new ResultsWriter(vitest).writeRun({ ...run('v', 'vitest'), runId: 'v' });
+
+    const { specs } = loadResults([jest, vitest]);
+    expect(specs.map((s) => s.project)).toEqual(['jest', 'vitest']);
+    expect(new Set(specs.map((s) => s.id)).size).toBe(2);
+    expect(new Set(specs.map((s) => s.tests[0].id)).size).toBe(2);
+  });
+
   it('fails clearly when a results folder does not exist', () => {
     expect(() => loadResults('/definitely/not/here')).toThrow(/results directory not found/);
+  });
+});
+
+describe('activeDuration', () => {
+  it('counts overlapping runs once and ignores gaps between separate runs', () => {
+    // parallel machines
+    expect(
+      activeDuration([
+        [1_000, 1_010],
+        [1_005, 1_015],
+      ]),
+    ).toBe(15);
+    // two runs, hours apart
+    expect(
+      activeDuration([
+        [1_000, 1_010],
+        [9_000, 9_010],
+      ]),
+    ).toBe(20);
+    // unknown start times (0) are ignored
+    expect(activeDuration([[0, 50]])).toBe(0);
+    expect(activeDuration([])).toBe(0);
   });
 });
 

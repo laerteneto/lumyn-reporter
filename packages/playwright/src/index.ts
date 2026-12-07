@@ -26,6 +26,7 @@ import {
   detectCi,
   extractTags,
   generateReportSafely,
+  metaFromAnnotations,
   normalizeStatus,
   stableId,
   toPosix,
@@ -33,10 +34,6 @@ import {
   type LumynAttempt,
   type LumynConsoleEntry,
   type LumynError,
-  type LumynLink,
-  type LumynParameter,
-  type LumynSeverity,
-  type LumynTestMeta,
   type LumynSpecResult,
   type LumynStatus,
   type LumynStep,
@@ -61,41 +58,7 @@ export interface LumynPlaywrightOptions {
 /** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
 export const CONSOLE_ATTACHMENT = 'lumyn-console';
 
-const SEVERITIES = new Set<LumynSeverity>(['blocker', 'critical', 'normal', 'minor', 'trivial']);
-
 type Annotation = { type: string; description?: string };
-
-/**
- * Lumyn metadata from Playwright annotations:
- * `{ type: 'severity' | 'owner' | 'description' | 'issue' | 'tms' | 'link' | 'epic' | 'feature' | 'story', description }`
- * and `{ type: 'parameter', description: 'name=value' }` for data-driven tests.
- */
-export function metaFromAnnotations(annotations: Annotation[]): LumynTestMeta {
-  const meta: LumynTestMeta = {};
-  const links: LumynLink[] = [];
-  const parameters: LumynParameter[] = [];
-  for (const { type, description } of annotations) {
-    if (!description) continue;
-    const kind = type.toLowerCase();
-    if (kind === 'severity' && SEVERITIES.has(description.toLowerCase() as LumynSeverity)) {
-      meta.severity = description.toLowerCase() as LumynSeverity;
-    } else if (kind === 'owner') meta.owner = description;
-    else if (kind === 'description') meta.description = description;
-    else if (kind === 'issue' || kind === 'tms' || kind === 'link') links.push({ type: kind, url: description });
-    else if (kind === 'epic' || kind === 'feature' || kind === 'story') meta[kind] = description;
-    else if (kind === 'parameter') {
-      const separator = description.search(/[=:]/);
-      parameters.push(
-        separator > 0
-          ? { name: description.slice(0, separator).trim(), value: description.slice(separator + 1).trim() }
-          : { name: description, value: '' },
-      );
-    }
-  }
-  if (links.length > 0) meta.links = links;
-  if (parameters.length > 0) meta.parameters = parameters;
-  return meta;
-}
 
 // Playwright colors its messages with ANSI escape codes; the control character is intentional.
 // eslint-disable-next-line no-control-regex
@@ -418,3 +381,5 @@ function adapterVersion(): string {
 }
 
 export { LumynReporter };
+// Kept for compatibility: the conversion now lives in the core package.
+export { metaFromAnnotations };

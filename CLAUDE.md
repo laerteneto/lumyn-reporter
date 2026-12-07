@@ -30,6 +30,8 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   frente a concorrentes (Allure, Mochawesome, relatório HTML do Playwright, Cypress Cloud, ReportPortal…).
   Fazer junto com as imagens (Fase 3): só listar o que já estiver pronto e conferir cada recurso dos
   concorrentes nas fontes oficiais antes de publicar.
+- **Bots do GitHub** (ver PLAN.md › Automação do repositório): Renovate + alertas de segurança/CodeQL + templates e
+  labeler antes da Fase 3; release-please (CHANGELOG, versões por pacote, publicação npm) no lançamento.
 - **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`).
   Os demos misturam as duas de propósito: Cypress com support e `login.cy.ts` em TS e o resto em JS; Playwright
   com `login.spec.js` em JS (checado com `checkJs`) e o resto em TS.
@@ -42,14 +44,13 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 ## Estado atual
 
-- **Fases 0 e 1 concluídas** (detalhes em PLAN.md › Progresso). **Próxima: Fase 2** — adaptadores
-  `jest-lumyn-reporter` e `vitest-lumyn-reporter`, cada um com demo, `lumyn.expected.json` e job no CI.
-  - Testes: `pnpm test` (Vitest, 29 testes: núcleo, plugin Cypress, reporter Playwright).
-  - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`:
-    Cypress em Electron, Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit.
-  - CI (`.github/workflows/ci.yml`) verde no GitHub: quality gates, Conventional Commits, matriz de browsers e
-    relatório mesclado como artefato.
-- Depois (Fase 3): diferenciais (replay, histórico, flaky score…), imagens e tabela comparativa no README.
+- **Fases 0, 1 e 2 concluídas** (detalhes em PLAN.md › Progresso). **Próxima: Fase 3** — diferenciais (replay,
+  histórico, flaky score, agrupamento de falhas, Visão Executiva) e README com imagens e tabela comparativa.
+  - Adaptadores: Cypress, Playwright, Jest e Vitest. Testes: `pnpm test` (Vitest, 43 testes).
+  - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`: Cypress em Electron,
+    Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit; Jest; Vitest.
+  - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, matriz de browsers, demos de unidade e
+    relatório mesclado de todos os frameworks como artefato.
 
 ## Armadilhas técnicas já descobertas
 
@@ -68,11 +69,21 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   parameters, epic, feature, story), `cy.lumynAttach(...)`, `cy.lumynStep(title, fn)` e `composeOn(on)`; Playwright
   usa `annotation` (mesmos campos; `parameter` como `nome=valor`), `testInfo.attach`, `test.step` e a fixture
   `playwright-lumyn-reporter/fixture` (anexo `lumyn-console` lido pelo reporter). Os dois aceitam a opção
-  `environment` (valores livres exibidos na seção Ambiente).
+  `environment` (valores livres exibidos na seção Ambiente). Jest e Vitest: `lumyn.meta / step / attach` importado
+  de `jest-lumyn-reporter/api` / `vitest-lumyn-reporter/api` (Vitest também aceita `annotate`).
 - `cy.lumynStep` usa o agrupamento do Command Log (`Cypress.log({ groupStart: true })` + `endGroup()`); o nível de
   cada comando vem de `groupLevel` no `log:added` e vira `depth` no passo.
 - Categorias de falha (`categorizeFailure` no núcleo): erros de assert do Playwright sempre trazem
   "waiting for locator" no call log — isso sozinho não significa elemento ausente.
+- **Jest**: os testes rodam em workers; a API (`jest-lumyn-reporter/api`) grava eventos JSONL numa pasta temporária
+  (variável `LUMYN_JEST_RUNTIME_DIR`, definida no construtor do reporter) e registra um `beforeEach` que marca o
+  início de cada tentativa. `retryReasons` só existe com `jest.retryTimes(n, { logErrorsBeforeRetry: true })`;
+  flaky = passou com mais de uma execução (`invocations`). Com TypeScript 6, o `ts-jest` exige `rootDir` explícito.
+- **Vitest 5**: reporter usa `onTestRunEnd` + `TestCase.attempts()/logs()/meta()/annotations()`; a API grava em
+  `task.meta.lumyn` via `TestRunner.getCurrentTest()`. O reporter liga `includeTaskLocation`. Os horários do
+  console são em ms inteiros: tentativas no mesmo ms ficam com o console na última.
+- Passos da API registram início e fim como eventos separados (`step:start` / `step:end`) para manter a ordem real.
+- Ao mesclar frameworks diferentes, specs com o mesmo caminho ficam separadas e ganham o framework como `project`.
 - **Template do relatório**: o placeholder `__LUMYN_DATA__` deve aparecer uma única vez no HTML; o código da UI
   não pode conter essa string (detecta dados com `startsWith('{')`).
 

@@ -125,7 +125,8 @@ for (const key of expected.environmentKeys ?? []) {
 check(!html.includes('__LUMYN_DATA__'), 'index.html still contains the data placeholder');
 check(html.includes('"schemaVersion"'), 'index.html does not embed the report data');
 
-const label = `${report.environment.framework.name} ${report.environment.browser?.name ?? `(${projects} projects)`}`;
+const where = report.environment.browser?.name ?? (projects > 1 ? `(${projects} projects)` : '');
+const label = `${report.environment.framework.name} ${where}`.trim();
 if (failures.length > 0) {
   console.error(`✖ Lumyn report check failed for ${label}:\n  - ${failures.join('\n  - ')}`);
   process.exit(1);

@@ -85,24 +85,30 @@ examples/
 - **Playwright** (reporter): `onTestEnd` por tentativa (passos com hooks e `test.step`, erro com code frame,
   screenshots, vídeo, trace); `onEnd` agrupa por arquivo + projeto e gera o relatório.
 - **Novos frameworks** (Jest, Vitest, WebdriverIO…): só um adaptador fino usando a API do `lumyn`.
+- **Jest / Vitest** (testes de unidade): reporter nativo de cada framework (`reporters: [...]`); sem browser, então
+  sem screenshots/vídeos — a interface já esconde seções vazias. Passos opcionais via uma API `lumyn.step('…')`.
 
 ## Roadmap
 
 | Fase | Entrega | Objetivo |
 |---|---|---|
 | **0. Fundação** | Núcleo `lumyn`, adaptadores Cypress e Playwright, HTML único com testes, status, erro, passos, screenshots, vídeos, traces | Ponta a ponta funcionando |
-| **1. Paridade Allure** | Anexos, vídeo, tags, filtros, gráficos, merge de execuções paralelas | Nada básico faltando |
-| **2. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva | O "uau" do lançamento |
-| **3. Time** | Comentário no PR, notificações, quality gates, triagem, quarentena | Uso diário no CI |
-| **4. Plataforma** | Mais adaptadores (Jest, Vitest, WebdriverIO), Lumyn Server self-hosted opcional | Escala |
+| **1. Base sólida + paridade Allure** | CI com matriz de browsers, testes automatizados, Cypress no WebKit, anexos, tags, filtros, gráficos, merge de execuções paralelas | Nada básico faltando, sem regressões |
+| **2. Testes de unidade** | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter` (nomes a confirmar), API opcional `lumyn.step()` | Cobrir também unidade/integração, em JS e TS |
+| **3. Diferenciais** | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva | O "uau" do lançamento |
+| **4. Time** | Comentário no PR, notificações, quality gates, triagem, quarentena | Uso diário no CI |
+| **5. Plataforma** | Mais adaptadores (WebdriverIO…), Lumyn Server self-hosted opcional | Escala |
 
-Lançamento público recomendado ao fim da Fase 2.
+Lançamento público recomendado ao fim da Fase 3.
 
 ## Compatibilidade
 
 - **Cypress:** somente a partir da **versão 16** (não há suporte a versões anteriores).
 - **Browsers (matriz de testes no CI):** Chrome, Edge, Firefox e **WebKit** (motor do Safari, via
   `experimentalWebKitSupport` do Cypress + `playwright-webkit`). Electron (padrão do Cypress) também é coberto.
+- **Frameworks:** Cypress 16+, Playwright 1.40+; Jest e Vitest na Fase 2.
+- **JavaScript e TypeScript:** os adaptadores são publicados compilados (JS) com tipos (`.d.ts`). Quem transpila
+  os testes `.ts` é o próprio framework, então o relatório é o mesmo nos dois casos.
 - **Node:** 18+.
 
 ## Riscos

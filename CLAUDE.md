@@ -19,6 +19,10 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   - Diferente do Allure, o adaptador gera o relatório sozinho no fim da execução.
 - **Cypress: somente versão 16+.** Nada de compatibilidade com versões antigas.
 - **Browsers a cobrir**: Chrome, Edge, Firefox, WebKit (Safari) e Electron — no Cypress e no Playwright.
+- **Testes de unidade (Fase 2)**: adaptadores para Jest e Vitest, logo após a Fase 1. Nomes sugeridos
+  `jest-lumyn-reporter` / `vitest-lumyn-reporter` — confirmar com o usuário antes de criar.
+- **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`;
+  demos cobrindo as duas linguagens).
 - **Interface**: um único HTML autocontido (abre via `file://`); idiomas EN (primeiro) e PT; tema claro/escuro;
   painel de detalhes do teste grande (ocupa quase a tela em telas estreitas); resumo encolhe ao abrir um teste.
 - Repositório: pasta `lumyn-reporter`, GitHub https://github.com/laerteneto/lumyn-reporter (o nome da pasta/repo
@@ -36,6 +40,7 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   4. Playwright: fixture opcional para capturar o console do browser (o reporter não tem acesso).
   5. Cypress: composição de listeners (o Cypress aceita só um handler por evento em `setupNodeEvents`).
   6. Paridade com o Allure: anexos customizados, gráficos, categorias de falha, etc.
+- Depois (Fase 2): adaptadores Jest e Vitest; depois (Fase 3): diferenciais (replay, histórico, flaky score…).
 
 ## Armadilhas técnicas já descobertas
 

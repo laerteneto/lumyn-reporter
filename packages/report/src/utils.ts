@@ -97,7 +97,14 @@ export function errorSummary(test: LumynTest): string | undefined {
   return failed?.error ? `${failed.error.name}: ${failed.error.message}` : undefined;
 }
 
-export const CATEGORY_ORDER: LumynFailureCategory[] = ['assertion', 'element', 'app-error', 'network', 'timeout', 'other'];
+export const CATEGORY_ORDER: LumynFailureCategory[] = [
+  'assertion',
+  'element',
+  'app-error',
+  'network',
+  'timeout',
+  'other',
+];
 export const SEVERITY_ORDER = ['blocker', 'critical', 'normal', 'minor', 'trivial'] as const;
 
 /** Why the test failed: category of its last failed attempt. */

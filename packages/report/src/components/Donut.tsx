@@ -6,7 +6,12 @@ interface Segment {
 }
 
 /** Pass-rate ring. Segments are drawn in order around the circle. */
-export function Donut({ segments, size = 132, stroke = 12, children }: {
+export function Donut({
+  segments,
+  size = 132,
+  stroke = 12,
+  children,
+}: {
   segments: Segment[];
   size?: number;
   stroke?: number;

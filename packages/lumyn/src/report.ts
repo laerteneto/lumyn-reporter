@@ -122,10 +122,7 @@ function mergeEnvironment(runs: LumynRunInfo[]): LumynEnvironment {
 
 export function buildReport({ runs, specs }: LoadedResults, options: BuildReportOptions = {}): LumynReport {
   const startedAt = Math.min(...runs.map((r) => r.startedAt), ...specs.map((s) => s.startedAt));
-  const finishedAt = Math.max(
-    ...runs.map((r) => r.finishedAt),
-    ...specs.map((s) => s.startedAt + s.durationMs),
-  );
+  const finishedAt = Math.max(...runs.map((r) => r.finishedAt), ...specs.map((s) => s.startedAt + s.durationMs));
   const safeStart = Number.isFinite(startedAt) ? startedAt : Date.now();
   const safeEnd = Number.isFinite(finishedAt) ? finishedAt : safeStart;
 

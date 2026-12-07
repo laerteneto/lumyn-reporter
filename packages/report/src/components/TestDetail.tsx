@@ -1,6 +1,25 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LumynTest } from '@lumyn/schema';
-import { ArrowLeft, Bug, Camera, ChevronRight, ClipboardList, Clock, Code2, Download, ExternalLink, FileCode2, Film, Link2, ListChecks, Paperclip, Tag, Terminal, User, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bug,
+  Camera,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Code2,
+  Download,
+  ExternalLink,
+  FileCode2,
+  Film,
+  Link2,
+  ListChecks,
+  Paperclip,
+  Tag,
+  Terminal,
+  User,
+  Zap,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 import { assetUrl, cx, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
 import { CopyButton } from './CopyButton';
@@ -9,14 +28,26 @@ import { Lightbox } from './Lightbox';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
 import { Steps } from './Steps';
 
-function Section({ icon, title, count, children }: { icon: ReactNode; title: string; count?: number; children: ReactNode }) {
+function Section({
+  icon,
+  title,
+  count,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  count?: number;
+  children: ReactNode;
+}) {
   return (
     <section className="space-y-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
         <span className="text-slate-400">{icon}</span>
         {title}
         {count !== undefined && (
-          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-slate-500 dark:bg-slate-800">{count}</span>
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-slate-500 dark:bg-slate-800">
+            {count}
+          </span>
         )}
       </h3>
       {children}
@@ -28,8 +59,6 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
   const { t } = useI18n();
   const [attemptIndex, setAttemptIndex] = useState(Math.max(test.attempts.length - 1, 0));
   const [preview, setPreview] = useState<{ src: string; caption: string } | null>(null);
-
-  useEffect(() => setAttemptIndex(Math.max(test.attempts.length - 1, 0)), [test.id, test.attempts.length]);
 
   const attempt = test.attempts[attemptIndex];
   // Undefined when the framework adapter cannot capture the app console (e.g. Playwright reporter).
@@ -148,7 +177,12 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
               )}
             >
-              <span className={cx('size-1.5 rounded-full', a.status === 'passed' ? 'bg-emerald-500' : a.status === 'failed' ? 'bg-rose-500' : 'bg-slate-400')} />
+              <span
+                className={cx(
+                  'size-1.5 rounded-full',
+                  a.status === 'passed' ? 'bg-emerald-500' : a.status === 'failed' ? 'bg-rose-500' : 'bg-slate-400',
+                )}
+              />
               {t.attempt} {i + 1}
               <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
             </button>
@@ -167,7 +201,12 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
                 onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
                 className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
               >
-                <img src={assetUrl(shot.path)} alt={shot.name} loading="lazy" className="aspect-video w-full object-cover object-top" />
+                <img
+                  src={assetUrl(shot.path)}
+                  alt={shot.name}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover object-top"
+                />
                 <p className="truncate px-3 py-2 text-xs text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-300">
                   {shot.name}
                 </p>
@@ -178,7 +217,11 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
       )}
 
       {attempt && (
-        <Section icon={<ListChecks className="size-4" />} title={t.steps} count={attempt.steps.filter((s) => s.kind !== 'system').length}>
+        <Section
+          icon={<ListChecks className="size-4" />}
+          title={t.steps}
+          count={attempt.steps.filter((s) => s.kind !== 'system').length}
+        >
           <Steps steps={attempt.steps} startedAt={attempt.startedAt} />
         </Section>
       )}
@@ -233,7 +276,10 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
                   <a
                     href={assetUrl(file.path)}
                     download
-                    className={cx(!isTextLike(file.contentType) && 'ml-auto', 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10')}
+                    className={cx(
+                      !isTextLike(file.contentType) && 'ml-auto',
+                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10',
+                    )}
                   >
                     <Download className="size-3.5" />
                     {t.download}
@@ -256,10 +302,14 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
                   key={i}
                   className={cx(
                     'border-b border-slate-100 px-3 py-2 last:border-b-0 dark:border-slate-800/80',
-                    entry.level === 'error' ? 'bg-rose-50/60 text-rose-700 dark:bg-rose-500/5 dark:text-rose-300' : 'bg-amber-50/60 text-amber-800 dark:bg-amber-500/5 dark:text-amber-300',
+                    entry.level === 'error'
+                      ? 'bg-rose-50/60 text-rose-700 dark:bg-rose-500/5 dark:text-rose-300'
+                      : 'bg-amber-50/60 text-amber-800 dark:bg-amber-500/5 dark:text-amber-300',
                   )}
                 >
-                  <span className="mr-2 font-semibold uppercase">{entry.source === 'exception' ? t.exception : entry.level}</span>
+                  <span className="mr-2 font-semibold uppercase">
+                    {entry.source === 'exception' ? t.exception : entry.level}
+                  </span>
                   <span className="break-words whitespace-pre-wrap">{entry.message}</span>
                 </li>
               ))}
@@ -270,7 +320,12 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
 
       {spec.video && (
         <Section icon={<Film className="size-4" />} title={t.video}>
-          <video src={assetUrl(spec.video.path)} controls preload="metadata" className="w-full rounded-xl border border-slate-200 bg-black dark:border-slate-800" />
+          <video
+            src={assetUrl(spec.video.path)}
+            controls
+            preload="metadata"
+            className="w-full rounded-xl border border-slate-200 bg-black dark:border-slate-800"
+          />
         </Section>
       )}
 

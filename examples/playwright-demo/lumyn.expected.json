@@ -1,7 +1,22 @@
 {
-  "perProject": { "total": 8, "passed": 5, "failed": 2, "flaky": 1, "notRun": 1, "minSteps": 40, "minScreenshots": 7, "minConsole": 15 },
+  "perProject": {
+    "total": 8,
+    "passed": 5,
+    "failed": 2,
+    "flaky": 1,
+    "notRun": 1,
+    "minSteps": 40,
+    "minScreenshots": 7,
+    "minConsole": 15
+  },
   "tests": [
-    { "title": "signs in with valid credentials", "status": "passed", "severity": "critical", "linkTypes": ["tms"], "hooks": ["before each"] },
+    {
+      "title": "signs in with valid credentials",
+      "status": "passed",
+      "severity": "critical",
+      "linkTypes": ["tms"],
+      "hooks": ["before each"]
+    },
     {
       "title": "calculates the cart total",
       "status": "failed",
@@ -12,7 +27,13 @@
       "attachments": ["cart", "trace", "video"],
       "codeFrame": true
     },
-    { "title": "places an order with many items", "status": "failed", "severity": "blocker", "owner": "Bruno Lima", "category": "assertion" },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "severity": "blocker",
+      "owner": "Bruno Lima",
+      "category": "assertion"
+    },
     { "title": "loads the shop eventually (flaky on purpose)", "status": "passed", "flaky": true },
     { "title": "supports single sign-on (not implemented yet)", "status": "pending" }
   ]

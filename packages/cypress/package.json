@@ -2,7 +2,16 @@
   "name": "cypress-lumyn-reporter",
   "version": "0.1.0",
   "description": "Cypress adapter for Lumyn — a beautiful, deep test report: steps, errors with code frames, screenshots, app console and flaky tests in a single HTML file.",
-  "keywords": ["cypress", "cypress-plugin", "reporter", "test-report", "allure", "e2e", "flaky-tests", "lumyn"],
+  "keywords": [
+    "cypress",
+    "cypress-plugin",
+    "reporter",
+    "test-report",
+    "allure",
+    "e2e",
+    "flaky-tests",
+    "lumyn"
+  ],
   "license": "MIT",
   "type": "module",
   "main": "./dist/plugin.cjs",
@@ -26,8 +35,12 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
-  "engines": { "node": ">=18" },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc -p ."

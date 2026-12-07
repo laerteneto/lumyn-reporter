@@ -8,7 +8,15 @@
  * Listens to Cypress events (Command Log, test lifecycle, app console, uncaught exceptions)
  * and sends one message per test attempt to the collector started by the Node plugin.
  */
-import type { LumynConsoleEntry, LumynError, LumynLink, LumynSeverity, LumynStep, LumynStepState, LumynTestMeta } from 'lumyn';
+import type {
+  LumynConsoleEntry,
+  LumynError,
+  LumynLink,
+  LumynSeverity,
+  LumynStep,
+  LumynStepState,
+  LumynTestMeta,
+} from 'lumyn';
 import { PORT_KEY, type CollectorMessage } from './shared/protocol';
 
 const MAX_TEXT = 2000;
@@ -52,7 +60,7 @@ function send(message: CollectorMessage): void {
   if (!port) {
     if (!warnedMissingPort) {
       warnedMissingPort = true;
-      // eslint-disable-next-line no-console
+
       console.warn(
         '[lumyn] Collector port not found. Did you register the plugin in setupNodeEvents? ' +
           'See the cypress-lumyn-reporter README.',
@@ -67,7 +75,6 @@ function send(message: CollectorMessage): void {
     xhr.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
     xhr.send(JSON.stringify(message));
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.warn('[lumyn] Failed to send test data', error);
   }
 }
@@ -218,9 +225,7 @@ interface MochaRunnable {
 }
 
 function locationOf(details: TestAttrs['invocationDetails']) {
-  return details?.relativeFile
-    ? { file: details.relativeFile, line: details.line, column: details.column }
-    : undefined;
+  return details?.relativeFile ? { file: details.relativeFile, line: details.line, column: details.column } : undefined;
 }
 
 function attemptOf(attrs: TestAttrs, runnable: MochaRunnable): number {
@@ -282,9 +287,7 @@ on('uncaught:exception', (err: Error) => {
 on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
   const titlePath = runnable.titlePath();
   const attempt = attemptOf(attrs, runnable);
-  const buffer =
-    current && current.testId === attrs.id && current.attempt === attempt ? current : undefined;
-
+  const buffer = current && current.testId === attrs.id && current.attempt === attempt ? current : undefined;
 
   const startedAt = attrs.wallClockStartedAt
     ? new Date(attrs.wallClockStartedAt).getTime()
@@ -303,8 +306,7 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     steps: buffer?.steps ?? [],
     console: buffer?.console ?? [],
     body: attrs.body,
-    location:
-      locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
+    location: locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
     meta: buffer && Object.keys(buffer.meta).length > 0 ? buffer.meta : undefined,
     attachments: buffer && buffer.attachments.length > 0 ? buffer.attachments : undefined,
   });
@@ -341,7 +343,8 @@ declare global {
   }
 }
 
-const asList = (value: string | string[] | undefined) => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+const asList = (value: string | string[] | undefined) =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
 
 Cypress.Commands.add('lumyn', (meta: LumynCommandMeta) => {
   if (!current) return;

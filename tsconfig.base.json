@@ -10,8 +10,6 @@
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "customConditions": [
-      "source"
-    ]
+    "customConditions": ["source"]
   }
 }

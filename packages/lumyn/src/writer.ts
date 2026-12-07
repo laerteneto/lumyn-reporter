@@ -65,7 +65,12 @@ export function detectCi(env: NodeJS.ProcessEnv = process.env): LumynEnvironment
     };
   }
   if (env.GITLAB_CI) {
-    return { provider: 'GitLab CI', buildUrl: env.CI_JOB_URL, branch: env.CI_COMMIT_REF_NAME, commit: env.CI_COMMIT_SHA };
+    return {
+      provider: 'GitLab CI',
+      buildUrl: env.CI_JOB_URL,
+      branch: env.CI_COMMIT_REF_NAME,
+      commit: env.CI_COMMIT_SHA,
+    };
   }
   if (env.JENKINS_URL) {
     return { provider: 'Jenkins', buildUrl: env.BUILD_URL, branch: env.GIT_BRANCH, commit: env.GIT_COMMIT };

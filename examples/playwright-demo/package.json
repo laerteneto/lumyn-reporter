@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "report": "lumyn generate --open"
+    "report": "lumyn generate --open",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "lumyn": "workspace:*",
-    "playwright-lumyn-reporter": "workspace:*"
+    "playwright-lumyn-reporter": "workspace:*",
+    "typescript": "~6.0.3"
   }
 }

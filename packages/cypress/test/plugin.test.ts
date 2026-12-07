@@ -48,7 +48,11 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
     // Flaky test: fails, screenshot, then passes on retry — with metadata and a custom attachment.
     const shot = join(projectRoot, 'Cart -- total (failed).png');
     writeFileSync(shot, 'png');
-    handlers.get('after:screenshot')!({ path: shot, name: 'Cart -- total (failed)', takenAt: new Date().toISOString() });
+    handlers.get('after:screenshot')!({
+      path: shot,
+      name: 'Cart -- total (failed)',
+      takenAt: new Date().toISOString(),
+    });
     await send(
       base({
         titlePath: ['Cart @checkout', 'total'],
@@ -83,13 +87,33 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
 
     const files = readdirSync(resultsDir);
     const spec = JSON.parse(
-      readFileSync(join(resultsDir, files.find((f) => f.startsWith('spec-'))!), 'utf8'),
+      readFileSync(
+        join(
+          resultsDir,
+          files.find((f) => f.startsWith('spec-'))!,
+        ),
+        'utf8',
+      ),
     ) as LumynSpecResult;
-    const run = JSON.parse(readFileSync(join(resultsDir, files.find((f) => f.startsWith('run-'))!), 'utf8')) as LumynRunInfo;
+    const run = JSON.parse(
+      readFileSync(
+        join(
+          resultsDir,
+          files.find((f) => f.startsWith('run-'))!,
+        ),
+        'utf8',
+      ),
+    ) as LumynRunInfo;
 
     expect(spec.relativePath).toBe('cypress/e2e/cart.cy.js');
     const [total, pays] = spec.tests;
-    expect(total).toMatchObject({ status: 'passed', flaky: true, tags: ['checkout'], severity: 'critical', owner: 'Ana' });
+    expect(total).toMatchObject({
+      status: 'passed',
+      flaky: true,
+      tags: ['checkout'],
+      severity: 'critical',
+      owner: 'Ana',
+    });
     expect(total.links).toEqual([{ type: 'issue', url: 'https://jira/SHOP-1' }]);
     expect(total.attempts).toHaveLength(2);
     expect(total.attempts[0].screenshots).toHaveLength(1);
@@ -98,7 +122,10 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
     expect(custom).toMatchObject({ name: 'cart', contentType: 'application/json' });
     expect(readFileSync(join(resultsDir, custom.path), 'utf8')).toBe('{"items":2}');
     expect(pays).toMatchObject({ status: 'skipped', attempts: [] });
-    expect(run.environment).toMatchObject({ framework: { name: 'cypress', version: '16.5.0' }, browser: { name: 'chrome' } });
+    expect(run.environment).toMatchObject({
+      framework: { name: 'cypress', version: '16.5.0' },
+      browser: { name: 'chrome' },
+    });
   });
 
   it('answers 400 to invalid messages and 404 to unknown routes, and keeps working', async () => {

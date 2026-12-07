@@ -42,8 +42,7 @@ function parseArgs(argv: string[]) {
 }
 
 function openInBrowser(file: string): void {
-  const command =
-    process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
   const args = process.platform === 'win32' ? ['/c', 'start', '""', file] : [file];
   spawn(command, args, { stdio: 'ignore', detached: true }).unref();
 }

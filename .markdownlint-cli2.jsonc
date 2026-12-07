@@ -1,0 +1,21 @@
+{
+  // Markdown structure rules. Formatting (spacing, wrapping) is Prettier's job.
+  "config": {
+    "default": true,
+    "MD013": false, // line length: long lines are fine, Prettier keeps prose as written
+    "MD024": { "siblings_only": true }, // same heading text allowed in different sections
+    "MD033": false, // inline HTML (badges, <kbd>) is allowed
+    "MD060": false, // table column alignment is handled by Prettier
+    "MD029": false, // PLAN.md numbers features continuously across sections (they are referenced by number)
+  },
+  "globs": ["**/*.md"],
+  "ignores": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/lumyn-report/**",
+    "**/lumyn-results/**",
+    "examples/merged-report/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+  ],
+}

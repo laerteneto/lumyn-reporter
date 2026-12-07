@@ -53,42 +53,82 @@ describe('playwright-lumyn-reporter', () => {
     const allTests = [flaky, passing];
 
     reporter.onBegin(
-      { configFile: join(root, 'playwright.config.ts'), rootDir: root, version: '1.65.2', projects: [{ name: 'chromium', use: { defaultBrowserType: 'chromium' } }] } as any,
+      {
+        configFile: join(root, 'playwright.config.ts'),
+        rootDir: root,
+        version: '1.65.2',
+        projects: [{ name: 'chromium', use: { defaultBrowserType: 'chromium' } }],
+      } as any,
       { allTests: () => allTests } as any,
     );
 
     const video = join(root, 'video.webm');
     writeFileSync(video, 'webm');
-    reporter.onTestEnd(flaky as any, {
-      retry: 0,
-      status: 'failed',
-      startTime: new Date(1_000),
-      duration: 500,
-      error: {
-        message: '\u001b[31mError: expect(locator).toHaveText(expected) failed\u001b[39m\n\nExpected: "25.40"\nReceived: "5.50"',
-        snippet: '> 20 |   await expect(total).toHaveText("25.40");',
-        location: { file: join(root, 'tests/cart.spec.ts'), line: 20, column: 5 },
-      },
-      steps: [
-        step('hook', 'Before Hooks', [step('hook', 'beforeEach hook', [step('fixture', 'page', [step('pw:api', 'Create page')]), step('pw:api', 'Navigate', [], { subtitle: '/index.html' })])]),
-        step('pw:api', 'Click', [], { subtitle: "getByRole('button')" }),
-        step('expect', 'Expect "toHaveText"', [], { subtitle: "locator('#total')", error: { message: 'mismatch' } }),
-      ],
-      attachments: [
-        { name: 'screenshot', contentType: 'image/png', body: Buffer.from('png') },
-        { name: 'video', contentType: 'video/webm', path: video },
-        { name: 'lumyn-console', contentType: 'application/vnd.lumyn.console+json', body: Buffer.from(JSON.stringify([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }])) },
-      ],
-      annotations: [{ type: 'owner', description: 'Ana' }],
-    } as any);
-    reporter.onTestEnd(flaky as any, { retry: 1, status: 'passed', startTime: new Date(2_000), duration: 300, steps: [], attachments: [] } as any);
-    reporter.onTestEnd(passing as any, { retry: 0, status: 'passed', startTime: new Date(500), duration: 100, steps: [], attachments: [] } as any);
+    reporter.onTestEnd(
+      flaky as any,
+      {
+        retry: 0,
+        status: 'failed',
+        startTime: new Date(1_000),
+        duration: 500,
+        error: {
+          message:
+            '\u001b[31mError: expect(locator).toHaveText(expected) failed\u001b[39m\n\nExpected: "25.40"\nReceived: "5.50"',
+          snippet: '> 20 |   await expect(total).toHaveText("25.40");',
+          location: { file: join(root, 'tests/cart.spec.ts'), line: 20, column: 5 },
+        },
+        steps: [
+          step('hook', 'Before Hooks', [
+            step('hook', 'beforeEach hook', [
+              step('fixture', 'page', [step('pw:api', 'Create page')]),
+              step('pw:api', 'Navigate', [], { subtitle: '/index.html' }),
+            ]),
+          ]),
+          step('pw:api', 'Click', [], { subtitle: "getByRole('button')" }),
+          step('expect', 'Expect "toHaveText"', [], { subtitle: "locator('#total')", error: { message: 'mismatch' } }),
+        ],
+        attachments: [
+          { name: 'screenshot', contentType: 'image/png', body: Buffer.from('png') },
+          { name: 'video', contentType: 'video/webm', path: video },
+          {
+            name: 'lumyn-console',
+            contentType: 'application/vnd.lumyn.console+json',
+            body: Buffer.from(JSON.stringify([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }])),
+          },
+        ],
+        annotations: [{ type: 'owner', description: 'Ana' }],
+      } as any,
+    );
+    reporter.onTestEnd(
+      flaky as any,
+      { retry: 1, status: 'passed', startTime: new Date(2_000), duration: 300, steps: [], attachments: [] } as any,
+    );
+    reporter.onTestEnd(
+      passing as any,
+      { retry: 0, status: 'passed', startTime: new Date(500), duration: 100, steps: [], attachments: [] } as any,
+    );
     reporter.onEnd({ status: 'passed', startTime: new Date(500), duration: 2_000 } as any);
 
     const resultsDir = join(root, 'lumyn-results');
     const files = readdirSync(resultsDir);
-    const spec = JSON.parse(readFileSync(join(resultsDir, files.find((f) => f.startsWith('spec-'))!), 'utf8')) as LumynSpecResult;
-    const run = JSON.parse(readFileSync(join(resultsDir, files.find((f) => f.startsWith('run-'))!), 'utf8')) as LumynRunInfo;
+    const spec = JSON.parse(
+      readFileSync(
+        join(
+          resultsDir,
+          files.find((f) => f.startsWith('spec-'))!,
+        ),
+        'utf8',
+      ),
+    ) as LumynSpecResult;
+    const run = JSON.parse(
+      readFileSync(
+        join(
+          resultsDir,
+          files.find((f) => f.startsWith('run-'))!,
+        ),
+        'utf8',
+      ),
+    ) as LumynRunInfo;
 
     expect(spec).toMatchObject({ relativePath: 'tests/cart.spec.ts', project: 'chromium' });
     expect(spec.tests.map((t) => t.title)).toEqual(['adds', 'total']); // file order, not completion order
@@ -110,6 +150,9 @@ describe('playwright-lumyn-reporter', () => {
     expect(first.console).toEqual([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }]);
     expect(second.console).toBeUndefined(); // no fixture data → section hidden in the report
 
-    expect(run.environment).toMatchObject({ framework: { name: 'playwright', version: '1.65.2' }, browser: { name: 'chromium' } });
+    expect(run.environment).toMatchObject({
+      framework: { name: 'playwright', version: '1.65.2' },
+      browser: { name: 'chromium' },
+    });
   });
 });

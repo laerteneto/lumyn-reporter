@@ -25,11 +25,41 @@ export function Summary({
   const headline = s.total === 0 ? t.noTests : ok ? t.allPassed : t.someFailed(s.failed);
 
   const cards: Array<{ key: Filter; label: string; value: number; icon: ReactNode; tone: string }> = [
-    { key: 'all', label: t.total, value: s.total, icon: <Layers className="size-4" />, tone: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-500/10' },
-    { key: 'passed', label: t.passed, value: s.passed, icon: <CheckCircle2 className="size-4" />, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10' },
-    { key: 'failed', label: t.failed, value: s.failed, icon: <XCircle className="size-4" />, tone: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10' },
-    { key: 'flaky', label: t.flaky, value: s.flaky, icon: <Zap className="size-4" />, tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10' },
-    { key: 'skipped', label: t.skipped, value: skipped, icon: <SkipForward className="size-4" />, tone: 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-500/10' },
+    {
+      key: 'all',
+      label: t.total,
+      value: s.total,
+      icon: <Layers className="size-4" />,
+      tone: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-500/10',
+    },
+    {
+      key: 'passed',
+      label: t.passed,
+      value: s.passed,
+      icon: <CheckCircle2 className="size-4" />,
+      tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10',
+    },
+    {
+      key: 'failed',
+      label: t.failed,
+      value: s.failed,
+      icon: <XCircle className="size-4" />,
+      tone: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10',
+    },
+    {
+      key: 'flaky',
+      label: t.flaky,
+      value: s.flaky,
+      icon: <Zap className="size-4" />,
+      tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10',
+    },
+    {
+      key: 'skipped',
+      label: t.skipped,
+      value: skipped,
+      icon: <SkipForward className="size-4" />,
+      tone: 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-500/10',
+    },
   ];
 
   const segments = [
@@ -78,7 +108,11 @@ export function Summary({
       <div
         className={cx(
           'pointer-events-none absolute inset-x-0 top-0 h-1',
-          s.total === 0 ? 'bg-slate-300' : ok ? 'bg-gradient-to-r from-emerald-400 to-teal-400' : 'bg-gradient-to-r from-rose-500 to-orange-400',
+          s.total === 0
+            ? 'bg-slate-300'
+            : ok
+              ? 'bg-gradient-to-r from-emerald-400 to-teal-400'
+              : 'bg-gradient-to-r from-rose-500 to-orange-400',
         )}
       />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center">

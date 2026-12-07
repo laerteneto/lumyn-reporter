@@ -1,6 +1,7 @@
 {
   "name": "lumyn-monorepo",
   "private": true,
+  "type": "module",
   "description": "Lumyn \u2014 the test report that explains why tests fail (Cypress, Playwright)",
   "scripts": {
     "build": "pnpm --filter @lumyn/report build && pnpm --filter lumyn build && pnpm --filter cypress-lumyn-reporter --filter playwright-lumyn-reporter build",
@@ -11,11 +12,30 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "demo:merged": "node packages/lumyn/dist/cli.js generate -r examples/cypress-demo/lumyn-results -r examples/playwright-demo/lumyn-results -o examples/merged-report --title \"Lumyn Shop \u2014 Cypress + Playwright\"",
-    "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo"
+    "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:md": "markdownlint-cli2",
+    "prepare": "husky",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm lint:md && pnpm test"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.20.0"

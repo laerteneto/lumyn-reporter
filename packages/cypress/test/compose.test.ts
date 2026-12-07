@@ -3,7 +3,8 @@ import { composeOn } from '../src/compose';
 
 function fakeOn() {
   const registered = new Map<string, Array<(...args: any[]) => any>>();
-  const on = (event: string, listener: (...args: any[]) => any) => {
+  // Like Cypress' `on`: listeners are functions, except `task`, which takes an object of tasks.
+  const on = (event: string, listener: any) => {
     registered.set(event, [...(registered.get(event) ?? []), listener]);
   };
   return { on, registered };
@@ -27,9 +28,13 @@ describe('composeOn', () => {
   it('chains launch options through before:browser:launch', async () => {
     const { on, registered } = fakeOn();
     const composed = composeOn(on);
-    composed('before:browser:launch', (_browser: unknown, options: { args: string[] }) => ({ args: [...options.args, '--a'] }));
+    composed('before:browser:launch', (_browser: unknown, options: { args: string[] }) => ({
+      args: [...options.args, '--a'],
+    }));
     composed('before:browser:launch', () => undefined);
-    composed('before:browser:launch', (_browser: unknown, options: { args: string[] }) => ({ args: [...options.args, '--b'] }));
+    composed('before:browser:launch', (_browser: unknown, options: { args: string[] }) => ({
+      args: [...options.args, '--b'],
+    }));
     const result = await registered.get('before:browser:launch')![0]({ name: 'chrome' }, { args: [] });
     expect(result).toEqual({ args: ['--a', '--b'] });
   });

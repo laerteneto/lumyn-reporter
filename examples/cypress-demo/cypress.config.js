@@ -10,7 +10,7 @@ export default defineConfig({
   // Lets `cypress run --browser webkit` run the suite on WebKit (Safari's engine) via playwright-webkit.
   experimentalWebKitSupport: true,
   e2e: {
-    supportFile: 'cypress/support/e2e.js',
+    supportFile: 'cypress/support/e2e.ts',
     setupNodeEvents(on, config) {
       // composeOn lets your own listeners and Lumyn's share the same events.
       on = composeOn(on);

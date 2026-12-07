@@ -31,18 +31,33 @@ const attempts = tests.flatMap((t) => t.attempts);
 const s = report.stats;
 
 for (const key of ['total', 'passed', 'failed', 'flaky']) {
-  check(s[key] === expected.perProject[key] * projects, `stats.${key}: expected ${expected.perProject[key] * projects}, got ${s[key]}`);
+  check(
+    s[key] === expected.perProject[key] * projects,
+    `stats.${key}: expected ${expected.perProject[key] * projects}, got ${s[key]}`,
+  );
 }
 const notRun = s.skipped + s.pending;
-check(notRun === expected.perProject.notRun * projects, `skipped+pending: expected ${expected.perProject.notRun * projects}, got ${notRun}`);
+check(
+  notRun === expected.perProject.notRun * projects,
+  `skipped+pending: expected ${expected.perProject.notRun * projects}, got ${notRun}`,
+);
 
 const steps = attempts.reduce((sum, a) => sum + a.steps.length, 0);
-check(steps >= expected.perProject.minSteps * projects, `steps: expected at least ${expected.perProject.minSteps * projects}, got ${steps}`);
+check(
+  steps >= expected.perProject.minSteps * projects,
+  `steps: expected at least ${expected.perProject.minSteps * projects}, got ${steps}`,
+);
 const screenshots = attempts.flatMap((a) => a.screenshots);
-check(screenshots.length >= expected.perProject.minScreenshots * projects, `screenshots: expected at least ${expected.perProject.minScreenshots * projects}, got ${screenshots.length}`);
+check(
+  screenshots.length >= expected.perProject.minScreenshots * projects,
+  `screenshots: expected at least ${expected.perProject.minScreenshots * projects}, got ${screenshots.length}`,
+);
 for (const shot of screenshots) check(existsSync(join(reportDir, shot.path)), `missing screenshot file: ${shot.path}`);
 const consoleEntries = attempts.reduce((sum, a) => sum + (a.console?.length ?? 0), 0);
-check(consoleEntries >= expected.perProject.minConsole * projects, `console entries: expected at least ${expected.perProject.minConsole * projects}, got ${consoleEntries}`);
+check(
+  consoleEntries >= expected.perProject.minConsole * projects,
+  `console entries: expected at least ${expected.perProject.minConsole * projects}, got ${consoleEntries}`,
+);
 
 for (const rule of expected.tests ?? []) {
   const matches = tests.filter((t) => t.title === rule.title);
@@ -50,14 +65,18 @@ for (const rule of expected.tests ?? []) {
   for (const test of matches) {
     const where = `"${rule.title}"${test.project ? ` [${test.project}]` : ''}`;
     for (const key of ['status', 'flaky', 'severity', 'owner']) {
-      if (rule[key] !== undefined) check(test[key] === rule[key], `${where}: ${key} expected ${rule[key]}, got ${test[key]}`);
+      if (rule[key] !== undefined)
+        check(test[key] === rule[key], `${where}: ${key} expected ${rule[key]}, got ${test[key]}`);
     }
     if (rule.category) {
       const last = [...test.attempts].reverse().find((a) => a.category);
       check(last?.category === rule.category, `${where}: category expected ${rule.category}, got ${last?.category}`);
     }
     for (const type of rule.linkTypes ?? []) {
-      check(test.links?.some((l) => l.type === type), `${where}: missing ${type} link`);
+      check(
+        test.links?.some((l) => l.type === type),
+        `${where}: missing ${type} link`,
+      );
     }
     for (const name of rule.attachments ?? []) {
       const found = test.attempts.flatMap((a) => a.attachments ?? []).find((a) => a.name === name);
@@ -66,7 +85,10 @@ for (const rule of expected.tests ?? []) {
     // Some browsers cannot provide code frames (e.g. Cypress on WebKit has no source maps for errors).
     const noCodeFrame = (expected.noCodeFrameBrowsers ?? []).includes(report.environment.browser?.name);
     if (rule.codeFrame && !noCodeFrame) {
-      check(test.attempts.some((a) => a.error?.codeFrame), `${where}: no code frame in the error`);
+      check(
+        test.attempts.some((a) => a.error?.codeFrame),
+        `${where}: no code frame in the error`,
+      );
     }
     if (rule.hooks) {
       const hooks = new Set(test.attempts.flatMap((a) => a.steps.map((st) => st.hook).filter(Boolean)));
@@ -83,4 +105,6 @@ if (failures.length > 0) {
   console.error(`✖ Lumyn report check failed for ${label}:\n  - ${failures.join('\n  - ')}`);
   process.exit(1);
 }
-console.log(`✔ Lumyn report OK for ${label}: ${s.total} tests, ${steps} steps, ${screenshots.length} screenshots, ${consoleEntries} console entries`);
+console.log(
+  `✔ Lumyn report OK for ${label}: ${s.total} tests, ${steps} steps, ${screenshots.length} screenshots, ${consoleEntries} console entries`,
+);

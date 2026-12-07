@@ -82,6 +82,8 @@ export function metaFromAnnotations(annotations: Annotation[]): LumynTestMeta {
   return meta;
 }
 
+// Playwright colors its messages with ANSI escape codes; the control character is intentional.
+// eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*m/g;
 const stripAnsi = (text: string) => text.replace(ANSI, '');
 const MAX_TEXT = 10_000;
@@ -251,7 +253,8 @@ export default class LumynReporter implements Reporter {
     for (const attachment of result.attachments) {
       if (attachment.name === CONSOLE_ATTACHMENT) {
         try {
-          const raw = attachment.body?.toString('utf8') ?? (attachment.path ? readFileSync(attachment.path, 'utf8') : '[]');
+          const raw =
+            attachment.body?.toString('utf8') ?? (attachment.path ? readFileSync(attachment.path, 'utf8') : '[]');
           browserConsole = JSON.parse(raw) as LumynConsoleEntry[];
         } catch {
           browserConsole = [];
@@ -259,7 +262,10 @@ export default class LumynReporter implements Reporter {
         continue;
       }
       const stored = attachment.path
-        ? this.writer.copyAttachment(attachment.path, key, { name: attachment.name, contentType: attachment.contentType })
+        ? this.writer.copyAttachment(attachment.path, key, {
+            name: attachment.name,
+            contentType: attachment.contentType,
+          })
         : attachment.body
           ? this.writer.writeAttachment(attachment.body, attachment.name, attachment.contentType, key)
           : undefined;
@@ -353,10 +359,12 @@ export default class LumynReporter implements Reporter {
     // Only the projects that actually ran (`--project=webkit` runs one of several configured projects).
     const ran = new Set([...this.specs.values()].map((s) => s.project));
     const browsers = new Set(
-      (this.config?.projects ?? []).filter((p) => ran.has(p.name || undefined)).map((p) => {
-        const use = p.use as { browserName?: string; channel?: string; defaultBrowserType?: string };
-        return use.channel ?? use.browserName ?? use.defaultBrowserType ?? 'chromium';
-      }),
+      (this.config?.projects ?? [])
+        .filter((p) => ran.has(p.name || undefined))
+        .map((p) => {
+          const use = p.use as { browserName?: string; channel?: string; defaultBrowserType?: string };
+          return use.channel ?? use.browserName ?? use.defaultBrowserType ?? 'chromium';
+        }),
     );
     this.writer.writeRun({
       schemaVersion: SCHEMA_VERSION,

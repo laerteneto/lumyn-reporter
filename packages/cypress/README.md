@@ -1,6 +1,6 @@
 # cypress-lumyn-reporter
 
-Cypress adapter for **[Lumyn](../lumyn/README.md)** — the test report that shows *why* a test failed, for
+Cypress adapter for **[Lumyn](../lumyn/README.md)** — the test report that shows _why_ a test failed, for
 developers, QA and non-technical teammates alike. One self-contained HTML file: open it with a double click,
 no server. (Using Playwright too? [`playwright-lumyn-reporter`](../playwright/README.md) produces the same report.)
 
@@ -50,7 +50,7 @@ import 'cypress-lumyn-reporter/support';
 ```js
 it('calculates the cart total', () => {
   cy.lumyn({
-    severity: 'critical',                // blocker | critical | normal | minor | trivial
+    severity: 'critical', // blocker | critical | normal | minor | trivial
     owner: 'Ana Souza',
     description: 'The total must be the sum of every item.',
     issue: 'https://jira.example.com/browse/SHOP-12', // or a list
@@ -92,14 +92,14 @@ Then `npx cypress run --browser webkit`.
 
 ## Options
 
-| Option | Default | Description |
-|---|---|---|
-| `resultsDir` | `lumyn-results` | Raw results (one JSON per spec + attachments) |
-| `reportDir` | `lumyn-report` | Generated HTML report |
-| `reportTitle` | `Lumyn Test Report` | Title shown in the report |
-| `cleanResults` | `true` | Delete previous results when the run starts |
-| `generateReport` | `true` | Build the HTML report at the end of `cypress run` |
-| `includeVideo` | `true` | Copy spec videos into the report (needs `video: true`) |
+| Option           | Default             | Description                                            |
+| ---------------- | ------------------- | ------------------------------------------------------ |
+| `resultsDir`     | `lumyn-results`     | Raw results (one JSON per spec + attachments)          |
+| `reportDir`      | `lumyn-report`      | Generated HTML report                                  |
+| `reportTitle`    | `Lumyn Test Report` | Title shown in the report                              |
+| `cleanResults`   | `true`              | Delete previous results when the run starts            |
+| `generateReport` | `true`              | Build the HTML report at the end of `cypress run`      |
+| `includeVideo`   | `true`              | Copy spec videos into the report (needs `video: true`) |
 
 ## CLI
 

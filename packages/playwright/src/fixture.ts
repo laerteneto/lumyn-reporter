@@ -6,7 +6,13 @@
  *
  * Already extending `test`? Merge the fixtures: `base.extend(lumynFixtures)`.
  */
-import { test as base, type BrowserContext, type Fixtures, type PlaywrightTestArgs, type TestInfo } from '@playwright/test';
+import {
+  test as base,
+  type BrowserContext,
+  type Fixtures,
+  type PlaywrightTestArgs,
+  type TestInfo,
+} from '@playwright/test';
 import type { LumynConsoleEntry } from 'lumyn';
 
 /** Must match `CONSOLE_ATTACHMENT` in the reporter. */
@@ -23,7 +29,12 @@ function record(context: BrowserContext, entries: LumynConsoleEntry[]) {
   context.on('console', (message) => {
     const type = message.type();
     if (type !== 'error' && type !== 'warning') return;
-    push({ level: type === 'warning' ? 'warn' : 'error', source: 'app', message: truncate(message.text()), timestamp: Date.now() });
+    push({
+      level: type === 'warning' ? 'warn' : 'error',
+      source: 'app',
+      message: truncate(message.text()),
+      timestamp: Date.now(),
+    });
   });
   context.on('weberror', (webError) => {
     const error = webError.error();

@@ -60,9 +60,18 @@ const en = {
     network: ['Network error', 'A request failed or the server answered with an error.'],
     other: ['Other', 'An error that does not fit the other categories.'],
   } as Record<string, [string, string]>,
-  severities: { blocker: 'Blocker', critical: 'Critical', normal: 'Normal', minor: 'Minor', trivial: 'Trivial' } as Record<string, string>,
+  severities: {
+    blocker: 'Blocker',
+    critical: 'Critical',
+    normal: 'Normal',
+    minor: 'Minor',
+    trivial: 'Trivial',
+  } as Record<string, string>,
   /** Status of a single test (badges). The counters above use the plural labels. */
-  status: { passed: 'Passed', failed: 'Failed', flaky: 'Flaky', skipped: 'Skipped', pending: 'Pending' } as Record<string, string>,
+  status: { passed: 'Passed', failed: 'Failed', flaky: 'Flaky', skipped: 'Skipped', pending: 'Pending' } as Record<
+    string,
+    string
+  >,
   severity: 'Severity',
   owner: 'Owner',
   links: 'Links',
@@ -192,9 +201,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
   }, [locale]);
-  return (
-    <I18nContext.Provider value={{ t: dictionaries[locale], locale, setLocale }}>{children}</I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={{ t: dictionaries[locale], locale, setLocale }}>{children}</I18nContext.Provider>;
 }
 
 export const useI18n = () => useContext(I18nContext);

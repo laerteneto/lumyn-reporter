@@ -83,7 +83,12 @@ describe('loadResults / buildReport', () => {
     const a = new ResultsWriter(machineA);
     const b = new ResultsWriter(machineB);
     a.writeSpec(spec('login.cy.js', [makeTest('logs in')]));
-    a.writeSpec(spec('cart.cy.js', [makeTest('adds'), makeTest('removes', { status: 'failed' })], { startedAt: 1_000, durationMs: 500 }));
+    a.writeSpec(
+      spec('cart.cy.js', [makeTest('adds'), makeTest('removes', { status: 'failed' })], {
+        startedAt: 1_000,
+        durationMs: 500,
+      }),
+    );
     b.writeSpec(spec('cart.cy.js', [makeTest('pays')], { startedAt: 2_000, durationMs: 1_000 }));
     a.writeRun(run('a', 'cypress', 'chrome'));
     b.writeRun(run('b', 'cypress', 'firefox'));
@@ -146,11 +151,17 @@ describe('writeReport', () => {
     for (const dir of [machineA, machineB]) {
       const writer = new ResultsWriter(dir);
       const stored = writer.copyAttachment(shot, 'a.cy.js')!;
-      writer.writeSpec(spec(`${dir.slice(-6)}.cy.js`, [makeTest('t', { attempts: [attempt({ screenshots: [stored] })] })]));
+      writer.writeSpec(
+        spec(`${dir.slice(-6)}.cy.js`, [makeTest('t', { attempts: [attempt({ screenshots: [stored] })] })]),
+      );
     }
 
     const template = `<html><script id="lumyn-data" type="application/json">${DATA_PLACEHOLDER}</script></html>`;
-    const { report, indexFile } = writeReport({ resultsDir: [machineA, machineB], outDir: out, templateHtml: template });
+    const { report, indexFile } = writeReport({
+      resultsDir: [machineA, machineB],
+      outDir: out,
+      templateHtml: template,
+    });
 
     const html = readFileSync(indexFile, 'utf8');
     expect(html).not.toContain(DATA_PLACEHOLDER);
@@ -158,7 +169,8 @@ describe('writeReport', () => {
     expect(embedded.stats.total).toBe(2);
     expect(report.stats.total).toBe(2);
     for (const s of embedded.specs) {
-      for (const shotFile of s.tests[0].attempts[0].screenshots) expect(existsSync(join(out, shotFile.path))).toBe(true);
+      for (const shotFile of s.tests[0].attempts[0].screenshots)
+        expect(existsSync(join(out, shotFile.path))).toBe(true);
     }
     expect(existsSync(join(out, 'report.json'))).toBe(true);
   });
@@ -166,6 +178,8 @@ describe('writeReport', () => {
   it('rejects a template without the data placeholder', () => {
     const dir = tempDir();
     new ResultsWriter(dir).writeSpec(spec('a.cy.js', [makeTest('t')]));
-    expect(() => writeReport({ resultsDir: dir, outDir: tempDir(), templateHtml: '<html></html>' })).toThrow(/placeholder/);
+    expect(() => writeReport({ resultsDir: dir, outDir: tempDir(), templateHtml: '<html></html>' })).toThrow(
+      /placeholder/,
+    );
   });
 });

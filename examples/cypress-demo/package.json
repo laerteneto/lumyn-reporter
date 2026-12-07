@@ -5,12 +5,14 @@
   "scripts": {
     "test": "cypress run",
     "open": "cypress open",
-    "report": "lumyn generate --open"
+    "report": "lumyn generate --open",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "cypress": "16.5.0",
     "cypress-lumyn-reporter": "workspace:*",
     "lumyn": "workspace:*",
-    "playwright-webkit": "1.65.2"
+    "playwright-webkit": "1.65.2",
+    "typescript": "~6.0.3"
   }
 }

@@ -37,7 +37,9 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
   if (steps.length === 0) {
     return <p className="px-1 py-4 text-sm text-slate-500">{t.noSteps}</p>;
   }
-  let counter = 0;
+  // Number only real commands (page loads and network events are not numbered).
+  const numbers = new Map<string, number>();
+  for (const step of steps) if (step.kind !== 'system') numbers.set(step.id, numbers.size + 1);
   return (
     <div className="space-y-4">
       {groupByHook(steps).map((group, gi) => (
@@ -49,7 +51,6 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
           <ol className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
             {group.steps.map((step) => {
               const system = step.kind === 'system';
-              if (!system) counter += 1;
               const offset = startedAt > 0 ? step.startedAt - startedAt : undefined;
               return (
                 <li
@@ -62,7 +63,7 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
                   title={offset !== undefined && offset >= 0 ? `+${formatDuration(offset)}` : undefined}
                 >
                   <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-[11px] text-slate-400 tabular-nums">
-                    {system ? '' : counter}
+                    {numbers.get(step.id) ?? ''}
                   </span>
                   <span className="pt-0.5">
                     {system ? <Globe className="size-4 text-slate-400" /> : <StepIcon state={step.state} />}
@@ -83,7 +84,10 @@ export function Steps({ steps, startedAt }: { steps: LumynStep[]; startedAt: num
                     </span>
                     <RichText
                       text={step.message}
-                      className={cx('break-words', system ? 'text-slate-400 italic' : 'text-slate-700 dark:text-slate-300')}
+                      className={cx(
+                        'break-words',
+                        system ? 'text-slate-400 italic' : 'text-slate-700 dark:text-slate-300',
+                      )}
                     />
                     {step.error && step.state === 'failed' && (
                       <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">

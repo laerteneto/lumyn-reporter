@@ -1,5 +1,20 @@
 import type { LumynReport, LumynTest } from '@lumyn/schema';
-import { AlertOctagon, CheckCircle2, ChevronRight, Clock, FileCode2, Globe, MousePointerClick, PartyPopper, SearchX, Tag, Timer, XCircle, Zap, type LucideIcon } from 'lucide-react';
+import {
+  AlertOctagon,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileCode2,
+  Globe,
+  MousePointerClick,
+  PartyPopper,
+  SearchX,
+  Tag,
+  Timer,
+  XCircle,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration } from '../utils';
 import { ProjectBadge, StatusDot } from './StatusBadge';
@@ -41,7 +56,9 @@ export function Overview({
     categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
   }
 
-  const allTests = report.specs.flatMap((spec) => spec.tests.map((test) => ({ test, spec: spec.relativePath, project: spec.project })));
+  const allTests = report.specs.flatMap((spec) =>
+    spec.tests.map((test) => ({ test, spec: spec.relativePath, project: spec.project })),
+  );
   const slowest = allTests
     .filter(({ test }) => test.durationMs > 0)
     .sort((a, b) => b.test.durationMs - a.test.durationMs)
@@ -61,7 +78,10 @@ export function Overview({
   const tags = [...tagStats.entries()].sort((a, b) => b[1].failed - a[1].failed || a[0].localeCompare(b[0]));
   const maxSpecDuration = Math.max(...report.specs.map((s) => s.durationMs), 1);
 
-  const row = ({ test, spec, project }: { test: LumynTest; spec: string; project?: string }, tone: 'failed' | 'flaky') => (
+  const row = (
+    { test, spec, project }: { test: LumynTest; spec: string; project?: string },
+    tone: 'failed' | 'flaky',
+  ) => (
     <li key={test.id}>
       <button
         onClick={() => onSelect(test.id)}
@@ -99,11 +119,16 @@ export function Overview({
   return (
     <div className="space-y-8">
       {specErrors.map((spec) => (
-        <div key={spec.id} className="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/5">
+        <div
+          key={spec.id}
+          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/5"
+        >
           <p className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300">
             <FileCode2 className="size-4" /> {t.specError}: {spec.relativePath}
           </p>
-          <pre className="mt-2 overflow-x-auto font-mono text-xs whitespace-pre-wrap text-rose-700/80 dark:text-rose-300/80">{spec.error}</pre>
+          <pre className="mt-2 overflow-x-auto font-mono text-xs whitespace-pre-wrap text-rose-700/80 dark:text-rose-300/80">
+            {spec.error}
+          </pre>
         </div>
       ))}
 
@@ -186,7 +211,10 @@ export function Overview({
                   </span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <span
-                      className={cx('block h-full rounded-full', test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400')}
+                      className={cx(
+                        'block h-full rounded-full',
+                        test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400',
+                      )}
                       style={{ width: `${(test.durationMs / maxDuration) * 100}%` }}
                     />
                   </span>
@@ -222,7 +250,10 @@ export function Overview({
                       <span className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <span className="bg-emerald-500" style={{ width: `${(counts.passed / total) * 100}%` }} />
                         <span className="bg-rose-500" style={{ width: `${(counts.failed / total) * 100}%` }} />
-                        <span className="bg-slate-300 dark:bg-slate-600" style={{ width: `${(counts.other / total) * 100}%` }} />
+                        <span
+                          className="bg-slate-300 dark:bg-slate-600"
+                          style={{ width: `${(counts.other / total) * 100}%` }}
+                        />
                       </span>
                     </button>
                   </li>
@@ -244,7 +275,11 @@ export function Overview({
                 return (
                   <tr key={spec.id} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800/80">
                     <td className="py-2.5 pl-3">
-                      {ok ? <CheckCircle2 className="size-4 text-emerald-500" /> : <XCircle className="size-4 text-rose-500" />}
+                      {ok ? (
+                        <CheckCircle2 className="size-4 text-emerald-500" />
+                      ) : (
+                        <XCircle className="size-4 text-rose-500" />
+                      )}
                     </td>
                     <td className="w-full px-3 py-2.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                       <span className="inline-flex items-center gap-2">
@@ -257,7 +292,12 @@ export function Overview({
                         <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <StatusDot status="passed" /> {s.passed}
                         </span>
-                        <span className={cx('inline-flex items-center gap-1', s.failed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')}>
+                        <span
+                          className={cx(
+                            'inline-flex items-center gap-1',
+                            s.failed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400',
+                          )}
+                        >
                           <StatusDot status="failed" /> {s.failed}
                         </span>
                         <span className="inline-flex items-center gap-1 text-slate-400">

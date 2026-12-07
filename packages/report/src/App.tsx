@@ -64,7 +64,9 @@ export function App({ report }: { report: LumynReport }) {
           spec,
           tests: spec.tests.filter(
             (test) =>
-              matchesFilter(test, filter) && matchesFacets(test, spec, facets) && matchesQuery(test, spec, query.trim()),
+              matchesFilter(test, filter) &&
+              matchesFacets(test, spec, facets) &&
+              matchesQuery(test, spec, query.trim()),
           ),
         }))
         .filter((group) => group.tests.length > 0),
@@ -73,14 +75,11 @@ export function App({ report }: { report: LumynReport }) {
 
   const flatVisible = useMemo(() => visible.flatMap((g) => g.tests.map((t) => t.id)), [visible]);
 
-  const selected = useMemo(() => {
-    if (!selectedId) return undefined;
-    for (const spec of report.specs) {
-      const test = spec.tests.find((t) => t.id === selectedId);
-      if (test) return { spec, test };
-    }
-    return undefined;
-  }, [report, selectedId]);
+  const testsById = useMemo(
+    () => new Map(report.specs.flatMap((spec) => spec.tests.map((test) => [test.id, { spec, test }] as const))),
+    [report],
+  );
+  const selected = selectedId ? testsById.get(selectedId) : undefined;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,7 +134,12 @@ export function App({ report }: { report: LumynReport }) {
             className="card scrollbar-thin h-[calc(100dvh-5.5rem)] scroll-mt-20 overflow-y-auto p-5 lg:h-auto lg:min-h-0 lg:p-6"
           >
             {selected ? (
-              <TestDetail test={selected.test} spec={selected.spec} onBack={() => select(undefined)} />
+              <TestDetail
+                key={selected.test.id}
+                test={selected.test}
+                spec={selected.spec}
+                onBack={() => select(undefined)}
+              />
             ) : (
               <Overview
                 report={report}

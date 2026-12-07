@@ -4,12 +4,40 @@
     <meta charset="UTF-8" />
     <title>Lumyn Shop</title>
     <style>
-      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; color: #0f172a; }
-      .hidden { display: none; }
-      .product { display: flex; justify-content: space-between; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin: 8px 0; }
-      button { background: #7c3aed; color: white; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-      input { display: block; margin: 8px 0; padding: 8px; width: 260px; }
-      .error { color: #e11d48; }
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 40px auto;
+        color: #0f172a;
+      }
+      .hidden {
+        display: none;
+      }
+      .product {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        margin: 8px 0;
+      }
+      button {
+        background: #7c3aed;
+        color: white;
+        border: 0;
+        border-radius: 6px;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      input {
+        display: block;
+        margin: 8px 0;
+        padding: 8px;
+        width: 260px;
+      }
+      .error {
+        color: #e11d48;
+      }
     </style>
   </head>
   <body>
@@ -24,9 +52,13 @@
 
     <section id="shop" class="hidden">
       <p id="welcome"></p>
-      <div class="product" data-price="19.90"><span>Notebook</span><button class="add" data-name="Notebook">Add</button></div>
+      <div class="product" data-price="19.90">
+        <span>Notebook</span><button class="add" data-name="Notebook">Add</button>
+      </div>
       <div class="product" data-price="5.50"><span>Pen</span><button class="add" data-name="Pen">Add</button></div>
-      <div class="product" data-price="42.00"><span>Backpack</span><button class="add" data-name="Backpack">Add</button></div>
+      <div class="product" data-price="42.00">
+        <span>Backpack</span><button class="add" data-name="Backpack">Add</button>
+      </div>
       <h2>Cart (<span id="cart-count">0</span>)</h2>
       <ul id="cart"></ul>
       <p>Total: $<span id="cart-total">0.00</span></p>

@@ -29,7 +29,15 @@ function Chip({ icon, children, title }: { icon: ReactNode; children: ReactNode;
   );
 }
 
-export function Header({ report, dark, onToggleTheme }: { report: LumynReport; dark: boolean; onToggleTheme: () => void }) {
+export function Header({
+  report,
+  dark,
+  onToggleTheme,
+}: {
+  report: LumynReport;
+  dark: boolean;
+  onToggleTheme: () => void;
+}) {
   const { t, locale, setLocale } = useI18n();
   const env = report.environment;
   const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -55,20 +63,19 @@ export function Header({ report, dark, onToggleTheme }: { report: LumynReport; d
               {capitalize(env.browser.name)} {env.browser.version?.split('.')[0]}
             </Chip>
           )}
-          {env.os && (
-            <Chip icon={<Monitor className="size-3.5" />}>{osLabel(env.os.name, env.os.version)}</Chip>
-          )}
+          {env.os && <Chip icon={<Monitor className="size-3.5" />}>{osLabel(env.os.name, env.os.version)}</Chip>}
           {env.ci?.branch && (
             <Chip icon={<GitBranch className="size-3.5" />} title={env.ci.provider}>
               {env.ci.branch}
             </Chip>
           )}
-          {env.ci?.commit && (
-            <Chip icon={<GitCommit className="size-3.5" />}>{env.ci.commit.slice(0, 7)}</Chip>
-          )}
+          {env.ci?.commit && <Chip icon={<GitCommit className="size-3.5" />}>{env.ci.commit.slice(0, 7)}</Chip>}
         </div>
         <div className="flex items-center gap-1">
-          <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs dark:border-slate-800" aria-label={t.language}>
+          <div
+            className="flex rounded-lg border border-slate-200 p-0.5 text-xs dark:border-slate-800"
+            aria-label={t.language}
+          >
             {(['en', 'pt'] as const).map((l) => (
               <button
                 key={l}

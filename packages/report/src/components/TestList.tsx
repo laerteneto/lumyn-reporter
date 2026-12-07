@@ -24,7 +24,12 @@ interface Props {
   options: ReturnType<typeof facetOptions>;
 }
 
-function FacetSelect({ value, onChange, placeholder, options }: {
+function FacetSelect({
+  value,
+  onChange,
+  placeholder,
+  options,
+}: {
   value?: string;
   onChange: (value?: string) => void;
   placeholder: string;
@@ -52,7 +57,19 @@ function FacetSelect({ value, onChange, placeholder, options }: {
   );
 }
 
-export function TestList({ visible, filter, onFilter, query, onQuery, selectedId, onSelect, searchRef, facets, onFacets, options }: Props) {
+export function TestList({
+  visible,
+  filter,
+  onFilter,
+  query,
+  onQuery,
+  selectedId,
+  onSelect,
+  searchRef,
+  facets,
+  onFacets,
+  options,
+}: Props) {
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const selectedRef = useRef<HTMLButtonElement | null>(null);
@@ -118,7 +135,10 @@ export function TestList({ visible, filter, onFilter, query, onQuery, selectedId
             </button>
           ))}
         </div>
-        {(options.tags.length > 0 || options.severities.length > 0 || options.projects.length > 1 || options.categories.length > 0) && (
+        {(options.tags.length > 0 ||
+          options.severities.length > 0 ||
+          options.projects.length > 1 ||
+          options.categories.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             <FacetSelect
               value={facets.tag}
@@ -185,7 +205,9 @@ export function TestList({ visible, filter, onFilter, query, onQuery, selectedId
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50"
                 title={spec.relativePath}
               >
-                <ChevronRight className={cx('size-3.5 shrink-0 text-slate-400 transition', !isCollapsed && 'rotate-90')} />
+                <ChevronRight
+                  className={cx('size-3.5 shrink-0 text-slate-400 transition', !isCollapsed && 'rotate-90')}
+                />
                 <FileCode2 className="size-3.5 shrink-0 text-slate-400" />
                 <span className="min-w-0 flex-1 truncate">{spec.relativePath}</span>
                 {spec.project && <ProjectBadge project={spec.project} />}
@@ -215,7 +237,9 @@ export function TestList({ visible, filter, onFilter, query, onQuery, selectedId
                         >
                           <StatusDot status={test.status} flaky={test.flaky} className="mt-1.5" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-slate-800 dark:text-slate-200">{test.title}</span>
+                            <span className="block truncate text-sm text-slate-800 dark:text-slate-200">
+                              {test.title}
+                            </span>
                             {parents && <span className="block truncate text-xs text-slate-400">{parents}</span>}
                           </span>
                           <span className="mt-0.5 shrink-0 text-[11px] text-slate-400 tabular-nums">

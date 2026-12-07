@@ -7,6 +7,9 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 ## Como trabalhar com o usuário
 
 - Conversar em **português (pt-BR)**. Código, comentários, READMEs dos pacotes e mensagens de commit em **inglês**.
+- Mensagens de commit em **Conventional Commits** (`feat(scope): …`, `fix:`, `docs:`, `ci:`, `chore:`…), validadas
+  pelo hook `commit-msg` e pelo CI. Escopos sugeridos: lumyn, cypress, playwright, report, schema, demo, ci, deps.
+- Antes de entregar qualquer mudança, rodar `pnpm check` (tipos, ESLint, Prettier, Markdown, testes).
 - **Commit, push ou publicação no npm só quando o usuário pedir.**
 - O usuário define nomes e escopo; antes de mudar nomes de pacotes ou o roadmap, perguntar.
 
@@ -27,11 +30,14 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   frente a concorrentes (Allure, Mochawesome, relatório HTML do Playwright, Cypress Cloud, ReportPortal…).
   Fazer junto com as imagens (Fase 3): só listar o que já estiver pronto e conferir cada recurso dos
   concorrentes nas fontes oficiais antes de publicar.
-- **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`;
-  demos cobrindo as duas linguagens).
+- **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`).
+  Os demos misturam as duas de propósito: Cypress com support e `login.cy.ts` em TS e o resto em JS; Playwright
+  com `login.spec.js` em JS (checado com `checkJs`) e o resto em TS.
+- **Quality gates**: ESLint (flat config, typescript-eslint, react-hooks), Prettier, markdownlint-cli2, `tsc` em
+  pacotes, testes e demos, Husky + lint-staged + commitlint. O CI roda tudo antes dos demos.
 - **Interface**: um único HTML autocontido (abre via `file://`); idiomas EN (primeiro) e PT; tema claro/escuro;
   painel de detalhes do teste grande (ocupa quase a tela em telas estreitas); resumo encolhe ao abrir um teste.
-- Repositório: pasta `lumyn-reporter`, GitHub https://github.com/laerteneto/lumyn-reporter (o nome da pasta/repo
+- Repositório: pasta `lumyn-reporter`, GitHub <https://github.com/laerteneto/lumyn-reporter> (o nome da pasta/repo
   não muda os nomes dos pacotes npm).
 
 ## Estado atual
@@ -81,7 +87,7 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 ```bash
 pnpm install && pnpm build
-pnpm test && pnpm typecheck
+pnpm check               # tipos + ESLint + Prettier + Markdown + testes
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
 pnpm demo:merged         # examples/merged-report/index.html

@@ -1,7 +1,5 @@
 {
-  "noCodeFrameBrowsers": [
-    "webkit"
-  ],
+  "noCodeFrameBrowsers": ["webkit"],
   "perProject": {
     "total": 10,
     "passed": 5,
@@ -17,12 +15,8 @@
       "title": "signs in with valid credentials @smoke",
       "status": "passed",
       "severity": "critical",
-      "linkTypes": [
-        "tms"
-      ],
-      "hooks": [
-        "before each"
-      ]
+      "linkTypes": ["tms"],
+      "hooks": ["before each"]
     },
     {
       "title": "calculates the cart total",
@@ -30,12 +24,8 @@
       "severity": "critical",
       "owner": "Ana Souza",
       "category": "assertion",
-      "linkTypes": [
-        "issue"
-      ],
-      "attachments": [
-        "cart"
-      ],
+      "linkTypes": ["issue"],
+      "attachments": ["cart"],
       "codeFrame": true
     },
     {

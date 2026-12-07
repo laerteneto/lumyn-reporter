@@ -1,0 +1,11 @@
+dist/
+node_modules/
+pnpm-lock.yaml
+lumyn-results/
+lumyn-report/
+examples/merged-report/
+test-results/
+playwright-report/
+packages/report/dev/sample-report.json
+examples/cypress-demo/cypress/screenshots/
+examples/cypress-demo/cypress/videos/

@@ -78,9 +78,6 @@ function readPackageVersion(): string {
   }
 }
 
-
-
-
 function errorFromDisplay(displayError: string): LumynAttempt['error'] {
   const [firstLine, ...rest] = displayError.split('\n');
   const match = /^(\w*Error):\s*(.*)$/.exec(firstLine);
@@ -90,7 +87,6 @@ function errorFromDisplay(displayError: string): LumynAttempt['error'] {
     stack: displayError,
   };
 }
-
 
 /** Collects data sent by the browser side, per spec and per test attempt. */
 class Collector {
@@ -302,13 +298,10 @@ export default async function lumyn(
     const startedAt = results?.stats?.startedAt
       ? new Date(results.stats.startedAt).getTime()
       : Math.min(...tests.flatMap((t) => t.attempts.map((a) => a.startedAt)).filter(Boolean), Date.now());
-    const durationMs =
-      results?.stats?.duration ?? tests.reduce((sum, t) => sum + t.durationMs, 0);
+    const durationMs = results?.stats?.duration ?? tests.reduce((sum, t) => sum + t.durationMs, 0);
 
     const video: LumynAttachment | undefined =
-      options.includeVideo !== false && results?.video
-        ? writer.copyAttachment(results.video, specRelative)
-        : undefined;
+      options.includeVideo !== false && results?.video ? writer.copyAttachment(results.video, specRelative) : undefined;
 
     const specResult: LumynSpecResult = {
       schemaVersion: SCHEMA_VERSION,
@@ -335,9 +328,7 @@ export default async function lumyn(
       finishedAt: results?.endedTestsAt ? new Date(results.endedTestsAt).getTime() : Date.now(),
       environment: {
         framework: { name: 'cypress', version: results?.cypressVersion ?? config.version },
-        browser: results?.browserName
-          ? { name: results.browserName, version: results.browserVersion }
-          : undefined,
+        browser: results?.browserName ? { name: results.browserName, version: results.browserVersion } : undefined,
         os: { name: results?.osName ?? os.platform(), version: results?.osVersion ?? os.release() },
         node: process.version,
         baseUrl: config.baseUrl ?? undefined,

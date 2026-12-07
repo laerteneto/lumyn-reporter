@@ -21,7 +21,11 @@ export function test(title: string, overrides: Partial<LumynTest> = {}): LumynTe
   };
 }
 
-export function spec(relativePath: string, tests: LumynTest[], overrides: Partial<LumynSpecResult> = {}): LumynSpecResult {
+export function spec(
+  relativePath: string,
+  tests: LumynTest[],
+  overrides: Partial<LumynSpecResult> = {},
+): LumynSpecResult {
   return {
     schemaVersion: SCHEMA_VERSION,
     id: stableId(relativePath),

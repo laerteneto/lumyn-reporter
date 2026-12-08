@@ -57,6 +57,12 @@ const en = {
   copy: 'Copy',
   copied: 'Copied!',
   copyLink: 'Copy link',
+  copyForAi: 'Copy for AI',
+  copyForAiHint:
+    'Copies this failure (error, code, last steps, console and history) as text to paste into your AI assistant.',
+  copyAllForAi: 'Copy all for AI',
+  failuresFileHint:
+    'Copies every failure of this run as text for your AI assistant. The same text is saved as failures.md next to this report, for assistants that read your project files.',
   specError: 'This spec failed to run',
   generatedAt: 'Generated',
   close: 'Close',
@@ -218,6 +224,12 @@ const pt: Dict = {
   copy: 'Copiar',
   copied: 'Copiado!',
   copyLink: 'Copiar link',
+  copyForAi: 'Copiar para IA',
+  copyForAiHint:
+    'Copia esta falha (erro, código, últimos passos, console e histórico) como texto para colar no seu assistente de IA.',
+  copyAllForAi: 'Copiar tudo para IA',
+  failuresFileHint:
+    'Copia todas as falhas desta execução como texto para o seu assistente de IA. O mesmo texto fica salvo em failures.md ao lado deste relatório, para assistentes que leem os arquivos do projeto.',
   specError: 'Esta spec não conseguiu executar',
   generatedAt: 'Gerado em',
   close: 'Fechar',

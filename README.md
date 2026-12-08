@@ -18,6 +18,8 @@ no server needed.
   build on red.
 - The reason behind each failure in plain words (assertion, element not found, application error, network,
   timeout). Failures with the same cause are grouped, so one bug that breaks ten tests shows up once.
+- Failures ready for your own AI assistant: a "Copy for AI" button on each failure and a `failures.md` file next to
+  the report, with the error, the code, the last steps, the console and the history. Lumyn itself calls no AI.
 - Detail for debugging: each command or action as a step (grouped by hook), the code around the failing line,
   screenshots of every attempt, videos, Playwright traces, the browser console and uncaught exceptions.
 - Flaky tests found automatically, with every retry shown as an attempt.

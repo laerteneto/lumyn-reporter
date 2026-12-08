@@ -368,3 +368,25 @@ export interface LumynReport {
   /** Health score and traffic light. */
   quality?: LumynQuality;
 }
+
+export type ErrorTrend = 'new' | 'same' | 'different';
+
+/**
+ * How the failure of one run relates to the previous time the test ran: a new error (it passed before), the same error
+ * again, or a different one. Unknown when there is no earlier run or the history has no error keys.
+ */
+export function errorTrend(results: Array<LumynHistoryResult | null>, index: number): ErrorTrend | undefined {
+  const result = results[index];
+  if (result?.s !== 'failed') return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    const before = results[i];
+    if (before?.s === 'passed') return 'new';
+    if (before?.s === 'failed') {
+      if (!result.k || !before.k) return undefined;
+      return result.k === before.k ? 'same' : 'different';
+    }
+  }
+  return undefined;
+}
+
+export * from './failures';

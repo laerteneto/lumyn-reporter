@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LumynReport } from '@lumyn/schema';
+import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
 import { Overview } from './components/Overview';
 import { Summary } from './components/Summary';
@@ -92,6 +92,10 @@ export function App({ report }: { report: LumynReport }) {
     [report],
   );
   const selected = selectedId ? testsById.get(selectedId) : undefined;
+  const aiText = useMemo(
+    () => (selected ? testFailureMarkdown(report, selected.test.id) : undefined),
+    [report, selected],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -152,6 +156,7 @@ export function App({ report }: { report: LumynReport }) {
                 test={selected.test}
                 spec={selected.spec}
                 history={report.history}
+                aiText={aiText}
                 onBack={() => select(undefined)}
               />
             ) : (

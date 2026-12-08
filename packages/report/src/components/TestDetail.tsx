@@ -63,11 +63,14 @@ export function TestDetail({
   test,
   spec,
   history,
+  aiText,
   onBack,
 }: {
   test: LumynTest;
   spec: ReportSpec;
   history?: LumynReportHistory;
+  /** The failure as text for the user's AI assistant (failed and flaky tests). */
+  aiText?: string;
   onBack: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -105,7 +108,18 @@ export function TestDetail({
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{test.title}</h2>
-          <CopyButton text={link} label={t.copyLink} />
+          <div className="flex flex-wrap items-center gap-1">
+            {aiText && (
+              <CopyButton
+                text={aiText}
+                label={t.copyForAi}
+                title={t.copyForAiHint}
+                testId="copy-for-ai"
+                className="border border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-200"
+              />
+            )}
+            <CopyButton text={link} label={t.copyLink} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <StatusBadge status={test.status} />

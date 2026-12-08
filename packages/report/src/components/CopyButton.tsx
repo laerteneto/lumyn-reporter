@@ -3,7 +3,19 @@ import { Check, Copy } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx } from '../utils';
 
-export function CopyButton({ text, label, className }: { text: string; label?: string; className?: string }) {
+export function CopyButton({
+  text,
+  label,
+  title,
+  className,
+  testId,
+}: {
+  text: string;
+  label?: string;
+  title?: string;
+  className?: string;
+  testId?: string;
+}) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -23,6 +35,8 @@ export function CopyButton({ text, label, className }: { text: string; label?: s
   return (
     <button
       onClick={copy}
+      title={title}
+      data-testid={testId}
       className={cx(
         'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
         className,

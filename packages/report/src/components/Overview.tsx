@@ -1,4 +1,5 @@
-import type { LumynReport, LumynTest } from '@lumyn/schema';
+import { failuresMarkdown, type LumynReport, type LumynTest } from '@lumyn/schema';
+import { useMemo } from 'react';
 import {
   AlertOctagon,
   CheckCircle2,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration, type Changes } from '../utils';
+import { CopyButton } from './CopyButton';
 import { EnvironmentPanel } from './EnvironmentPanel';
 import { ExecutiveSummary } from './ExecutiveSummary';
 import { FailureGroups } from './FailureGroups';
@@ -68,6 +70,8 @@ export function Overview({
     }
   }
   const specErrors = report.specs.filter((s) => s.error);
+  // The same text as `failures.md` next to the report, for pasting into any AI assistant.
+  const allFailuresText = useMemo(() => failuresMarkdown(report), [report]);
 
   const categoryCounts = new Map<string, number>();
   for (const { test } of failures) {
@@ -165,7 +169,18 @@ export function Overview({
       ))}
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.overviewTitle}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.overviewTitle}</h3>
+          {failures.length > 0 && (
+            <CopyButton
+              text={allFailuresText}
+              label={t.copyAllForAi}
+              title={t.failuresFileHint}
+              testId="copy-all-for-ai"
+              className="border border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-200"
+            />
+          )}
+        </div>
         {failures.length === 0 ? (
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/5 dark:text-emerald-300">
             <PartyPopper className="size-5 shrink-0" />

@@ -17,7 +17,9 @@ The adapters already depend on `@lumyn/core` and build the report on their own w
 or later.
 
 The report folder holds `index.html` and, next to it, an `attachments` folder with the screenshots, videos and
-traces. To share a report, send or publish the whole folder.
+traces, `report.json` with the same data, and `failures.md` with the failures written for an AI assistant (see
+[Handing failures to your AI assistant](#handing-failures-to-your-ai-assistant)). To share a report, send or publish
+the whole folder.
 
 ## CLI
 
@@ -464,6 +466,27 @@ probably fixes them all."), and the test list can be filtered by that group. Two
 the same kind of failure, have the same message once numbers and ids are ignored (`expected 5.5` and `expected 7.1`
 count as the same), and fail on the same line of code. The usual cases are the same test failing in several
 browsers, and many tests broken by one shared helper or page object. `groupFailures(specs)` is exported too.
+
+### Handing failures to your AI assistant
+
+Lumyn has no AI inside and calls no AI service, so it costs nothing and sends nothing anywhere. It does prepare the
+failures for the assistant you already use (ChatGPT, Claude, Copilot, Cursor or any other), in two ways:
+
+- **"Copy for AI"** on a failed or flaky test copies that failure as text, ready to paste. **"Copy all for AI"**, at
+  the top of the failures in the overview, copies every failure of the run.
+- **`failures.md`**, written next to the report on every run, has the same text for all the failures. Coding
+  assistants read project files, so you can ask "read `lumyn-report/failures.md` and fix the failing tests". The
+  assistant then sees your application code too, which is what it needs to propose a real fix.
+
+Each failure carries what an assistant needs and leaves out the noise: the test name and file, the kind of failure,
+the error with the useful lines of the stack (frames of the test framework itself are dropped), the code where it
+failed, the last 15 steps up to the failure, the errors and warnings from the application console, the screenshots
+and other files, the tests that failed with the same cause, and the recent history of the test (for example "passed
+×8, failed ×2", and whether the error is new). The file also lists the spec files that could not run and the flaky
+tests. When nothing failed, it says so, so an old file never describes failures that are already fixed.
+
+`failuresMarkdown(report)` and `testFailureMarkdown(report, testId)` are exported if you want the same text in your
+own tools.
 
 ## Writing an adapter
 

@@ -72,7 +72,8 @@ wanted, but not on the way to the launch.
    Not planned: calling an AI provider with the user's key, and an MCP server. Both add dependencies, upkeep and
    privacy concerns that the file and the button avoid.
 
-   _Phase 4._
+   _Done: "Copy for AI" on each failed or flaky test, "Copy all for AI" in the overview, and `failures.md` (the text is
+   built in `@lumyn/schema`, so the file and the buttons always match). The pre-analysis of item 3 joins it later._
 
 5. Readable assertion diff. _Done: expected and received values are colored like in a terminal (Jest, Vitest,
    Playwright). No date: a structural diff for objects and JSON._
@@ -223,6 +224,11 @@ after the launch.
 Phase 3 is done. Releases are automated (release-please, see Repository automation) and the collection overhead is
 measured (see Risks). Still to do before the announcement: try the CI push examples of the `git` history storage on
 the real providers.
+
+Order inside Phase 4 (Dec 2026), from the smallest and surest to the biggest and riskiest, so each step ships on
+its own: the "Copy for AI" button and `failures.md` (item 4), the failure pre-analysis by rules (item 3, which then
+also goes into `failures.md`), the bad practice detector (item 7), the unified timeline (item 2) and, last, the
+Cypress replay (item 1) with links to a step and to a moment of the replay (item 19).
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out

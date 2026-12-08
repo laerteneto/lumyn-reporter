@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, relative, resolve } from 'node:path';
 import {
   SCHEMA_VERSION,
+  failuresMarkdown,
   type LumynEnvironment,
   type LumynGateOptions,
   type LumynHistory,
@@ -368,7 +369,7 @@ function applyHistory(
   return section;
 }
 
-/** Builds the report and writes `index.html`, `report.json` and the attachments to `outDir`. */
+/** Builds the report and writes `index.html`, `report.json`, `failures.md` and the attachments to `outDir`. */
 export function writeReport(options: WriteReportOptions): { report: LumynReport; indexFile: string } {
   const loaded = loadResults(options.resultsDir);
   const report = buildReport(loaded, options);
@@ -402,6 +403,8 @@ export function writeReport(options: WriteReportOptions): { report: LumynReport;
   writeFileSync(indexFile, html);
   // Compact: with thousands of tests an indented copy is twice the size of the report itself.
   writeFileSync(join(options.outDir, 'report.json'), JSON.stringify(report));
+  // For the user's AI assistant. Always written, so an old file never describes failures that are already fixed.
+  writeFileSync(join(options.outDir, 'failures.md'), failuresMarkdown(report));
   return { report, indexFile };
 }
 

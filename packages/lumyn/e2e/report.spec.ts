@@ -1,7 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 // The built package, as published: the report must work with the code and the template people install.
 import {
@@ -228,6 +228,22 @@ test('compares a test with its last runs inside the report', async ({ page }) =>
   await page.getByRole('button', { name: 'Back to overview' }).click();
   await expect(page.getByText('Click a run to open its CI build')).toBeVisible();
   await expect(page.locator('a[href="https://ci.example.com/builds/run-1"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('hands the failures to an AI assistant: a copy button and failures.md next to the report', async ({ page }) => {
+  const errors = watchErrors(page);
+  const failures = readFileSync(join(dirname(fileURLToPath(report.url)), 'failures.md'), 'utf8');
+  expect(failures).toContain('## 1. Shop › calculates the cart total');
+  expect(failures).toContain('expected 27.1 to equal 25.4');
+
+  await page.goto(report.url);
+  await page.getByTestId('copy-all-for-ai').click();
+  await expect(page.getByTestId('copy-all-for-ai')).toContainText('Copied!');
+
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  await page.getByTestId('copy-for-ai').click();
+  await expect(page.getByTestId('copy-for-ai')).toContainText('Copied!');
   expect(errors).toEqual([]);
 });
 

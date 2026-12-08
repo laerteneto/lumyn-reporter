@@ -51,7 +51,10 @@ rules specific to Lumyn.
   assigns commits by folder. First release `0.1.0`, quiet (no announcement). Publishing happens only when the user
   merges the release PR; never merge it yourself. npm access is trusted publishing (the `release.yml` workflow is
   linked to each package on npmjs.com), with no `NPM_TOKEN`. The npm org `lumyn` protects the `@lumyn/*` names (created by the
-  user); don't publish empty placeholder packages.
+  user); don't publish empty placeholder packages. State on 2026-12-08: the five `@lumyn/*` packages are on npm at
+  `0.1.0`, published by the user from their machine (trusted publishing can only be set up on a package that
+  exists, so this first version has no provenance). The trusted publishers are set up on all five and wait for
+  their first publish from CI to be validated (npm's deadline: 2026-12-10, 15:15 UTC).
 - **JS and TS**: every adapter must work in JavaScript and TypeScript projects (publish compiled JS plus `.d.ts`).
   The demos mix both on purpose: Cypress has the support file and `login.cy.ts` in TS and the rest in JS; Playwright
   has `login.spec.js` in JS (checked with `checkJs`) and the rest in TS.

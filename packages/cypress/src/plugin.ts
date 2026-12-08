@@ -34,7 +34,7 @@ import {
   type LumynRunInfo,
   type LumynSpecResult,
   type LumynTest,
-} from 'lumyn';
+} from '@lumyn/core';
 import { PORT_KEY, type CollectorMessage, type TestEndMessage } from './shared/protocol';
 
 export interface LumynOptions {

@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "lumyn": "workspace:*",
+    "@lumyn/core": "workspace:*",
     "playwright-lumyn-reporter": "workspace:*",
     "typescript": "~6.0.3"
   }

@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { LumynRunInfo, LumynSpecResult } from 'lumyn';
+import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
 import LumynReporter, { metaFromAnnotations } from '../src/index';
 
 /** Minimal fakes of the Playwright reporter objects (only what the reporter reads). */

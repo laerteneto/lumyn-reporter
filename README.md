@@ -46,26 +46,26 @@ adapter produces the same report.
 | Vitest 5+        | `vitest-lumyn-reporter`     | [packages/vitest](packages/vitest/README.md)         |
 
 Supported browsers are Chrome, Edge, Firefox, WebKit (Safari's engine) and Electron. Your tests can be written in
-JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`lumyn`](packages/lumyn/README.md), contains the report generator and
-the `lumyn` CLI.
+JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`@lumyn/core`](packages/lumyn/README.md), contains the report generator
+and the `lumyn` CLI.
 
 ## Repository layout
 
-| Folder                                                 | Published as                    | What it is                                                   |
-| ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------ |
-| [`packages/lumyn`](packages/lumyn)                     | `lumyn`                         | Core: results format, report generator, report UI and CLI    |
-| [`packages/cypress`](packages/cypress)                 | `cypress-lumyn-reporter`        | Cypress 16+ adapter (plugin and support file)                |
-| [`packages/playwright`](packages/playwright)           | `playwright-lumyn-reporter`     | Playwright adapter (reporter)                                |
-| [`packages/jest`](packages/jest)                       | `jest-lumyn-reporter`           | Jest adapter (reporter and optional API)                     |
-| [`packages/vitest`](packages/vitest)                   | `vitest-lumyn-reporter`         | Vitest adapter (reporter and optional API)                   |
-| [`packages/schema`](packages/schema)                   | not published (part of `lumyn`) | Types of the results format, shared by every adapter         |
-| [`packages/report`](packages/report)                   | not published (part of `lumyn`) | React UI, built into one self-contained HTML file            |
-| [`examples/shop-app`](examples/shop-app)               |                                 | Small web shop used by the Cypress and Playwright demos      |
-| [`examples/cypress-demo`](examples/cypress-demo)       |                                 | Cypress tests that pass, fail, are flaky or skipped          |
-| [`examples/playwright-demo`](examples/playwright-demo) |                                 | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
-| [`examples/unit-shop`](examples/unit-shop)             |                                 | Cart logic (with bugs on purpose) for the unit-test demos    |
-| [`examples/jest-demo`](examples/jest-demo)             |                                 | Jest demo with TypeScript and JavaScript tests               |
-| [`examples/vitest-demo`](examples/vitest-demo)         |                                 | Vitest demo with TypeScript and JavaScript tests             |
+| Folder                                                 | Published as                          | What it is                                                   |
+| ------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------ |
+| [`packages/lumyn`](packages/lumyn)                     | `@lumyn/core`                         | Core: results format, report generator, report UI and CLI    |
+| [`packages/cypress`](packages/cypress)                 | `cypress-lumyn-reporter`              | Cypress 16+ adapter (plugin and support file)                |
+| [`packages/playwright`](packages/playwright)           | `playwright-lumyn-reporter`           | Playwright adapter (reporter)                                |
+| [`packages/jest`](packages/jest)                       | `jest-lumyn-reporter`                 | Jest adapter (reporter and optional API)                     |
+| [`packages/vitest`](packages/vitest)                   | `vitest-lumyn-reporter`               | Vitest adapter (reporter and optional API)                   |
+| [`packages/schema`](packages/schema)                   | not published (part of `@lumyn/core`) | Types of the results format, shared by every adapter         |
+| [`packages/report`](packages/report)                   | not published (part of `@lumyn/core`) | React UI, built into one self-contained HTML file            |
+| [`examples/shop-app`](examples/shop-app)               |                                       | Small web shop used by the Cypress and Playwright demos      |
+| [`examples/cypress-demo`](examples/cypress-demo)       |                                       | Cypress tests that pass, fail, are flaky or skipped          |
+| [`examples/playwright-demo`](examples/playwright-demo) |                                       | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
+| [`examples/unit-shop`](examples/unit-shop)             |                                       | Cart logic (with bugs on purpose) for the unit-test demos    |
+| [`examples/jest-demo`](examples/jest-demo)             |                                       | Jest demo with TypeScript and JavaScript tests               |
+| [`examples/vitest-demo`](examples/vitest-demo)         |                                       | Vitest demo with TypeScript and JavaScript tests             |
 
 ## Development
 
@@ -120,7 +120,7 @@ the demos is kept as a build artifact.
 
 ## Releasing
 
-The five published packages (`lumyn` and the four adapters) always share the same version. Releases are made by
+The five published packages (`@lumyn/core` and the four adapters) always share the same version. Releases are made by
 [release-please](https://github.com/googleapis/release-please) in the [release workflow](.github/workflows/release.yml):
 
 1. Every push to `main` updates a release pull request with the next version and the `CHANGELOG.md`,

@@ -11,10 +11,10 @@
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createRuntimeApi, type LumynRuntimeApi, type LumynRuntimeEvent } from 'lumyn';
+import { createRuntimeApi, type LumynRuntimeApi, type LumynRuntimeEvent } from '@lumyn/core';
 import { RUNTIME_DIR_ENV, type RuntimeLine } from './shared';
 
-export type { LumynMetaInput, LumynRuntimeApi } from 'lumyn';
+export type { LumynMetaInput, LumynRuntimeApi } from '@lumyn/core';
 
 interface JestGlobals {
   expect?: { getState(): { currentTestName?: string; testPath?: string } };

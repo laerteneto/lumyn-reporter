@@ -1,4 +1,4 @@
-# lumyn
+# @lumyn/core
 
 Lumyn is a test report that tells you **why** a test failed. It is written for developers and QA, and also for
 teammates who don't write tests. The report is a single HTML file you open with a double click, no server needed.
@@ -13,7 +13,7 @@ results, add the adapter for your test framework:
 | Jest 29+         | [`jest-lumyn-reporter`](../jest/README.md)             |
 | Vitest 5+        | [`vitest-lumyn-reporter`](../vitest/README.md)         |
 
-The adapters already depend on `lumyn` and build the report on their own when the run ends. Lumyn needs Node.js 22
+The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
 or later.
 
 The report folder holds `index.html` and, next to it, an `attachments` folder with the screenshots, videos and
@@ -468,7 +468,7 @@ browsers, and many tests broken by one shared helper or page object. `groupFailu
 Any test framework can produce a Lumyn report. Collect the results and use the core API:
 
 ```ts
-import { ResultsWriter, SCHEMA_VERSION, writeReport } from 'lumyn';
+import { ResultsWriter, SCHEMA_VERSION, writeReport } from '@lumyn/core';
 
 const writer = new ResultsWriter('lumyn-results');
 writer.prepare(); // removes previous results
@@ -477,7 +477,7 @@ writer.writeRun({ schemaVersion: SCHEMA_VERSION /* … LumynRunInfo */ });
 writeReport({ resultsDir: 'lumyn-results', outDir: 'lumyn-report' });
 ```
 
-All the types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep` and the rest) are exported from `lumyn`.
+All the types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep` and the rest) are exported from `@lumyn/core`.
 
 Every file carries a `schemaVersion`. Results or history written by a newer version of Lumyn than the one generating
 the report are left alone, with a warning, instead of being read in a format this version doesn't know.

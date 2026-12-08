@@ -79,4 +79,4 @@ attachment show up in the report as well.
   each test.
 - Console output goes to the attempt that printed it when the timestamps make that clear. When retries ran within the
   same millisecond, their output stays with the last attempt.
-- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.
+- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the core package, [`@lumyn/core`](../lumyn/README.md), installed with this adapter.

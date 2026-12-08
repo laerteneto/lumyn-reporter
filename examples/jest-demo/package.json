@@ -10,7 +10,7 @@
     "@types/jest": "^30.0.0",
     "jest": "^30.5.2",
     "jest-lumyn-reporter": "workspace:*",
-    "lumyn": "workspace:*",
+    "@lumyn/core": "workspace:*",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3"
   }

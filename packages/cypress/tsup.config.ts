@@ -2,7 +2,7 @@ import { defineConfig } from 'tsup';
 
 export default defineConfig([
   {
-    // Node side. `lumyn` (the core) stays an external dependency.
+    // Node side. `@lumyn/core` stays an external dependency.
     entry: { plugin: 'src/plugin.ts' },
     format: ['esm', 'cjs'],
     platform: 'node',
@@ -12,7 +12,7 @@ export default defineConfig([
     clean: true,
   },
   {
-    // Browser side: imported from the Cypress support file. Only *types* come from `lumyn`.
+    // Browser side: imported from the Cypress support file. Only *types* come from `@lumyn/core`.
     entry: { support: 'src/support.ts' },
     format: ['esm', 'cjs'],
     platform: 'browser',

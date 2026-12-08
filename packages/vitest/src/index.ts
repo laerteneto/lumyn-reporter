@@ -35,7 +35,7 @@ import {
   type LumynSpecResult,
   type LumynStatus,
   type LumynTest,
-} from 'lumyn';
+} from '@lumyn/core';
 import { META_KEY, type LumynTaskMeta } from './shared';
 
 export interface LumynVitestOptions {

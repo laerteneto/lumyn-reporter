@@ -1,6 +1,6 @@
 # Lumyn Reporter: product plan
 
-> Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `lumyn` (core), `cypress-lumyn-reporter`,
+> Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `@lumyn/core` (core), `cypress-lumyn-reporter`,
 > `playwright-lumyn-reporter`, `jest-lumyn-reporter` and `vitest-lumyn-reporter` (adapters)
 
 ## Positioning
@@ -44,7 +44,7 @@ wanted, but not on the way to the launch.
    to the application; "started failing at commit X", "fails only on Firefox" and "same error in 5 tests" come from
    the history and the failure groups. It works offline, with no setup and no cost. Each rule has a fixed text, so
    the suggestion is general: the rules don't read the logic of the user's code.
-   - **Documentation required on delivery:** a section in the `lumyn` README that says, in plain words:
+   - **Documentation required on delivery:** a section in the `@lumyn/core` README that says, in plain words:
      - there is no AI behind it, and **it costs the user nothing**: no API key, no account, no usage billed, no
        internet. This is a selling point, so it is stated up front and not buried in a note;
      - it runs on the user's machine when the report is generated, and nothing is sent anywhere;
@@ -117,7 +117,7 @@ wanted, but not on the way to the launch.
       test is compared with the last run that included it, and with shards the history is kept by the step that
       merges the machines. History written by a newer version of Lumyn is left alone. _Done._
     - **Documentation required when the `git` storage is delivered:** the option in the "History" section of the
-      `lumyn` README and in each adapter's table, push permission on CI with an example per provider (GitHub,
+      `@lumyn/core` README and in each adapter's table, push permission on CI with an example per provider (GitHub,
       GitLab, Bitbucket, Jenkins), and the recipes for custom storage and for publishing the report. _Done. The
       examples were checked against a local repository, not yet on each real CI provider (see Risks)._
 11. **What the report shows from the history.** The comparison happens inside the report of the current run: people
@@ -145,7 +145,7 @@ wanted, but not on the way to the launch.
 12. Executive View: a "Ready for release" traffic light with its reasons, a 0 to 100 health score and the features
     with failures, at the top of the overview. The health score is the pass rate where each severity counts twice as
     much as the one below it (trivial 0.25 to blocker 4) and a flaky test counts half, rounded down. The formula is
-    explained in the `lumyn` README and linked from the report. _Done._
+    explained in the `@lumyn/core` README and linked from the report. _Done._
 13. Configurable quality gates. Red: a blocker or critical test failed, a spec file could not run, or the score is
     below 80. Yellow: another test failed, the score is below 95, or no test ran. The limits and the blocking
     severities are set with the `gates` option (4 adapters) or CLI flags. The adapters don't change the exit code of
@@ -174,13 +174,13 @@ wanted, but not on the way to the launch.
 
 ```text
 packages/
-  lumyn/       lumyn                      Published core: API (ResultsWriter, writeReport…), types, HTML interface, `lumyn` CLI
+  lumyn/       @lumyn/core                Published core: API (ResultsWriter, writeReport…), types, HTML interface, `lumyn` CLI
   cypress/     cypress-lumyn-reporter     Cypress 16+ adapter: plugin (Node) + support (browser)
   playwright/  playwright-lumyn-reporter  Playwright adapter: Reporter API
   jest/        jest-lumyn-reporter        Jest adapter: reporter + optional runtime API
   vitest/      vitest-lumyn-reporter      Vitest adapter: reporter + optional runtime API
-  schema/      @lumyn/schema (private)    Types for the results format, bundled into `lumyn`
-  report/      @lumyn/report (private)    React + Vite UI built into a single index.html, bundled into `lumyn`
+  schema/      @lumyn/schema (private)    Types for the results format, bundled into `@lumyn/core`
+  report/      @lumyn/report (private)    React + Vite UI built into a single index.html, bundled into `@lumyn/core`
 examples/
   shop-app/          Shared demo app
   cypress-demo/      Cypress demo
@@ -199,7 +199,7 @@ examples/
   and generates the report in `after:run`.
 - **Playwright** (reporter): `onTestEnd` per attempt (steps with hooks and `test.step`, error with code frame,
   screenshots, video, trace); `onEnd` groups by file and project and generates the report.
-- **New frameworks** (WebdriverIO…): only a thin adapter on top of the `lumyn` API.
+- **New frameworks** (WebdriverIO…): only a thin adapter on top of the `@lumyn/core` API.
 - **Jest / Vitest** (unit tests): each framework's native reporter (`reporters: [...]`). There is no browser, so no
   screenshots or videos; the interface already hides empty sections. Optional steps through a `lumyn.step('…')` API.
 
@@ -207,7 +207,7 @@ examples/
 
 | Phase                             | Delivery                                                                                                                                                                                          | Goal                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **0. Foundation**                 | `lumyn` core, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                   | End to end working                             |
+| **0. Foundation**                 | `@lumyn/core`, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                  | End to end working                             |
 | **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                           | Nothing basic missing, no regressions          |
 | **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                                                           | Cover unit/integration tests too, in JS and TS |
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                  | What the launch needs                          |
@@ -242,7 +242,7 @@ They get a phase after the launch, when real use shows which ones matter.
 - **Done (Dec 2026):** release-please (`.github/workflows/release.yml`). It uses the Conventional Commits to keep a
   release PR with the CHANGELOG; merging it creates the tag and the GitHub Release and publishes to npm with
   trusted publishing (no npm token) and provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
-  in their own folders but ship inside `lumyn`, and release-please assigns commits to packages by folder, so
+  in their own folders but ship inside `@lumyn/core`, and release-please assigns commits to packages by folder, so
   separate versions would miss changes to the report. First version: `0.1.0`, published quietly to get real
   installs and feedback; the public announcement comes later.
 

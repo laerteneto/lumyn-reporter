@@ -10,10 +10,10 @@
  *   });
  */
 import { TestRunner } from 'vitest';
-import { createRuntimeApi, type LumynRuntimeApi } from 'lumyn';
+import { createRuntimeApi, type LumynRuntimeApi } from '@lumyn/core';
 import { META_KEY, type LumynTaskMeta } from './shared';
 
-export type { LumynMetaInput, LumynRuntimeApi } from 'lumyn';
+export type { LumynMetaInput, LumynRuntimeApi } from '@lumyn/core';
 
 interface CurrentTask {
   meta: Record<string, unknown>;

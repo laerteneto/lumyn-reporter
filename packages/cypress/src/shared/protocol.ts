@@ -1,4 +1,4 @@
-import type { LumynConsoleEntry, LumynError, LumynStep, LumynTestMeta } from 'lumyn';
+import type { LumynConsoleEntry, LumynError, LumynStep, LumynTestMeta } from '@lumyn/core';
 
 /** Key used to expose the collector port from the Node side to the browser side. */
 export const PORT_KEY = 'lumynPort';

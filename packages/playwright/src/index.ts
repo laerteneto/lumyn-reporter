@@ -41,7 +41,7 @@ import {
   type LumynStatus,
   type LumynStep,
   type LumynTest,
-} from 'lumyn';
+} from '@lumyn/core';
 
 export interface LumynPlaywrightOptions {
   /** Where raw results are written, relative to the config file. Default: `lumyn-results`. */

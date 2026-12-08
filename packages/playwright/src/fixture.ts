@@ -13,7 +13,7 @@ import {
   type PlaywrightTestArgs,
   type TestInfo,
 } from '@playwright/test';
-import type { LumynConsoleEntry } from 'lumyn';
+import type { LumynConsoleEntry } from '@lumyn/core';
 
 /** Must match `CONSOLE_ATTACHMENT` in the reporter. */
 const CONSOLE_ATTACHMENT = 'lumyn-console';

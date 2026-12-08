@@ -14,18 +14,20 @@ rules specific to Lumyn.
   the `commit-msg` hook and by CI. Suggested scopes: lumyn, cypress, playwright, report, schema, demo, ci, deps.
 - Before handing over any change, run `pnpm check` (types, ESLint, Prettier, Markdown, tests).
 - **A user-facing feature is only done when it is documented** (the README of the affected package and, for CI
-  setup, the CI guide in `lumyn`). Example: history documents the local default, the `history.storage` option, the
+  setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the
   cache examples for each CI provider and the CI warning, which links to that documentation.
 - The user decides names and scope. Ask before changing package names or the roadmap.
 
 ## Decisions already made
 
 - **Same architecture as Allure, in a monorepo**: a shared core plus a thin adapter per framework.
-  - `lumyn` (packages/lumyn): the published core with the types, `ResultsWriter`, `writeReport`, the HTML interface
+  - `@lumyn/core` (packages/lumyn): the published core with the types, `ResultsWriter`, `writeReport`, the HTML interface
     and the `lumyn` CLI.
   - `cypress-lumyn-reporter` (packages/cypress), `playwright-lumyn-reporter` (packages/playwright),
     `jest-lumyn-reporter` (packages/jest) and `vitest-lumyn-reporter` (packages/vitest): the adapters.
-  - `@lumyn/schema` and `@lumyn/report` are private and get bundled into `lumyn` at build time.
+  - `@lumyn/schema` and `@lumyn/report` are private and get bundled into `@lumyn/core` at build time.
+  - npm refused the name `lumyn` (too similar to `luxon`), so the core is `@lumyn/core`, in the npm org `lumyn`. The
+    folder stays `packages/lumyn` and the CLI command is still `lumyn`.
   - Unlike Allure, the adapter generates the report by itself at the end of the run.
 - **Cypress: version 16+ only.** No compatibility with older versions.
 - **Browsers to cover**: Chrome, Edge, Firefox, WebKit (Safari) and Electron, in both Cypress and Playwright.
@@ -42,7 +44,7 @@ rules specific to Lumyn.
   labeler per package and issue/PR templates. The Playwright Docker image tag in `ci.yml` is bumped by hand together
   with `@playwright/test`. On GitHub: Dependabot alerts and security updates, and "Private vulnerability
   reporting". release-please (`.github/workflows/release.yml`): one version for the five packages and one
-  CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `lumyn` and release-please
+  CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `@lumyn/core` and release-please
   assigns commits by folder. First release `0.1.0`, quiet (no announcement). Publishing happens only when the user
   merges the release PR; never merge it yourself. npm access is trusted publishing (the `release.yml` workflow is
   linked to each package on npmjs.com), with no `NPM_TOKEN`. The npm org `lumyn` protects the `@lumyn/*` names (created by the
@@ -72,7 +74,7 @@ rules specific to Lumyn.
     per older run), and the Executive View with quality gates (`quality.ts`: `healthScore`, `evaluateQuality`,
     stored as `report.quality`; `ExecutiveSummary.tsx` at the top of the overview; the `gates` option in all 4
     adapters, CLI flags and `lumyn gate`, which exits with 1 on red). The health score formula is documented in the
-    `lumyn` README and must stay in sync with `SEVERITY_WEIGHTS`.
+    `@lumyn/core` README and must stay in sync with `SEVERITY_WEIGHTS`.
   - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
     try them on the real providers. Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and
@@ -166,7 +168,7 @@ rules specific to Lumyn.
   `mcr.microsoft.com/playwright:vX-noble` image (browsers and libraries already installed). Installing with `apt` on
   the runner once took 20 minutes on slow mirrors. When updating Playwright, change these together:
   `@playwright/test`, `playwright-webkit` and the image tag in `ci.yml`.
-- Vitest resolves workspace packages from source (the `source` condition in `lumyn`'s `exports`).
+- Vitest resolves workspace packages from source (the `source` condition in `@lumyn/core`'s `exports`).
 - Old Playwright versions (tried 1.42 and 1.50) hang on this machine's Node 24 before running any test, so the
   oldest supported Playwright can't be checked locally by swapping the version in the demo.
 - `.claude/launch.json` has servers for the demo reports (4173 Cypress, 4174 Playwright, 4175 merged, 4176 Jest,

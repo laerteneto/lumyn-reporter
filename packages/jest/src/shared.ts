@@ -1,4 +1,4 @@
-import type { LumynRuntimeEvent } from 'lumyn';
+import type { LumynRuntimeEvent } from '@lumyn/core';
 
 /**
  * Jest runs tests in worker processes, while reporters run in the main process. The runtime API writes its events

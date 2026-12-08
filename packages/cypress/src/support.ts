@@ -16,7 +16,7 @@ import type {
   LumynStep,
   LumynStepState,
   LumynTestMeta,
-} from 'lumyn';
+} from '@lumyn/core';
 import { PORT_KEY, type CollectorMessage } from './shared/protocol';
 
 const MAX_TEXT = 2000;

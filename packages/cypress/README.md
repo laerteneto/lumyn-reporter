@@ -128,7 +128,7 @@ Then run `npx cypress run --browser webkit`.
 
 ## CLI
 
-The CLI is part of the [`lumyn`](../lumyn/README.md) core package, which is installed with this adapter:
+The CLI is part of the core package, [`@lumyn/core`](../lumyn/README.md), which is installed with this adapter:
 
 ```bash
 npx lumyn generate --results lumyn-results --output lumyn-report --title "Nightly" --open

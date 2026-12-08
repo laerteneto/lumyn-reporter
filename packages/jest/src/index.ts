@@ -32,7 +32,7 @@ import {
   type LumynSpecResult,
   type LumynStatus,
   type LumynTest,
-} from 'lumyn';
+} from '@lumyn/core';
 import { RUNTIME_DIR_ENV, type RuntimeLine } from './shared';
 
 export interface LumynJestOptions {

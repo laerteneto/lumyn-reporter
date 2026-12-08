@@ -50,7 +50,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "lumyn": "workspace:^"
+    "@lumyn/core": "workspace:^"
   },
   "peerDependencies": {
     "vitest": ">=5"

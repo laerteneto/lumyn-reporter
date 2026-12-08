@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writ
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { LumynRunInfo, LumynSpecResult } from 'lumyn';
+import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
 import LumynJestReporter, { parseJestFailure } from '../src/index';
 import { RUNTIME_DIR_ENV } from '../src/shared';
 

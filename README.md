@@ -96,7 +96,8 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) first runs the checks 
 messages. Then it runs the Cypress demo on Electron, Chrome, Edge, Firefox and WebKit, the Playwright demo on
 Chromium, Firefox and WebKit, and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
 report is verified, a generated report is opened from disk in the three browser engines, and a merged report of all
-the demos is kept as a build artifact.
+the demos is kept as a build artifact. When a push or pull request only changes documentation (Markdown files,
+licenses, issue templates), the demos are skipped and only the checks and the commit messages run.
 
 ## Contributing
 

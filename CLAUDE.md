@@ -50,10 +50,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   assigns commits by folder. First release `0.1.0`, quiet (no announcement). Merging the release PR publishes to
   npm, so it counts as a release. npm access is trusted publishing (the `release.yml` workflow is linked to each
   package on npmjs.com). The npm org `lumyn` protects the `@lumyn/*` names (created by the
-  user); don't publish empty placeholder packages. State on 2026-12-08: the five `@lumyn/*` packages are on npm at
-  `0.1.0`, published by the user from their machine (trusted publishing can only be set up on a package that
-  exists, so this first version has no provenance). The trusted publishers are set up on all five and wait for
-  their first publish from CI to be validated (npm's deadline: 2026-12-10, 15:15 UTC).
+  user); don't publish empty placeholder packages. `0.1.0` was published by the user from their machine (trusted
+  publishing can only be set up on a package that exists, so it has no provenance); from `0.2.0` on, CI publishes
+  the five packages with provenance and the trusted publishers are validated.
 - **JS and TS**: every adapter must work in JavaScript and TypeScript projects (publish compiled JS plus `.d.ts`).
   The demos mix both on purpose: Cypress has the support file and `login.cy.ts` in TS and the rest in JS; Playwright
   has `login.spec.js` in JS (checked with `checkJs`) and the rest in TS.
@@ -109,7 +108,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Chrome, Edge, Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
-    of all frameworks as an artifact.
+    of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,
+    issue templates); the quality gates and the commit check always run.
   - Supported versions: Node 22+, Cypress 16+, Playwright 1.42+, Jest 29+, Vitest 5+. Change the `engines` and
     `peerDependencies` only together with what CI runs.
 

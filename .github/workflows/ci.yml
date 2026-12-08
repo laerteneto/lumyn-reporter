@@ -58,9 +58,40 @@ jobs:
           if [ -z "$FROM" ] || [ "$FROM" = "0000000000000000000000000000000000000000" ]; then FROM="$TO~1"; fi
           pnpm exec commitlint --from "$FROM" --to "$TO" --verbose
 
+  # Tells whether this push or pull request changes anything besides documentation. The demo jobs below test code,
+  # so they are skipped when only docs changed; the quality gates and the commit check above always run. When it
+  # can't tell (the first push of a branch), it says code changed: a doubt never skips tests.
+  changes:
+    name: Code or docs only
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          FROM: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          TO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$FROM" ] || [ "$FROM" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$FROM^{commit}" 2>/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$FROM...$TO")
+          echo "$files"
+          # Documentation: Markdown files, the licenses and the issue templates. Anything else counts as code.
+          if [ -z "$files" ] || echo "$files" | grep -qvE '\.md$|(^|/)LICENSE$|^\.github/ISSUE_TEMPLATE/'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   cypress:
     name: Cypress demo · ${{ matrix.browser }}
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -96,7 +127,8 @@ jobs:
 
   cypress-webkit:
     name: Cypress demo · webkit
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     # The official Playwright image already has WebKit and its system libraries: installing them with apt on the
     # runner took up to 20 minutes on slow mirrors. Keep the tag in sync with @playwright/test / playwright-webkit.
@@ -133,7 +165,8 @@ jobs:
 
   playwright:
     name: Playwright demo · ${{ matrix.project }}
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     # Browsers and system libraries come preinstalled. Keep the tag in sync with @playwright/test.
     container:
@@ -170,7 +203,8 @@ jobs:
 
   report-ui:
     name: Report opens from disk (Chromium, Firefox, WebKit)
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     # Browsers and system libraries come preinstalled. Keep the tag in sync with @playwright/test.
     container:
@@ -192,7 +226,8 @@ jobs:
 
   unit:
     name: ${{ matrix.framework }} demo
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -225,7 +260,8 @@ jobs:
   jest-minimum:
     # The adapter declares `jest >=29`: this keeps the oldest supported major working, not only the latest one.
     name: jest demo (oldest supported Jest)
-    needs: checks
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -249,9 +285,10 @@ jobs:
 
   merged-report:
     name: Merged report (all frameworks and browsers)
-    needs: [cypress, cypress-webkit, playwright, unit]
-    # Runs when demos fail, but not when the run is cancelled: a cancelled run would save a partial history entry.
-    if: ${{ !cancelled() }}
+    needs: [changes, cypress, cypress-webkit, playwright, unit]
+    # Runs when demos fail, but not when the run is cancelled (a cancelled run would save a partial history entry) or
+    # when only docs changed (no demo ran).
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     # Writes the history of the merged runs to the `lumyn-history` branch (`--history-storage git`): this job checks
     # that the git storage works on a real provider. Pull requests from forks only read it.

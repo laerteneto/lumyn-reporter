@@ -252,6 +252,10 @@ jobs:
     needs: [cypress, cypress-webkit, playwright, unit]
     if: always()
     runs-on: ubuntu-latest
+    # Writes the history of the merged runs to the `lumyn-history` branch (`--history-storage git`): this job checks
+    # that the git storage works on a real provider. Pull requests from forks only read it.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -266,11 +270,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: runs
-      - name: Merge every results folder into one report
+      - name: Merge every results folder into one report, with the history kept in git
         run: |
           args=()
           for dir in runs/*/lumyn-results; do args+=(-r "$dir"); done
-          node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI: all frameworks and browsers"
+          node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI: all frameworks and browsers" \
+            --history-storage git
       - uses: actions/upload-artifact@v7
         with:
           name: merged-report

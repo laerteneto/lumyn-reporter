@@ -83,8 +83,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     the core, which writes the file, and the UI buttons), the pre-analysis by rules (done: `analysis.ts` in the core,
     `analyzeFailures` fills `test.analysis` with rule ids and evidence and runs again after the history is added;
     English texts in `hintText` in `@lumyn/schema`, Portuguese in `i18n.tsx`; `FailureAnalysis.tsx` in the test
-    detail), the bad practice detector, the unified timeline, the Cypress replay. The rule table in the `@lumyn/core`
-    README ("Likely cause and suggested fix") must stay in sync with the rules and their order.
+    detail), the bad practice detector (done: `practices.ts` in the core, `checkPractices` fills `test.practices` for
+    Cypress and Playwright specs, using the framework of each spec's run; texts in `practiceText` in `@lumyn/schema`
+    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline, the Cypress
+    replay. The rule tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
+    must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
+    not list, so a new rule that flags a demo test needs its entry there.
   - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
     try them on the real providers. Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and

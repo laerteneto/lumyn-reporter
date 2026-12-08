@@ -59,6 +59,12 @@ check(
   `console entries: expected at least ${expected.perProject.minConsole * projects}, got ${consoleEntries}`,
 );
 
+// A test that the expected file does not list must not get practices either: false alarms are bugs too.
+const listed = new Set((expected.tests ?? []).map((rule) => rule.title));
+for (const test of tests.filter((t) => t.practices?.length && !listed.has(t.title))) {
+  check(false, `"${test.title}": unexpected practices [${test.practices.map((p) => p.rule).join(', ')}]`);
+}
+
 for (const rule of expected.tests ?? []) {
   const matches = tests.filter((t) => t.title === rule.title);
   check(matches.length === projects, `test "${rule.title}": expected ${projects} result(s), got ${matches.length}`);
@@ -77,6 +83,10 @@ for (const rule of expected.tests ?? []) {
       const cause = test.analysis?.[0]?.rule;
       check(cause === rule.cause, `${where}: likely cause expected ${rule.cause}, got ${cause}`);
     }
+    // The bad practice detector: exactly these rules, in this order (none when the key is missing).
+    const practices = (test.practices ?? []).map((p) => p.rule).join(', ');
+    const wanted = (rule.practices ?? []).join(', ');
+    check(practices === wanted, `${where}: practices expected [${wanted}], got [${practices}]`);
     for (const type of rule.linkTypes ?? []) {
       check(
         test.links?.some((l) => l.type === type),

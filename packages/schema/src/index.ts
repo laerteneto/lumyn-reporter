@@ -146,6 +146,35 @@ export interface LumynTest {
    * browsers and the history add.
    */
   analysis?: LumynFailureHint[];
+  /**
+   * Filled by the `lumyn` core from the steps of any test, passed or failed: habits that make tests slow or flaky
+   * (fixed waits, brittle selectors, steps that passed close to the timeout). Fixed rules, no AI.
+   */
+  practices?: LumynPractice[];
+}
+
+/** A rule of the bad practice detector. */
+export type LumynPracticeRule = 'fixed-wait' | 'brittle-selector' | 'near-timeout';
+
+/** Why a selector is brittle: it depends on position, on XPath, on generated class names or on a long DOM path. */
+export type LumynSelectorIssue = 'position' | 'xpath' | 'generated' | 'structure';
+
+/**
+ * One finding of the bad practice detector. Findings of the same rule and evidence in one test are counted once,
+ * with `count`. The texts live in {@link practiceText} (and in the report UI, translated).
+ */
+export interface LumynPractice {
+  rule: LumynPracticeRule;
+  /** What the rule saw: the selector, the waiting step… */
+  evidence?: string;
+  /** How many steps of the test showed it (all attempts). */
+  count: number;
+  /** `brittle-selector`: what makes it brittle. */
+  issue?: LumynSelectorIssue;
+  /** `fixed-wait`: the wait in ms. `near-timeout`: the longest time the step took, in ms. */
+  durationMs?: number;
+  /** `near-timeout`: the default timeout the step was compared with, in ms. */
+  timeoutMs?: number;
 }
 
 /**
@@ -443,3 +472,4 @@ export function errorTrend(results: Array<LumynHistoryResult | null>, index: num
 
 export * from './analysis';
 export * from './failures';
+export * from './practices';

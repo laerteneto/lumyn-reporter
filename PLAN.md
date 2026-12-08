@@ -86,7 +86,11 @@ wanted, but not on the way to the launch.
 
 6. Per-test flaky score based on history. _Done._
 7. Likely cause of a flaky test (timing, order, shared data, network, environment). _No date._ The bad practice
-   detector (`cy.wait(ms)`, brittle selectors, asserts close to the timeout) is the part that comes first. _Phase 4._
+   detector (`cy.wait(ms)`, brittle selectors, asserts close to the timeout) is the part that comes first. _Done: the
+   detector (Dec 2026): 3 rules over the steps of Cypress and Playwright tests (`fixed-wait`, `brittle-selector`,
+   `near-timeout`), stored as `test.practices` by `checkPractices` in the core, with texts in `practiceText`
+   (`@lumyn/schema`) and `i18n.tsx`, shown in each test and in the overview, and added to `failures.md`. Documented
+   in the `@lumyn/core` README, section "Test practices to review". The rest of the item has no date._
 8. Quarantine through `lumyn.quarantine.json`. _Phase 5._
 9. "Top 10 most expensive" ranking (wasted CI time). _No date._
 

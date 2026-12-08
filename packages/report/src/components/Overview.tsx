@@ -27,6 +27,7 @@ import { FailureGroups } from './FailureGroups';
 import { HistoryOverview } from './HistoryOverview';
 import { groupResults, ResultBars } from './ResultBars';
 import { ProjectBadge, StatusDot } from './StatusBadge';
+import { PracticesOverview } from './TestPractices';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   assertion: SearchX,
@@ -234,6 +235,8 @@ export function Overview({
           <ul className="space-y-2">{flaky.map((f) => row(f, 'flaky'))}</ul>
         </section>
       )}
+
+      <PracticesOverview report={report} onSelect={onSelect} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section className="space-y-3">

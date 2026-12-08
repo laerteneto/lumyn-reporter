@@ -14,6 +14,7 @@ import type {
 } from './index';
 import { errorTrend } from './index';
 import { hintText } from './analysis';
+import { practiceText } from './practices';
 
 type ReportSpec = LumynReport['specs'][number];
 
@@ -208,6 +209,14 @@ function testSection(
     for (const hint of test.analysis) {
       const { cause, fix } = hintText(hint);
       lines.push(`- ${cause} Suggested fix: ${fix}`);
+    }
+  }
+
+  if (test.practices && test.practices.length > 0) {
+    lines.push('', '### Test practices to review (automatic rules, no AI)', '');
+    for (const practice of test.practices) {
+      const { issue, fix } = practiceText(practice);
+      lines.push(`- ${issue} Suggested fix: ${fix}`);
     }
   }
 

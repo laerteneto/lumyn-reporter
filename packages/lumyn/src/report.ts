@@ -12,6 +12,7 @@ import {
   type LumynSpecResult,
 } from '@lumyn/schema';
 import { analyzeFailures } from './analysis.js';
+import { checkPractices } from './practices.js';
 import { categorizeFailure } from './categories.js';
 import { groupFailures } from './grouping.js';
 import { readGitHistory, saveGitHistory } from './history-git.js';
@@ -263,6 +264,9 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
   };
   report.quality = evaluateQuality(report, options.gates);
   analyzeFailures(report);
+  // Each spec keeps the run it came from: a merged report can mix Cypress, Playwright and unit test frameworks.
+  const frameworkOf = new Map(runs.map((run) => [run.runId, run.environment.framework.name]));
+  checkPractices(report, (spec) => frameworkOf.get(spec.runId) ?? report.environment.framework.name);
   return report;
 }
 

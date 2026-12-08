@@ -36,8 +36,10 @@ describe('Shopping cart @checkout', () => {
 
   describe('Checkout', () => {
     it('warns when the cart is empty', () => {
+      // A fixed wait and a selector that depends on position, on purpose: the bad practice detector points them out.
+      cy.wait(300);
       cy.get('#checkout').click();
-      cy.get('#checkout-msg').should('have.text', 'Your cart is empty');
+      cy.get('#shop > p:nth-of-type(3)').should('have.text', 'Your cart is empty');
     });
 
     it('places an order with many items', () => {

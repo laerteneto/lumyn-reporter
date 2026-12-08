@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { hintText, type LumynFailureHint } from '@lumyn/schema';
+import { formatWait, hintText, practiceText, type LumynFailureHint, type LumynPractice } from '@lumyn/schema';
 
 type HintText = (hint: LumynFailureHint) => { cause: string; fix: string };
+type PracticeText = (practice: LumynPractice) => { issue: string; fix: string };
 
 const ptList = (items: string[] = []) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
@@ -142,6 +143,39 @@ const ptHint: HintText = (hint) => {
   }
 };
 
+const ptWait = (ms?: number) => formatWait(ms).replace('.', ',');
+const ptTimes = (count: number) => (count > 1 ? ` (${count} vezes)` : '');
+
+/** The bad practice texts in Portuguese. The English ones are `practiceText` in `@lumyn/schema`. */
+const ptPractice: PracticeText = (practice) => {
+  const { evidence = '', count } = practice;
+  switch (practice.rule) {
+    case 'fixed-wait':
+      return {
+        issue: `O teste espera um tempo fixo de ${ptWait(practice.durationMs)}${ptTimes(count)}. Numa máquina rápida o tempo é desperdiçado; numa lenta pode não bastar, e o teste fica instável.`,
+        fix: "Espere pelo que o teste precisa: um elemento, um texto ou uma requisição (cy.wait('@alias'), uma verificação com .should(), expect(locator).toBeVisible(), page.waitForResponse()).",
+      };
+    case 'brittle-selector': {
+      const why = {
+        position: 'escolhe um elemento pela posição na página, então incluir ou mover um elemento o quebra',
+        xpath: 'é um XPath preso à estrutura da página, então uma mudança no layout o quebra',
+        generated:
+          'usa um nome de classe gerado pelo build (CSS modules, styled-components, Emotion), que muda de um build para outro',
+        structure: 'segue um caminho longo pela estrutura da página, então uma mudança no layout o quebra',
+      }[practice.issue ?? 'structure'];
+      return {
+        issue: `O seletor ${evidence} ${why}${ptTimes(count)}.`,
+        fix: 'Selecione pelo que o usuário vê ou por um atributo reservado para testes: papel e nome (getByRole), rótulo, texto, ou um atributo data-testid ou data-cy.',
+      };
+    }
+    case 'near-timeout':
+      return {
+        issue: `O passo ${evidence} só passou depois de ${ptWait(practice.durationMs)}, perto do timeout padrão de ${ptWait(practice.timeoutMs)}${ptTimes(count)}. Numa máquina mais lenta ou no CI ele pode falhar.`,
+        fix: 'Descubra o que deixa este passo lento (uma requisição lenta, uma animação, uma página pesada). Se a espera é esperada, dê a este passo um timeout próprio maior em vez de depender do padrão.',
+      };
+  }
+};
+
 const en = {
   allPassed: 'All tests passed',
   someFailed: (n: number) => (n === 1 ? '1 test failed' : `${n} tests failed`),
@@ -223,6 +257,17 @@ const en = {
   analysisNoticeHint:
     'Fixed rules over the error, steps, console, requests and history of this test. A likely cause, not a diagnosis.',
   hint: hintText as HintText,
+  practicesTitle: 'Test practices to review',
+  practicesHint: 'Tests whose steps show habits that make them slow or flaky. They may pass today.',
+  practicesNotice: 'Found by automatic rules over the steps, no AI',
+  practicesNoticeHint:
+    'Fixed rules over the steps of this test: fixed waits, brittle selectors and steps that passed close to the timeout. Habits to review, not errors.',
+  practiceRules: {
+    'fixed-wait': 'Fixed wait',
+    'brittle-selector': 'Brittle selector',
+    'near-timeout': 'Close to the timeout',
+  } as Record<LumynPractice['rule'], string>,
+  practice: practiceText as PracticeText,
   categories: {
     assertion: ['Assertion failed', 'A value differs from what the test expected.'],
     element: ['Element not found', 'An element was missing, hidden or could not be clicked.'],
@@ -396,6 +441,18 @@ const pt: Dict = {
   analysisNoticeHint:
     'Regras fixas sobre o erro, os passos, o console, as requisições e o histórico deste teste. Uma causa provável, não um diagnóstico.',
   hint: ptHint,
+  practicesTitle: 'Práticas de teste para revisar',
+  practicesHint:
+    'Testes cujos passos mostram hábitos que deixam o teste lento ou instável. Eles podem estar passando hoje.',
+  practicesNotice: 'Encontrado por regras automáticas nos passos, sem IA',
+  practicesNoticeHint:
+    'Regras fixas sobre os passos deste teste: esperas fixas, seletores frágeis e passos que passaram perto do timeout. Hábitos para revisar, não erros.',
+  practiceRules: {
+    'fixed-wait': 'Espera fixa',
+    'brittle-selector': 'Seletor frágil',
+    'near-timeout': 'Perto do timeout',
+  },
+  practice: ptPractice,
   categories: {
     assertion: ['Verificação falhou', 'Um valor é diferente do que o teste esperava.'],
     element: ['Elemento não encontrado', 'Um elemento não apareceu, estava oculto ou não pôde ser clicado.'],

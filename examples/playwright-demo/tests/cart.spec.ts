@@ -43,8 +43,10 @@ test.describe('Shopping cart @checkout', () => {
 
   test.describe('Checkout', () => {
     test('warns when the cart is empty', async ({ page }) => {
+      // A fixed wait and a selector that depends on position, on purpose: the bad practice detector points them out.
+      await page.waitForTimeout(300);
       await page.locator('#checkout').click();
-      await expect(page.locator('#checkout-msg')).toHaveText('Your cart is empty');
+      await expect(page.locator('#shop > p:nth-of-type(3)')).toHaveText('Your cart is empty');
     });
 
     test(

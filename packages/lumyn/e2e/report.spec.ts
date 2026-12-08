@@ -93,8 +93,14 @@ function generateReport(): { url: string; failedId: string } {
       ],
     });
     failedId = failing.id;
+    // A passing test with a fixed wait and a selector that depends on position: the bad practice detector flags them.
+    const step = (id: string, name: string, message: string) =>
+      ({ id, name, message, state: 'passed', kind: 'parent', startedAt, durationMs: 300 }) as const;
+    const addsProduct = makeTest('cart.cy.js', 'adds a product', {
+      attempts: [attempt({ steps: [step('w1', 'wait', '300'), step('g1', 'get', '#cart li:nth-child(2)')] })],
+    });
     const specs = [
-      { path: 'cart.cy.js', tests: [failing, makeTest('cart.cy.js', 'adds a product')] },
+      { path: 'cart.cy.js', tests: [failing, addsProduct] },
       { path: 'login.cy.js', tests: [makeTest('login.cy.js', 'signs in', { flaky: runId === 'run-3' })] },
     ];
     for (const spec of specs) {
@@ -251,6 +257,31 @@ test('suggests a likely cause and a fix found by rules, saying there is no AI', 
   await page.getByRole('button', { name: 'pt', exact: true }).click();
   await expect(analysis).toContainText('Causa provável');
   await expect(analysis.getByRole('link', { name: 'Sugerido por regras automáticas, sem IA' })).toBeVisible();
+  await page.getByRole('button', { name: 'en', exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
+test('points out test practices to review, from the overview to the test, saying there is no AI', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const overview = page.getByTestId('practices-overview');
+  await expect(overview).toContainText('Test practices to review');
+  await overview.getByRole('button', { name: /adds a product/ }).click();
+
+  const practices = page.getByTestId('test-practices');
+  await expect(practices.locator('[data-rule="fixed-wait"]')).toContainText('waits a fixed time of 300 ms');
+  await expect(practices.locator('[data-rule="brittle-selector"]')).toContainText(
+    '#cart li:nth-child(2) picks an element by its position',
+  );
+  await expect(practices.locator('[data-rule="brittle-selector"]')).toContainText('Suggested fix:');
+  await expect(practices.getByRole('link', { name: 'Found by automatic rules over the steps, no AI' })).toHaveAttribute(
+    'href',
+    /README\.md#test-practices-to-review$/,
+  );
+
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  await expect(practices).toContainText('Práticas de teste para revisar');
+  await expect(practices.locator('[data-rule="fixed-wait"]')).toContainText('espera um tempo fixo de 300 ms');
   await page.getByRole('button', { name: 'en', exact: true }).click();
   expect(errors).toEqual([]);
 });

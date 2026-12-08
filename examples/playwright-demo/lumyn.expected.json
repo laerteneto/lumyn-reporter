@@ -36,6 +36,11 @@
       "parameters": ["products", "expectedTotal"]
     },
     {
+      "title": "warns when the cart is empty",
+      "status": "passed",
+      "practices": ["fixed-wait", "brittle-selector"]
+    },
+    {
       "title": "places an order with many items",
       "status": "failed",
       "cause": "app-exception",

@@ -31,6 +31,7 @@ import { FailureAnalysis } from './FailureAnalysis';
 import { Lightbox } from './Lightbox';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
 import { Steps } from './Steps';
+import { TestPractices } from './TestPractices';
 import { TestTimeline } from './TestTimeline';
 
 function Section({
@@ -257,6 +258,8 @@ export function TestDetail({
       )}
 
       {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
+
+      {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
 
       {test.attempts.length > 1 && (
         <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">

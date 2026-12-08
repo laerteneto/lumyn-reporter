@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* **lumyn:** point out test practices that make tests slow or flaky ([0adefac](https://github.com/laerteneto/lumyn-reporter/commit/0adefac43255027cd355e896e2b5a4097c979478))
+
 ## [0.3.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 

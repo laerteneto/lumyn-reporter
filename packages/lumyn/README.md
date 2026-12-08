@@ -349,6 +349,29 @@ For a single history shared by all branches, use a key without the branch (for e
 can only read caches from itself and from the default branch, so a history shared by every branch isn't fully
 possible there. Other providers have their own rules.
 
+### Several test suites in one project
+
+The history belongs to the project, not to the test framework. If one project produces more than one report, for
+example Playwright for end-to-end tests and Jest for unit tests, both reports use the same history by default: the
+`lumyn-history` branch with `storage: 'git'`, or `.lumyn/history.json` with `storage: 'local'`. The tests don't get
+mixed up, since each one has its own id, but the pass-rate trend mixes the runs of both suites, and a run of one suite
+sits between runs of the other.
+
+Give each suite its own history to keep them apart:
+
+```js
+// e2e (Playwright): the default history
+history: { storage: 'git' },
+
+// unit tests (Jest or Vitest): a history of their own
+history: { storage: 'git', branch: 'lumyn-history-unit' },
+// or, with the local storage
+history: { path: '.lumyn/history-unit.json' },
+```
+
+A report that merges every suite (`lumyn generate -r e2e-results -r unit-results`) counts as one more suite: give it
+a history of its own as well, for example `--history-storage git --history-branch lumyn-history-all`.
+
 ### Running part of the suite
 
 You can run one file, or a few tests, without confusing the history. Each test is compared with the last run that

@@ -53,9 +53,12 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 - **Fases 0, 1 e 2 concluídas; Fase 3 em andamento** (detalhes em PLAN.md › Progresso). Histórico local feito
   (`history.ts` no núcleo: `analyzeHistory`, `flakyScore`, `updateHistory`; opção `history` nos 4 adaptadores; CLI
-  `--history`). Histórico no CI = pasta `.lumyn` no cache do CI (decisão do usuário: sem armazenamentos remotos).
+  `--history`). **Decisão de armazenamento (PLAN.md › Histórico):** `local` (padrão) + `git` (recomendado: branch
+  `lumyn-history` no próprio repo, qualquer provedor git/CI; `branch: 'gh-pages'` publica no Pages) + receitas para
+  armazenamento próprio. Nome genérico `git` — nunca `gh-pages` como opção. Lumyn Server fora do roadmap; o usuário
+  quer infraestrutura simples e o histórico de longo prazo é prioridade.
   Agrupamento de falhas feito (`grouping.ts`: assinatura = categoria + mensagem normalizada + `arquivo:linha`).
-  Falta: replay, Visão Executiva, README com imagens e tabela comparativa.
+  Falta: armazenamento `git` do histórico, replay, Visão Executiva, README com imagens e tabela comparativa.
   - Adaptadores: Cypress, Playwright, Jest e Vitest. Testes: `pnpm test` (Vitest, 43 testes).
   - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`: Cypress em Electron,
     Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit; Jest; Vitest.

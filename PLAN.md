@@ -42,11 +42,22 @@ fino por framework**. Diferente do Allure, o adaptador já gera o relatório no 
 
 ### Histórico sem dor
 
-10. `.lumyn/history.json` guardado localmente; no CI, a pasta `.lumyn` é mantida com o cache do próprio CI.
-    - **Decisão (dez/2026): só local + cache do CI**, por simplicidade. Armazenamentos remotos (`gh-pages`, artefato
-      do GitHub Actions, S3) saíram do plano e só voltam se alguém pedir; a opção `history.storage` continua existindo
-      (hoje só `'local'`) para permitir isso no futuro.
-    - **Padrão sem configuração: histórico local** (pasta do projeto) — funciona na hora na máquina de quem testa.
+10. Histórico de longo prazo **sem infraestrutura própria**: um arquivo JSON (formato aberto), e o time escolhe onde
+    guardá-lo. **Decisão (dez/2026)**, substitui "só local + cache":
+    - **`storage: 'local'` (padrão, sem configuração):** `.lumyn/history.json` na pasta do projeto — funciona na hora.
+      No CI pode ser mantido com o cache do CI, mas o cache expira (GitHub: 7 dias sem uso): opção rápida, não de longo
+      prazo.
+    - **`storage: 'git'` (recomendado para times / longo prazo):** o histórico fica numa branch do próprio repositório
+      (padrão `lumyn-history`, nome configurável), um arquivo por branch de código. Permanente, grátis, funciona em
+      qualquer provedor git (GitHub, GitLab, Bitbucket, Azure Repos…) e qualquer CI (GitHub Actions, Jenkins, GitLab
+      CI, Bitbucket Pipelines…), desde que o CI possa fazer push. Mais execuções por padrão (100–200 por branch),
+      limpeza de branches sem execução há N dias (configurável), nova tentativa em conflito de push e nunca derrubar a
+      execução dos testes se a gravação falhar (só avisar). Bônus: com `branch: 'gh-pages'` + GitHub Pages (ou GitLab
+      Pages), o relatório fica publicado num link fixo.
+    - **Armazenamento próprio (S3, Azure Blob, servidor de arquivos…):** sem integração no código — receita na
+      documentação: baixar o arquivo antes dos testes e enviar depois (`history.path`).
+    - **Documentação:** permissão de push no CI com exemplo por provedor (GitHub, GitLab, Bitbucket, Jenkins),
+      publicação opcional no Pages e receitas de armazenamento próprio.
     - **Aviso no CI:** se o Lumyn detectar um CI sem armazenamento configurado, avisa que o histórico não vai
       sobreviver entre execuções e aponta a documentação.
     - **Documentação obrigatória na entrega:** seção "History" no README do `lumyn` (padrão, `history.storage`,
@@ -112,7 +123,7 @@ examples/
 | **2. Testes de unidade**             | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`, API opcional `lumyn.step()`                                                                                 | Cobrir também unidade/integração, em JS e TS |
 | **3. Diferenciais**                  | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva, README com imagens/GIFs da interface e tabela comparativa com concorrentes | O "uau" do lançamento                        |
 | **4. Time**                          | Comentário no PR, notificações, quality gates, triagem, quarentena                                                                                                       | Uso diário no CI                             |
-| **5. Plataforma**                    | Mais adaptadores (WebdriverIO…), Lumyn Server self-hosted opcional                                                                                                       | Escala                                       |
+| **5. Plataforma**                    | Mais adaptadores (WebdriverIO…)                                                                                                                                          | Escala                                       |
 
 Lançamento público recomendado ao fim da Fase 3.
 
@@ -149,7 +160,11 @@ Lançamento público recomendado ao fim da Fase 3.
   da taxa de sucesso, flaky score (retentativa ou resultado que vai e volta; uma correção ou regressão isolada não
   conta), testes que ficaram mais lentos, filtro por mudança, aviso no CI e documentação (incluindo cache no CI).
   Agrupamento de falhas com a mesma causa (tipo de falha + mensagem normalizada + linha do código), com seção no
-  resumo e filtro. Falta: replay, Visão Executiva, README com imagens e tabela comparativa.
+  resumo e filtro. Falta: armazenamento `git` do histórico (e receitas de armazenamento próprio), replay, Visão
+  Executiva, README com imagens e tabela comparativa.
+- **Fora do roadmap (dez/2026): Lumyn Server.** O projeto fica sem infraestrutura própria: relatório estático +
+  histórico em arquivo de formato aberto. Um painel de vários projetos pode ser construído no futuro sobre esses
+  arquivos, se houver demanda real.
 
 ## Compatibilidade
 

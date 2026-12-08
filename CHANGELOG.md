@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.1.0 (2026-12-08)
+
+
+### Features
+
+* add Jest and Vitest adapters (phase 2) ([75151a1](https://github.com/laerteneto/lumyn-reporter/commit/75151a1770a3346a3e10f682296f3f9535cfab3b))
+* add run history and failure groups (phase 3) ([abd4724](https://github.com/laerteneto/lumyn-reporter/commit/abd4724c9bcb55754eda09a2f914cd1ff85960ce))
+* complete phase 1 with custom steps, behaviors and environment ([86bd9fb](https://github.com/laerteneto/lumyn-reporter/commit/86bd9fb2ff84e765d37814138cf1aba17a3869e7))
+* **lumyn:** add the health score, the quality gates and lumyn gate ([f37a910](https://github.com/laerteneto/lumyn-reporter/commit/f37a910c8124712cf7b7db550cba25479295549a))
+* **lumyn:** keep the history in a branch of the project's repository ([87fcff0](https://github.com/laerteneto/lumyn-reporter/commit/87fcff08eb6ead0038243d1191be37d53ed5ec07))
+* **report:** compare each test with its last runs inside the report ([5d0b9ce](https://github.com/laerteneto/lumyn-reporter/commit/5d0b9ce74a8e05d442d81fdef7ec1ba336944196))
+* **report:** pick the past run to compare with ([a897db8](https://github.com/laerteneto/lumyn-reporter/commit/a897db89424f6f02df3d25a3fed20c7717f6b5c4))
+
+
+### Bug Fixes
+
+* address CodeQL findings ([f257cc0](https://github.com/laerteneto/lumyn-reporter/commit/f257cc0ca8003c1fa92915718df4f2917572652f))
+* **deps:** override vulnerable transitive dev dependencies ([04d7c84](https://github.com/laerteneto/lumyn-reporter/commit/04d7c84bd6ead8cb89ebca9736b4d7563da72b0c))
+* **lumyn:** keep browsers apart on merge and handle partial runs in history ([7e598b7](https://github.com/laerteneto/lumyn-reporter/commit/7e598b7ee6391bf07b4e9d2f6c05e0cd6e490f6c))

@@ -91,3 +91,15 @@ every report and publishes one merged report as an artifact.
 - Git hooks (Husky, installed by `pnpm install`): `pre-commit` lints and formats the staged files (lint-staged),
   `commit-msg` validates the message (commitlint), `pre-push` runs `pnpm typecheck` and `pnpm test`.
 - The demos mix JavaScript and TypeScript on purpose: keep both languages covered when adding specs.
+
+## Repository automation
+
+- **Dependabot** ([dependabot.yml](.github/dependabot.yml)) opens grouped dependency PRs on Monday mornings
+  (Playwright, lint tooling, other minor/patch updates, GitHub Actions) and security fixes as soon as an alert
+  appears. When `@playwright/test` changes, bump the Playwright Docker image tag in
+  [ci.yml](.github/workflows/ci.yml) too — the Playwright jobs fail until they match.
+- **CodeQL** ([codeql.yml](.github/workflows/codeql.yml)) scans the code and the workflows on every push, pull
+  request and weekly.
+- **Labeler** ([labeler.yml](.github/labeler.yml)) labels pull requests by package (`cypress`, `playwright`, `jest`,
+  `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps`…).
+- Issue forms and a pull request template live in [.github](.github).

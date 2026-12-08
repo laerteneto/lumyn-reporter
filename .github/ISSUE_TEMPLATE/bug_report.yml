@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Lumyn does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a problem! The details below help us reproduce it quickly.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - cypress-lumyn-reporter
+        - playwright-lumyn-reporter
+        - jest-lumyn-reporter
+        - vitest-lumyn-reporter
+        - lumyn (report, CLI)
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead? Screenshots of the report help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can we reproduce it?
+      description: A minimal test and the relevant part of your config (cypress.config, playwright.config, jest/vitest config).
+      render: ts
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Lumyn package, test framework, browser (if any), Node.js and OS.
+      placeholder: cypress-lumyn-reporter 0.1.0, Cypress 16.5.0, Chrome 158, Node 22, macOS 15
+    validations:
+      required: true
+  - type: input
+    id: ci
+    attributes:
+      label: CI provider (if it happens in CI)
+      placeholder: GitHub Actions, GitLab CI, Jenkins…

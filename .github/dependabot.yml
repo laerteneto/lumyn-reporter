@@ -1,0 +1,53 @@
+# Dependency updates (Dependabot). Security fixes are opened as soon as an alert appears; everything else weekly.
+# Note: the Playwright Docker image tag in .github/workflows/ci.yml must match @playwright/test — Dependabot does not
+# update it. If they drift apart, the Playwright jobs fail and point to the tag to bump.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 10
+    labels: [deps]
+    commit-message:
+      prefix: chore # → "chore(deps): bump …", accepted by commitlint
+      include: scope
+    groups:
+      playwright:
+        patterns: ['@playwright/test', playwright-webkit]
+      lint:
+        patterns:
+          - eslint
+          - '@eslint/*'
+          - eslint-*
+          - typescript-eslint
+          - globals
+          - prettier
+          - markdownlint-cli2
+          - husky
+          - lint-staged
+          - '@commitlint/*'
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 (native compiler) has no JavaScript API yet, which tsup needs for type declarations.
+      - dependency-name: typescript
+        versions: ['>=7']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    labels: [deps, ci]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

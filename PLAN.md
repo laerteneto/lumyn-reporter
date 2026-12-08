@@ -116,10 +116,11 @@ Lançamento público recomendado ao fim da Fase 3.
 
 ### Automação do repositório (bots do GitHub)
 
-- **Já (antes da Fase 3):** Renovate para atualizar dependências — monorepo pnpm, PRs validados pelo CI, auto-merge
-  de patches com CI verde, atualização das actions, e grupo que atualiza junto `@playwright/test`,
-  `playwright-webkit` e a tag da imagem Docker do `ci.yml`. Ativar alertas de segurança do GitHub (Dependabot
-  alerts) e CodeQL. Templates de issue/PR e labeler por pacote.
+- **Feito (antes da Fase 3):** Dependabot para atualizar dependências (escolhido no lugar do Renovate por ser mais
+  simples: nativo do GitHub, um arquivo só, sem app para instalar) — PRs semanais validados pelo CI, grupos
+  (Playwright, lint, minor/patch, actions) e correções de segurança na hora. Sem auto-merge: o merge é um clique. A
+  tag da imagem Docker do Playwright no `ci.yml` é atualizada à mão (o CI falha se ficar para trás). Alertas de
+  segurança (Dependabot alerts) e CodeQL. Templates de issue/PR e labeler por pacote.
 - **No lançamento (fim da Fase 3):** release-please — usa os Conventional Commits para manter um PR de release com
   CHANGELOG e versões por pacote; ao aprovar, cria tag, GitHub Release e publica no npm.
 

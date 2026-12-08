@@ -1,0 +1,31 @@
+# Labels added to pull requests from the files they change (actions/labeler).
+lumyn:
+  - changed-files:
+      - any-glob-to-any-file: [packages/lumyn/**, packages/schema/**]
+report:
+  - changed-files:
+      - any-glob-to-any-file: packages/report/**
+cypress:
+  - changed-files:
+      - any-glob-to-any-file: [packages/cypress/**, examples/cypress-demo/**]
+playwright:
+  - changed-files:
+      - any-glob-to-any-file: [packages/playwright/**, examples/playwright-demo/**]
+jest:
+  - changed-files:
+      - any-glob-to-any-file: [packages/jest/**, examples/jest-demo/**]
+vitest:
+  - changed-files:
+      - any-glob-to-any-file: [packages/vitest/**, examples/vitest-demo/**]
+demo:
+  - changed-files:
+      - any-glob-to-any-file: examples/**
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [.github/**, scripts/**]
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.md']
+deps:
+  - changed-files:
+      - any-glob-to-any-file: ['**/package.json', pnpm-lock.yaml, pnpm-workspace.yaml, .github/dependabot.yml]

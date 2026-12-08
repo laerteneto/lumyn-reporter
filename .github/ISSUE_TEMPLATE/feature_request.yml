@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea that would make Lumyn more useful
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Who is it for (developers, QA, managers…) and what is hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to see?
+      description: How it could look or work. Mockups and examples from other tools are welcome.
+  - type: dropdown
+    id: frameworks
+    attributes:
+      label: Frameworks
+      multiple: true
+      options:
+        - Cypress
+        - Playwright
+        - Jest
+        - Vitest
+        - Another framework

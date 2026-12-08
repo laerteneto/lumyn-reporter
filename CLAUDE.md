@@ -33,8 +33,12 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   frente a concorrentes (Allure, Mochawesome, relatório HTML do Playwright, Cypress Cloud, ReportPortal…).
   Fazer junto com as imagens (Fase 3): só listar o que já estiver pronto e conferir cada recurso dos
   concorrentes nas fontes oficiais antes de publicar.
-- **Bots do GitHub** (ver PLAN.md › Automação do repositório): Renovate + alertas de segurança/CodeQL + templates e
-  labeler antes da Fase 3; release-please (CHANGELOG, versões por pacote, publicação npm) no lançamento.
+- **Bots do GitHub** (ver PLAN.md › Automação do repositório): feitos antes da Fase 3. O usuário quer **coisas
+  simples**: Dependabot (`.github/dependabot.yml`, grupos, commits `chore(deps): …`, sem auto-merge) no lugar do
+  Renovate; CodeQL (`.github/workflows/codeql.yml`), labeler por pacote e templates de issue/PR. A tag da imagem
+  Docker do Playwright no `ci.yml` sobe à mão junto com o `@playwright/test`. No GitHub: alertas e atualizações de
+  segurança do Dependabot e "Private vulnerability reporting".
+  release-please (CHANGELOG, versões por pacote, publicação npm) fica para o lançamento.
 - **JS e TS**: todo adaptador deve funcionar com projetos JavaScript e TypeScript (publicar JS compilado + `.d.ts`).
   Os demos misturam as duas de propósito: Cypress com support e `login.cy.ts` em TS e o resto em JS; Playwright
   com `login.spec.js` em JS (checado com `checkJs`) e o resto em TS.

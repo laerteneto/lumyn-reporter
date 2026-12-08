@@ -25,6 +25,29 @@ export function normalizeErrorMessage(message: string): string {
     .slice(0, 300);
 }
 
+/**
+ * The first meaningful lines of an error message, on one line: what a person reads to know what went wrong. Stops at
+ * the stack or the call log, which say where, not what.
+ */
+export function errorSummary(message: string, maxLength = 300, maxLines = 2): string {
+  const lines: string[] = [];
+  for (const raw of stripAnsi(message).split('\n')) {
+    const line = raw.trim();
+    if (/^(Call log:|at\s)/.test(line)) break;
+    if (line) lines.push(line);
+    if (lines.length === maxLines) break;
+  }
+  return lines.join(' · ').slice(0, maxLength);
+}
+
+/**
+ * Identifies an error across runs: same kind of failure and same message template. Unlike {@link failureSignature} it
+ * ignores the failing line, which changes whenever someone edits the file above it.
+ */
+export function errorKey(error: LumynError, category?: string): string {
+  return stableId(category ?? '', error.name, normalizeErrorMessage(error.message));
+}
+
 /** Same cause = same kind of failure, same message template and same failing line of code. */
 export function failureSignature(error: LumynError, category?: string): string {
   const where = error.codeFrame ? `${error.codeFrame.file}:${error.codeFrame.line}` : '';
@@ -49,13 +72,7 @@ export function groupFailures(specs: LumynReport['specs']): LumynFailureGroup[] 
           category: attempt.category,
           name: attempt.error.name,
           // First two meaningful lines: e.g. "expect(locator).toHaveText(expected) failed · Locator: locator('#total')".
-          message: stripAnsi(attempt.error.message)
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .slice(0, 2)
-            .join(' · ')
-            .slice(0, 300),
+          message: errorSummary(attempt.error.message),
           location: frame ? `${frame.file}:${frame.line}` : undefined,
           tests: [],
         };

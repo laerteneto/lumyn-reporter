@@ -1,6 +1,7 @@
 import type {
   LumynFailureCategory,
   LumynFailureGroup,
+  LumynHistoryResult,
   LumynReport,
   LumynReportHistory,
   LumynStatus,
@@ -192,4 +193,29 @@ export const severityTone: Record<string, string> = {
 
 export function isTextLike(contentType: string): boolean {
   return contentType.startsWith('text/') || /json|xml|markdown|yaml/.test(contentType);
+}
+
+/** Only http(s) links are followed: the URL comes from files (results, history) that anyone could have edited. */
+export function httpUrl(url: string | undefined): string | undefined {
+  return url && /^https?:\/\//i.test(url) ? url : undefined;
+}
+
+export type ErrorTrend = 'new' | 'same' | 'different';
+
+/**
+ * How the failure of one run relates to the previous time the test ran: a new error (it passed before), the same error
+ * again, or a different one. Unknown when there is no earlier run or the history has no error keys.
+ */
+export function errorTrend(results: Array<LumynHistoryResult | null>, index: number): ErrorTrend | undefined {
+  const result = results[index];
+  if (result?.s !== 'failed') return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    const before = results[i];
+    if (before?.s === 'passed') return 'new';
+    if (before?.s === 'failed') {
+      if (!result.k || !before.k) return undefined;
+      return result.k === before.k ? 'same' : 'different';
+    }
+  }
+  return undefined;
 }

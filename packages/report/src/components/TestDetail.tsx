@@ -30,6 +30,7 @@ import { ErrorCard } from './ErrorCard';
 import { Lightbox } from './Lightbox';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
 import { Steps } from './Steps';
+import { TestTimeline } from './TestTimeline';
 
 function Section({
   icon,
@@ -186,47 +187,50 @@ export function TestDetail({
       )}
 
       {testHistory && (
-        <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
-          <span className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{t.history}</span>
-            <span className="flex gap-0.5">
-              {testHistory.results.map((result, i) => {
-                const run = history?.runs[i];
-                return (
-                  <HistoryDot
-                    key={i}
-                    result={result}
-                    title={run ? `${formatDate(run.startedAt, locale)}${result ? ` · ${result.s}` : ''}` : undefined}
-                  />
-                );
-              })}
+        <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <span className="flex items-center gap-2">
+              <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{t.history}</span>
+              <span className="flex gap-0.5">
+                {testHistory.results.map((result, i) => {
+                  const run = history?.runs[i];
+                  return (
+                    <HistoryDot
+                      key={i}
+                      result={result}
+                      title={run ? `${formatDate(run.startedAt, locale)}${result ? ` · ${result.s}` : ''}` : undefined}
+                    />
+                  );
+                })}
+              </span>
+              <span className="text-xs text-slate-400">{t.lastRuns(testHistory.results.length)}</span>
             </span>
-            <span className="text-xs text-slate-400">{t.lastRuns(testHistory.results.length)}</span>
-          </span>
-          <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
-            <Zap className="size-3.5 text-amber-500" />
-            {t.flakyScore}:
-            <strong
-              className={cx(
-                'tabular-nums',
-                testHistory.flakyScore > 0
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-slate-700 dark:text-slate-300',
-              )}
-            >
-              {Math.round(testHistory.flakyScore * 100)}%
-            </strong>
-          </span>
-          {testHistory.change && (
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              {t.changes[testHistory.change]}
+            <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
+              <Zap className="size-3.5 text-amber-500" />
+              {t.flakyScore}:
+              <strong
+                className={cx(
+                  'tabular-nums',
+                  testHistory.flakyScore > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-700 dark:text-slate-300',
+                )}
+              >
+                {Math.round(testHistory.flakyScore * 100)}%
+              </strong>
             </span>
-          )}
-          {testHistory.slowerThan && (
-            <span className="text-xs text-slate-500">
-              {formatDuration(test.durationMs)} ({t.usually} {formatDuration(testHistory.slowerThan)})
-            </span>
-          )}
+            {testHistory.change && (
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {t.changes[testHistory.change]}
+              </span>
+            )}
+            {testHistory.slowerThan && (
+              <span className="text-xs text-slate-500">
+                {formatDuration(test.durationMs)} ({t.usually} {formatDuration(testHistory.slowerThan)})
+              </span>
+            )}
+          </div>
+          {history && <TestTimeline testHistory={testHistory} runs={history.runs} />}
         </section>
       )}
 

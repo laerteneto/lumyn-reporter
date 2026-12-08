@@ -76,10 +76,11 @@ rules specific to Lumyn.
   cause and suggested fix, from static rules, no AI) and the hand-off to the user's own AI: a "Copy for AI" button
   and a `failures.md` file next to the report. The user decided against an MCP server and against calling an AI
   provider from Lumyn. Team features are Phase 5, more adapters Phase 6.
-  Still to do in Phase 3: `git` storage for history, the per-test timeline with past errors, choosing the run to
-  compare with, the link from each run to its CI build, Executive View with quality gates, README with images and
-  comparison table.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 63 tests) and `pnpm test:ui`
+  Done: the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short error, and `k`, an error key
+  without the failing line) and the link from each run to its CI build.
+  Still to do in Phase 3: `git` storage for history, choosing the run to compare with, Executive View with quality
+  gates, README with images and comparison table.
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 69 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,

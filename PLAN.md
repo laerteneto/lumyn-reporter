@@ -210,9 +210,10 @@ after the launch.
   "since the last run" (new failures, fixed, still failing, new, removed), pass rate trend, flaky score (a retry, or
   a result that flips and flips back; a single fix or regression doesn't count), tests that got slower, a filter by
   change, the CI warning and documentation (including the CI cache). Failure groups for failures with the same cause
-  (failure type + normalized message + code line), with a section in the summary and a filter. Still to do: `git`
-  storage for history (and recipes for custom storage), the per-test timeline with the error of past runs, choosing
-  the run to compare with, the link from each run to its CI build, Executive View with quality gates, README with images and a
+  (failure type + normalized message + code line), with a section in the summary and a filter. The per-test
+  timeline of the last runs (result, duration and the error of each failure, marked as new, same or different) and
+  the link from each run to its CI build. Still to do: `git` storage for history (and recipes for custom storage),
+  choosing the run to compare with, Executive View with quality gates, README with images and a
   comparison table.
 - **Review before continuing Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
   most recent result of each test (now each browser keeps its results and becomes a filter); a run of part of the

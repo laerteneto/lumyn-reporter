@@ -128,6 +128,17 @@ const en = {
   run: 'Run',
   download: 'Download',
   traceHint: 'From the report folder, open it with',
+  timeline: 'Last runs of this test',
+  thisRun: 'this run',
+  errorTrend: {
+    new: 'new error',
+    same: 'same error as the run before',
+    different: 'different error from the run before',
+  } as Record<string, string>,
+  showAllRuns: (n: number) => `Show all ${n} runs`,
+  showFewerRuns: 'Show fewer',
+  openRunBuild: 'Open the CI build of this run',
+  trendBuildHint: 'Click a run to open its CI build, where the report of that run is kept.',
 };
 
 type Dict = typeof en;
@@ -250,6 +261,17 @@ const pt: Dict = {
   run: 'Execução',
   download: 'Baixar',
   traceHint: 'Na pasta do relatório, abra com',
+  timeline: 'Últimas execuções deste teste',
+  thisRun: 'esta execução',
+  errorTrend: {
+    new: 'erro novo',
+    same: 'mesmo erro da execução anterior',
+    different: 'erro diferente da execução anterior',
+  },
+  showAllRuns: (n) => `Mostrar as ${n} execuções`,
+  showFewerRuns: 'Mostrar menos',
+  openRunBuild: 'Abrir o build de CI desta execução',
+  trendBuildHint: 'Clique numa execução para abrir o build da CI, onde fica o relatório daquela execução.',
 };
 
 export type Locale = 'en' | 'pt';

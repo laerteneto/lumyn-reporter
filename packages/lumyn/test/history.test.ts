@@ -6,6 +6,8 @@ import {
   ResultsWriter,
   SCHEMA_VERSION,
   analyzeHistory,
+  buildReport,
+  historyRunFromReport,
   flakyScore,
   loadHistory,
   resolveHistoryOptions,
@@ -123,6 +125,56 @@ describe('analyzeHistory', () => {
   it('ignores the current run if it is already in the history (report regenerated)', () => {
     const now = run('same', 2, { a: r('passed') });
     expect(analyzeHistory([now], now)).toBeUndefined();
+  });
+});
+
+describe('historyRunFromReport', () => {
+  const failing = (message: string, line: number) =>
+    makeTest('total', {
+      status: 'failed',
+      attempts: [
+        attempt({
+          status: 'failed',
+          error: {
+            name: 'AssertionError',
+            message,
+            codeFrame: { frame: '', file: 'cart.cy.js', line, column: 1 },
+          },
+        }),
+      ],
+    });
+  const entry = (...tests: ReturnType<typeof makeTest>[]) =>
+    historyRunFromReport(buildReport({ runs: [], specs: [spec('cart.cy.js', tests)] }), ['run']).tests;
+
+  it('keeps a short error and a key that survives different numbers and a moved line', () => {
+    const before = entry(failing('expected 27.1 to equal 25.4\n    at Context.eval (cart.cy.js:11:5)', 11));
+    const after = entry(failing('expected 31.9 to equal 25.4', 14));
+    const [a] = Object.values(before);
+    const [b] = Object.values(after);
+    expect(a.e).toBe('expected 27.1 to equal 25.4'); // the stack line is left out
+    expect(a.k).toMatch(/^[0-9a-f]{12}$/);
+    expect(b.k).toBe(a.k);
+    // Expected and received values are part of what people need to recognize the error.
+    const [jest] = Object.values(
+      entry(failing('expect(received).toBe(expected)\n\nExpected: 25.4\nReceived: 27.1', 3)),
+    );
+    expect(jest.e).toBe('expect(received).toBe(expected) · Expected: 25.4 · Received: 27.1');
+    const [other] = Object.values(entry(failing('Timed out retrying after 4000ms: element not found', 11)));
+    expect(other.k).not.toBe(a.k);
+  });
+
+  it('keeps the error of a flaky test, nothing for a clean pass, and cuts very long messages', () => {
+    const flaky = makeTest('flaky', {
+      flaky: true,
+      attempts: [
+        attempt({ status: 'failed', error: { name: 'Error', message: 'x'.repeat(500) } }),
+        attempt({ index: 1 }),
+      ],
+    });
+    const tests = entry(flaky, makeTest('clean'));
+    expect(tests[flaky.id].e).toHaveLength(200);
+    expect(tests[flaky.id]).toMatchObject({ s: 'passed', f: true });
+    expect(tests[makeTest('clean').id]).toEqual({ s: 'passed', d: 100, p: 0 });
   });
 });
 

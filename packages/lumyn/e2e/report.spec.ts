@@ -45,15 +45,19 @@ function makeTest(spec: string, title: string, overrides: Partial<LumynTest> = {
   };
 }
 
-/** Two runs of a small suite, so the report also has history. Returns the `file://` URL of the report. */
+/**
+ * Three runs of a small suite, so the report has history: the cart test passes, then fails, then fails again with the
+ * same error. Returns the `file://` URL of the report of the last run.
+ */
 function generateReport(): { url: string; failedId: string } {
   const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
   const out = join(root, 'my report (final)'); // spaces and parentheses: paths people really have
   let failedId = '';
 
-  for (const [runId, startedAt] of [
-    ['run-1', 1_800_000_000_000],
-    ['run-2', 1_800_000_600_000],
+  for (const [runId, startedAt, total] of [
+    ['run-1', 1_800_000_000_000, undefined],
+    ['run-2', 1_800_000_600_000, '26.3'],
+    ['run-3', 1_800_001_200_000, '27.1'],
   ] as const) {
     const results = join(root, runId);
     const writer = new ResultsWriter(results);
@@ -61,16 +65,16 @@ function generateReport(): { url: string; failedId: string } {
     const shot = join(root, 'failure.png');
     writeFileSync(shot, PNG);
     const failing = makeTest('cart.cy.js', 'calculates the cart total', {
-      status: runId === 'run-1' ? 'passed' : 'failed',
+      status: total ? 'failed' : 'passed',
       tags: ['smoke'],
       attempts: [
-        runId === 'run-1'
+        !total
           ? attempt()
           : attempt({
               status: 'failed',
               error: {
                 name: 'AssertionError',
-                message: 'expected 27.1 to equal 25.4 </script><b>not html</b>',
+                message: `expected ${total} to equal 25.4 </script><b>not html</b>`,
                 codeFrame: { frame: '> 11 |   expect(total).to.equal(25.4);', file: 'cart.cy.js', line: 11, column: 3 },
               },
               steps: [
@@ -91,7 +95,7 @@ function generateReport(): { url: string; failedId: string } {
     failedId = failing.id;
     const specs = [
       { path: 'cart.cy.js', tests: [failing, makeTest('cart.cy.js', 'adds a product')] },
-      { path: 'login.cy.js', tests: [makeTest('login.cy.js', 'signs in', { flaky: runId === 'run-2' })] },
+      { path: 'login.cy.js', tests: [makeTest('login.cy.js', 'signs in', { flaky: runId === 'run-3' })] },
     ];
     for (const spec of specs) {
       writer.writeSpec({
@@ -111,7 +115,11 @@ function generateReport(): { url: string; failedId: string } {
       title: 'Shop E2E',
       startedAt,
       finishedAt: startedAt + 10_000,
-      environment: { framework: { name: 'cypress', version: '16.5.0' }, browser: { name: 'chrome' } },
+      environment: {
+        framework: { name: 'cypress', version: '16.5.0' },
+        browser: { name: 'chrome' },
+        ci: { provider: 'GitHub Actions', branch: 'main', buildUrl: `https://ci.example.com/builds/${runId}` },
+      },
     });
     writeReport({ resultsDir: results, outDir: out, history: { storage: 'local', path: join(root, 'history.json') } });
   }
@@ -158,6 +166,28 @@ test('shows why a test failed, with its screenshot loaded from the attachments f
   const screenshot = detail.locator('img').first();
   await expect(screenshot).toBeVisible();
   expect(await screenshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('compares a test with its last runs inside the report', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  const rows = page.getByTestId('test-timeline').getByRole('listitem');
+  await expect(rows).toHaveCount(3);
+  // Newest first: failing again with the same error (the number differs), a new error before that, passing at first.
+  await expect(rows.nth(0)).toContainText('expected 27.1 to equal 25.4');
+  await expect(rows.nth(0)).toContainText('same error as the run before');
+  await expect(rows.nth(0)).toContainText('this run');
+  await expect(rows.nth(1)).toContainText('expected 26.3 to equal 25.4');
+  await expect(rows.nth(1)).toContainText('new error');
+  await expect(rows.nth(2)).toContainText('Passed');
+  // Past runs link to their CI build, where the full report of that day is kept.
+  await expect(rows.nth(1).getByRole('link')).toHaveAttribute('href', 'https://ci.example.com/builds/run-2');
+  await expect(rows.nth(0).getByRole('link')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Back to overview' }).click();
+  await expect(page.getByText('Click a run to open its CI build')).toBeVisible();
+  await expect(page.locator('a[href="https://ci.example.com/builds/run-1"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

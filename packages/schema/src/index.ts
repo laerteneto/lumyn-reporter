@@ -213,6 +213,16 @@ export interface LumynHistoryResult {
   c?: LumynFailureCategory;
   /** Spec file of the test: an index into the run's `specs`. */
   p?: number;
+  /**
+   * Short error message of the last failed attempt (failed tests, and flaky tests before they passed). It lets the
+   * report show what went wrong in past runs without opening their reports.
+   */
+  e?: string;
+  /**
+   * Key of that error: the same in two runs when the kind of failure and the message are the same once numbers and
+   * ids are ignored. The failing line is left out on purpose, because it moves whenever the file is edited.
+   */
+  k?: string;
 }
 
 /** One past run, as kept in the history file. */

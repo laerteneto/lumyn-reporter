@@ -2,7 +2,7 @@ import type { LumynHistoryResult, LumynReport, LumynTest } from '@lumyn/schema';
 import { ArrowDownRight, CheckCircle2, History, Snail, Sparkles, Trash2, TrendingUp, XCircle, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { cx, formatDate, formatDuration } from '../utils';
+import { cx, formatDate, formatDuration, httpUrl } from '../utils';
 
 const CHANGE_ORDER = ['new-failure', 'fixed', 'still-failing', 'new-test'] as const;
 const CHANGE_STYLE: Record<string, { icon: ReactNode; tone: string }> = {
@@ -119,24 +119,46 @@ export function HistoryOverview({
             const { passed, failed, flaky, total } = run.stats;
             const height = (total / maxTotal) * 100;
             const current = i === history.runs.length - 1;
-            return (
-              <div
-                key={run.id}
-                title={`${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}`}
-                className={cx(
-                  'flex max-w-8 min-w-1.5 flex-1 flex-col-reverse overflow-hidden rounded-sm',
-                  current && 'ring-2 ring-violet-400 ring-offset-1 dark:ring-offset-slate-900',
-                )}
-                style={{ height: `${Math.max(height, 4)}%` }}
-              >
+            const build = current ? undefined : httpUrl(run.buildUrl);
+            const title = `${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}`;
+            const className = cx(
+              'flex max-w-8 min-w-1.5 flex-1 flex-col-reverse overflow-hidden rounded-sm',
+              current && 'ring-2 ring-violet-400 ring-offset-1 dark:ring-offset-slate-900',
+              build && 'transition hover:opacity-75',
+            );
+            const style = { height: `${Math.max(height, 4)}%` };
+            const bars = (
+              <>
                 <span className="bg-emerald-500" style={{ height: `${((passed - flaky) / total) * 100}%` }} />
                 <span className="bg-amber-400" style={{ height: `${(flaky / total) * 100}%` }} />
                 <span className="bg-rose-500" style={{ height: `${(failed / total) * 100}%` }} />
                 <span className="flex-1 bg-slate-300 dark:bg-slate-600" />
+              </>
+            );
+            // A past run that happened in CI opens its build, where the full report of that run is kept.
+            return build ? (
+              <a
+                key={run.id}
+                href={build}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={`${title} · ${t.openRunBuild}`}
+                aria-label={`${title} · ${t.openRunBuild}`}
+                className={className}
+                style={style}
+              >
+                {bars}
+              </a>
+            ) : (
+              <div key={run.id} title={title} className={className} style={style}>
+                {bars}
               </div>
             );
           })}
         </div>
+        {history.runs.slice(0, -1).some((run) => httpUrl(run.buildUrl)) && (
+          <p className="text-xs text-slate-400">{t.trendBuildHint}</p>
+        )}
       </section>
 
       {(unstable.length > 0 || slower.length > 0) && (

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LumynEnvironment } from '@lumyn/schema';
 import { ExternalLink } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { osLabel } from '../utils';
+import { httpUrl, osLabel } from '../utils';
 
 /** Where and how the tests ran: framework, browser, CI, plus the team's custom values. */
 export function EnvironmentPanel({ environment }: { environment: LumynEnvironment }) {
@@ -19,12 +19,12 @@ export function EnvironmentPanel({ environment }: { environment: LumynEnvironmen
   if (ci?.provider) rows.push([t.envLabels.ci, ci.provider]);
   if (ci?.branch) rows.push([t.envLabels.branch, ci.branch]);
   if (ci?.commit) rows.push([t.envLabels.commit, ci.commit.slice(0, 12)]);
-  if (ci?.buildUrl) {
+  if (httpUrl(ci?.buildUrl)) {
     rows.push([
       t.envLabels.build,
       <a
         key="build"
-        href={ci.buildUrl}
+        href={httpUrl(ci?.buildUrl)}
         target="_blank"
         rel="noreferrer noopener"
         className="inline-flex items-center gap-1 text-violet-600 hover:underline dark:text-violet-400"

@@ -9,6 +9,7 @@ import {
   type LumynReportHistory,
   type LumynTestHistory,
 } from '@lumyn/schema';
+import { errorKey, errorSummary } from './grouping.js';
 import { stableId } from './ids.js';
 
 export const DEFAULT_HISTORY_RUNS = 20;
@@ -26,6 +27,13 @@ export interface LumynHistoryOptions {
   /** How many runs to keep. Default: 20. */
   maxRuns?: number;
 }
+
+/**
+ * Longest error message kept per test and run: enough to recognize the error (assertion, expected and received
+ * values), small enough for hundreds of runs.
+ */
+const HISTORY_ERROR_LENGTH = 200;
+const HISTORY_ERROR_LINES = 4;
 
 /** A slower run must be at least this much slower than the median of previous runs to be reported. */
 const SLOWER_RATIO = 1.5;
@@ -55,12 +63,21 @@ export function historyRunFromReport(report: LumynReport, runIds: string[]): Lum
     const p = specs.push(spec.id) - 1;
     for (const test of spec.tests) {
       const failed = [...test.attempts].reverse().find((a) => a.status === 'failed' && a.category);
+      // What went wrong: the error of the last failed attempt, also for a flaky test that passed afterwards.
+      const error = [...test.attempts].reverse().find((a) => a.status === 'failed' && a.error);
+      const keepError = error?.error && (test.status === 'failed' || test.flaky);
       tests[test.id] = {
         s: test.status,
         d: Math.round(test.durationMs),
         ...(test.flaky ? { f: true as const } : {}),
         ...(test.status === 'failed' && failed?.category ? { c: failed.category } : {}),
         p,
+        ...(keepError
+          ? {
+              e: errorSummary(error.error!.message, HISTORY_ERROR_LENGTH, HISTORY_ERROR_LINES),
+              k: errorKey(error.error!, error.category),
+            }
+          : {}),
       };
     }
   }

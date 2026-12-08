@@ -38,17 +38,23 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r play
 
 ## History
 
-Each run is compared with the previous ones. The report shows:
+Each run is compared with the previous ones, inside the report of the current run. You don't have to open older
+reports and compare them by hand. The report shows:
 
 - what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests;
-- the pass-rate trend of the last runs;
+- the pass-rate trend of the last runs. A run made in CI is a link to its build, where the report of that run is
+  kept as an artifact;
+- for each test, its last runs: result, duration and, when it failed, the error. A failure is marked as a new error,
+  the same error as the run before, or a different one. Two errors are the same when they are the same kind of
+  failure with the same message once numbers and ids are ignored;
 - a flaky score for each test, which is the share of recent runs in which the test was unstable (it passed only after
   a retry, or it kept going back and forth between passing and failing). A single change, like a bug being introduced
   or fixed, doesn't count;
 - tests that got much slower than their usual (median) duration.
 
 History is on by default. It is kept in `.lumyn/history.json` inside your project, with the last 20 runs, so it works
-right away on your machine. Add `.lumyn/` to your `.gitignore`. A copy named `history.json` is also written next to
+right away on your machine. For each test and run it stores the result, the duration and, for failures, a short error
+message (up to 200 characters). Screenshots, videos and steps of older runs are not kept. Add `.lumyn/` to your `.gitignore`. A copy named `history.json` is also written next to
 the report.
 
 ```js

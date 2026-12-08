@@ -278,7 +278,9 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results --histo
 npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results --history .lumyn/history.json   # or a local file
 ```
 
-`--history-branch <name>` changes the branch used by `--history-storage git`.
+`--history-branch <name>` changes the branch used by `--history-storage git`. On GitHub Actions, run that merge job with
+`if: ${{ !cancelled() }}` rather than `if: always()`: it still runs when tests fail, but a cancelled run doesn't save
+a history entry with only the machines that finished.
 
 ## Using it in CI
 

@@ -86,6 +86,7 @@ pnpm demo:vitest        # writes examples/vitest-demo/lumyn-report/index.html
 pnpm demo:merged        # all demos in one report: examples/merged-report/index.html
 pnpm verify:demos       # checks each demo report against its lumyn.expected.json
 pnpm bench:report       # report for a synthetic suite of 5,000 tests: prints sizes and where to open it
+pnpm bench:overhead     # run time of each demo with and without Lumyn (--extra 100 adds tests)
 pnpm dev:report         # report UI with hot reload, using packages/report/dev/sample-report.json
 ```
 

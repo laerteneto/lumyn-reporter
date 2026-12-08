@@ -23,6 +23,7 @@
     "demo:vitest": "pnpm --filter lumyn-vitest-demo test",
     "demo:merged": "node packages/lumyn/dist/cli.js generate -r examples/cypress-demo/lumyn-results -r examples/playwright-demo/lumyn-results -r examples/jest-demo/lumyn-results -r examples/vitest-demo/lumyn-results -o examples/merged-report --title \"Lumyn Shop: all frameworks\"",
     "bench:report": "node scripts/bench-report.mjs",
+    "bench:overhead": "node scripts/bench-overhead.mjs",
     "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo && node scripts/verify-report.mjs examples/jest-demo && node scripts/verify-report.mjs examples/vitest-demo"
   },
   "devDependencies": {

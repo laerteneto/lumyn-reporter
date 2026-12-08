@@ -69,7 +69,8 @@ rules specific to Lumyn.
     adapters, CLI flags and `lumyn gate`, which exits with 1 on red). The health score formula is documented in the
     `lumyn` README and must stay in sync with `SEVERITY_WEIGHTS`.
   - **Before the launch:** the CI push examples in the README were only checked against a local repository: try
-    them on the real providers. Then measure the collection overhead and set up release-please. README images and
+    them on the real providers. Then set up release-please. The collection overhead was measured (Dec 2026, see
+    PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and
     the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
@@ -174,6 +175,7 @@ pnpm install && pnpm build
 pnpm check               # types + ESLint + Prettier + Markdown + tests
 pnpm test:ui             # opens a generated report from disk in three browser engines (after pnpm build)
 pnpm bench:report        # report for a synthetic suite of 5,000 tests (sizes, and a file to open)
+pnpm bench:overhead      # run time of each demo with and without Lumyn (--extra N adds passing tests)
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
 pnpm demo:merged         # examples/merged-report/index.html

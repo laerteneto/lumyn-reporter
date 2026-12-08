@@ -220,8 +220,8 @@ Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
-Phase 3 is done. Before the launch: try the CI push examples of the `git` history storage on the real providers,
-measure the collection overhead (see Risks) and set up release-please.
+Phase 3 is done. Before the launch: try the CI push examples of the `git` history storage on the real providers and
+set up release-please. The collection overhead is measured (see Risks) and is under 5%.
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
@@ -297,8 +297,12 @@ They get a phase after the launch, when real use shows which ones matter.
 - Big suites. Measured in Dec 2026 with `pnpm bench:report` (12 steps per test, 20 runs of history): 5,000 tests
   give a 16 MB HTML that opens in 0.4 s; 20,000 tests give 64 MB and open in 1.2 to 1.7 s (Chromium and WebKit).
   The interface holds up; the size is what to watch when replay data arrives.
-- Collection overhead under about 5% of run time. It has not been measured yet: do it before the launch, and again
-  when replay is added.
+- Collection overhead under about 5% of run time. Measured in Dec 2026 with `pnpm bench:overhead` (the same suite
+  with and without Lumyn, median of 3 to 5 runs each way, report and history included): Cypress +0.5% on the demo
+  and +0.8% with 50 more tests (53 s runs), Playwright within the noise (between -3% and +0.6%), Jest +1% with 2,000
+  more tests. Vitest adds about 0.13 s for 2,000 tests that do almost nothing (0.06 ms per test, half of it from
+  Vitest's own `includeTaskLocation`, which gives the line of each test): 51% of a 0.24 s run, around 1% of a real
+  suite of that size. Measure again when replay is added, since it records much more per test.
 - `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
   permissions, protected branches). A refused push only warns. The README has an example per provider, checked
   against a local repository only: try each one on the real provider before the launch, starting with GitHub

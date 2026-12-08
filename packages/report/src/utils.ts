@@ -1,4 +1,11 @@
-import type { LumynFailureCategory, LumynReport, LumynStatus, LumynTest } from '@lumyn/schema';
+import type {
+  LumynFailureCategory,
+  LumynFailureGroup,
+  LumynReport,
+  LumynReportHistory,
+  LumynStatus,
+  LumynTest,
+} from '@lumyn/schema';
 
 export type ReportSpec = LumynReport['specs'][number];
 export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
@@ -114,6 +121,10 @@ export function failureCategory(test: LumynTest): LumynFailureCategory | undefin
 
 /** Extra filters, combined with the status filter and the search. */
 export interface Facets {
+  /** Group of failures with the same cause (`report.failureGroups`). */
+  group?: string;
+  /** Change since the last run (`new-failure`, `fixed`…), from the history. */
+  change?: string;
   tag?: string;
   feature?: string;
   severity?: string;
@@ -121,7 +132,15 @@ export interface Facets {
   category?: string;
 }
 
-export function matchesFacets(test: LumynTest, spec: ReportSpec, facets: Facets): boolean {
+export function matchesFacets(
+  test: LumynTest,
+  spec: ReportSpec,
+  facets: Facets,
+  history?: LumynReportHistory,
+  groups?: LumynFailureGroup[],
+): boolean {
+  if (facets.change && history?.tests[test.id]?.change !== facets.change) return false;
+  if (facets.group && !groups?.find((g) => g.id === facets.group)?.tests.includes(test.id)) return false;
   if (facets.tag && !test.tags.includes(facets.tag)) return false;
   if (facets.feature && test.feature !== facets.feature) return false;
   if (facets.severity && (test.severity ?? 'normal') !== facets.severity) return false;
@@ -153,6 +172,13 @@ export function facetOptions(report: LumynReport) {
     severities: severities.size > 0 ? SEVERITY_ORDER.filter((s) => s === 'normal' || severities.has(s)) : [],
     projects: [...projects].sort(),
     categories: CATEGORY_ORDER.filter((c) => categories.has(c)),
+    groups: (report.failureGroups ?? []).map((g) => ({
+      id: g.id,
+      label: `${g.tests.length}× ${g.message.length > 60 ? `${g.message.slice(0, 60)}…` : g.message}${g.location ? ` (${g.location})` : ''}`,
+    })),
+    changes: ['new-failure', 'fixed', 'still-failing', 'new-test'].filter((change) =>
+      Object.values(report.history?.tests ?? {}).some((h) => h.change === change),
+    ),
   };
 }
 

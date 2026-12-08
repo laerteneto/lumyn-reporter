@@ -1,0 +1,207 @@
+import type { LumynHistoryResult, LumynReport, LumynTest } from '@lumyn/schema';
+import { ArrowDownRight, CheckCircle2, History, Snail, Sparkles, Trash2, TrendingUp, XCircle, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useI18n } from '../i18n';
+import { cx, formatDate, formatDuration } from '../utils';
+
+const CHANGE_ORDER = ['new-failure', 'fixed', 'still-failing', 'new-test'] as const;
+const CHANGE_STYLE: Record<string, { icon: ReactNode; tone: string }> = {
+  'new-failure': {
+    icon: <XCircle className="size-4" />,
+    tone: 'text-rose-600 bg-rose-50 dark:text-rose-400 dark:bg-rose-500/10',
+  },
+  fixed: {
+    icon: <CheckCircle2 className="size-4" />,
+    tone: 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10',
+  },
+  'still-failing': {
+    icon: <ArrowDownRight className="size-4" />,
+    tone: 'text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10',
+  },
+  'new-test': {
+    icon: <Sparkles className="size-4" />,
+    tone: 'text-sky-600 bg-sky-50 dark:text-sky-400 dark:bg-sky-500/10',
+  },
+};
+
+/** One square per run: green passed, amber flaky, red failed, grey skipped/absent. */
+export function HistoryDot({ result, title }: { result: LumynHistoryResult | null; title?: string }) {
+  const tone = !result
+    ? 'bg-slate-200 dark:bg-slate-800'
+    : result.s === 'failed'
+      ? 'bg-rose-500'
+      : result.s === 'passed'
+        ? result.f
+          ? 'bg-amber-400'
+          : 'bg-emerald-500'
+        : 'bg-slate-300 dark:bg-slate-600';
+  return <span title={title} className={cx('inline-block h-4 w-2.5 rounded-sm', tone)} />;
+}
+
+export function HistoryOverview({
+  report,
+  onChange,
+  onSelect,
+}: {
+  report: LumynReport;
+  onChange: (change: string) => void;
+  onSelect: (id: string) => void;
+}) {
+  const { t, locale } = useI18n();
+  const history = report.history;
+  if (!history) {
+    return (
+      <p className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-800">
+        <History className="size-4" />
+        {t.noPreviousRun}
+      </p>
+    );
+  }
+
+  const byId = new Map<string, LumynTest>();
+  for (const spec of report.specs) for (const test of spec.tests) byId.set(test.id, test);
+  const entries = Object.entries(history.tests);
+  const counts = new Map<string, number>();
+  for (const [, item] of entries) if (item.change) counts.set(item.change, (counts.get(item.change) ?? 0) + 1);
+
+  const unstable = entries
+    .filter(([, item]) => item.flakyScore > 0)
+    .sort((a, b) => b[1].flakyScore - a[1].flakyScore)
+    .slice(0, 5);
+  const slower = entries.filter(([, item]) => item.slowerThan).slice(0, 5);
+  const maxTotal = Math.max(...history.runs.map((run) => run.stats.total), 1);
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+          <History className="size-4 text-slate-400" />
+          {t.sinceLastRun}
+        </h3>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+          {CHANGE_ORDER.map((change) => (
+            <button
+              key={change}
+              onClick={() => onChange(change)}
+              disabled={!counts.get(change)}
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition enabled:hover:border-violet-300 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <span className={cx('rounded-lg p-1.5', CHANGE_STYLE[change].tone)}>{CHANGE_STYLE[change].icon}</span>
+              <span>
+                <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {counts.get(change) ?? 0}
+                </span>
+                <span className="text-xs text-slate-500">{t.changes[change]}</span>
+              </span>
+            </button>
+          ))}
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+            <span className="rounded-lg bg-slate-100 p-1.5 text-slate-500 dark:bg-slate-800">
+              <Trash2 className="size-4" />
+            </span>
+            <span>
+              <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
+                {history.removed.length}
+              </span>
+              <span className="text-xs text-slate-500">{t.removedTests}</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+          <TrendingUp className="size-4 text-slate-400" />
+          {t.trend}
+        </h3>
+        <div className="flex h-28 items-end gap-1 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+          {history.runs.map((run, i) => {
+            const { passed, failed, flaky, total } = run.stats;
+            const height = (total / maxTotal) * 100;
+            const current = i === history.runs.length - 1;
+            return (
+              <div
+                key={run.id}
+                title={`${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}`}
+                className={cx(
+                  'flex max-w-8 min-w-1.5 flex-1 flex-col-reverse overflow-hidden rounded-sm',
+                  current && 'ring-2 ring-violet-400 ring-offset-1 dark:ring-offset-slate-900',
+                )}
+                style={{ height: `${Math.max(height, 4)}%` }}
+              >
+                <span className="bg-emerald-500" style={{ height: `${((passed - flaky) / total) * 100}%` }} />
+                <span className="bg-amber-400" style={{ height: `${(flaky / total) * 100}%` }} />
+                <span className="bg-rose-500" style={{ height: `${(failed / total) * 100}%` }} />
+                <span className="flex-1 bg-slate-300 dark:bg-slate-600" />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {(unstable.length > 0 || slower.length > 0) && (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          {unstable.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Zap className="size-4 text-amber-500" />
+                {t.mostFlaky}
+              </h3>
+              <ul className="space-y-1">
+                {unstable.map(([id, item]) => (
+                  <li key={id}>
+                    <button
+                      onClick={() => onSelect(id)}
+                      title={t.flakyScoreExplain}
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-300">
+                        {byId.get(id)?.title ?? id}
+                      </span>
+                      <span className="flex gap-0.5">
+                        {item.results.slice(-10).map((result, j) => (
+                          <HistoryDot key={j} result={result} />
+                        ))}
+                      </span>
+                      <span className="w-10 text-right font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                        {Math.round(item.flakyScore * 100)}%
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {slower.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Snail className="size-4 text-slate-400" />
+                {t.slowerTests}
+              </h3>
+              <ul className="space-y-1">
+                {slower.map(([id, item]) => (
+                  <li key={id}>
+                    <button
+                      onClick={() => onSelect(id)}
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-300">
+                        {byId.get(id)?.title ?? id}
+                      </span>
+                      <span className="tabular-nums text-slate-500">
+                        {formatDuration(byId.get(id)?.durationMs ?? 0)}{' '}
+                        <span className="text-slate-400">
+                          ({t.usually} {formatDuration(item.slowerThan ?? 0)})
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

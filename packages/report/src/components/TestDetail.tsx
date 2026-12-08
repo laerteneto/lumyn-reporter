@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { LumynTest } from '@lumyn/schema';
+import type { LumynReportHistory, LumynTest } from '@lumyn/schema';
 import {
   ArrowLeft,
   Bug,
@@ -23,7 +23,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { assetUrl, cx, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
+import { assetUrl, cx, formatDate, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
+import { HistoryDot } from './HistoryOverview';
 import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
 import { Lightbox } from './Lightbox';
@@ -57,8 +58,19 @@ function Section({
   );
 }
 
-export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: ReportSpec; onBack: () => void }) {
-  const { t } = useI18n();
+export function TestDetail({
+  test,
+  spec,
+  history,
+  onBack,
+}: {
+  test: LumynTest;
+  spec: ReportSpec;
+  history?: LumynReportHistory;
+  onBack: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const testHistory = history?.tests[test.id];
   const [attemptIndex, setAttemptIndex] = useState(Math.max(test.attempts.length - 1, 0));
   const [preview, setPreview] = useState<{ src: string; caption: string } | null>(null);
 
@@ -171,6 +183,51 @@ export function TestDetail({ test, spec, onBack }: { test: LumynTest; spec: Repo
             );
           })}
         </div>
+      )}
+
+      {testHistory && (
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+          <span className="flex items-center gap-2">
+            <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{t.history}</span>
+            <span className="flex gap-0.5">
+              {testHistory.results.map((result, i) => {
+                const run = history?.runs[i];
+                return (
+                  <HistoryDot
+                    key={i}
+                    result={result}
+                    title={run ? `${formatDate(run.startedAt, locale)}${result ? ` · ${result.s}` : ''}` : undefined}
+                  />
+                );
+              })}
+            </span>
+            <span className="text-xs text-slate-400">{t.lastRuns(testHistory.results.length)}</span>
+          </span>
+          <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
+            <Zap className="size-3.5 text-amber-500" />
+            {t.flakyScore}:
+            <strong
+              className={cx(
+                'tabular-nums',
+                testHistory.flakyScore > 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-slate-700 dark:text-slate-300',
+              )}
+            >
+              {Math.round(testHistory.flakyScore * 100)}%
+            </strong>
+          </span>
+          {testHistory.change && (
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              {t.changes[testHistory.change]}
+            </span>
+          )}
+          {testHistory.slowerThan && (
+            <span className="text-xs text-slate-500">
+              {formatDuration(test.durationMs)} ({t.usually} {formatDuration(testHistory.slowerThan)})
+            </span>
+          )}
+        </section>
       )}
 
       {test.flaky && (

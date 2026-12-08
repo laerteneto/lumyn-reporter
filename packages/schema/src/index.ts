@@ -201,6 +201,75 @@ export interface LumynStats {
   passRate: number;
 }
 
+/** Result of one test in one past run (compact: history files keep many runs). */
+export interface LumynHistoryResult {
+  /** Final status. */
+  s: LumynStatus;
+  /** Duration in ms. */
+  d: number;
+  /** Passed only after a retry. */
+  f?: true;
+  /** Failure category of the last failed attempt. */
+  c?: LumynFailureCategory;
+}
+
+/** One past run, as kept in the history file. */
+export interface LumynHistoryRun {
+  /** Id of the run (several merged runs get a combined id). */
+  id: string;
+  startedAt: number;
+  durationMs: number;
+  stats: Pick<LumynStats, 'total' | 'passed' | 'failed' | 'flaky' | 'skipped' | 'pending' | 'passRate'>;
+  branch?: string;
+  commit?: string;
+  buildUrl?: string;
+  /** Results by test id. */
+  tests: Record<string, LumynHistoryResult>;
+}
+
+/** Contents of `history.json`: the most recent runs, oldest first. */
+export interface LumynHistory {
+  schemaVersion: typeof SCHEMA_VERSION;
+  runs: LumynHistoryRun[];
+}
+
+/** How a test behaved over the recent runs (current run included). */
+export interface LumynTestHistory {
+  /** Oldest first, current run last. `undefined` when the test did not exist in that run. */
+  results: Array<LumynHistoryResult | null>;
+  /**
+   * Share of runs (0–1) in which the test was unstable: passed only after a retry, or its result flipped back
+   * (passed → failed → passed). A single change — a bug introduced or fixed — does not count.
+   */
+  flakyScore: number;
+  /** Compared with the previous run. */
+  change?: 'new-failure' | 'fixed' | 'still-failing' | 'new-test';
+  /** Median duration in previous runs, when the test is now much slower. */
+  slowerThan?: number;
+}
+
+/** History section of the report: trend of the runs and per-test history. */
+export interface LumynReportHistory {
+  /** Previous runs + current run (last), without per-test details. */
+  runs: Array<Omit<LumynHistoryRun, 'tests'>>;
+  tests: Record<string, LumynTestHistory>;
+  /** Tests that existed in the previous run but not in this one. */
+  removed: Array<{ id: string }>;
+}
+
+/** Failed tests that share a cause: same kind of failure, same message template, same failing line. */
+export interface LumynFailureGroup {
+  id: string;
+  category?: LumynFailureCategory;
+  /** Error name and the first two lines of the message of the first test in the group. */
+  name: string;
+  message: string;
+  /** `file:line` where the tests failed, when known. */
+  location?: string;
+  /** Ids of the tests in the group. */
+  tests: string[];
+}
+
 /** Aggregated model consumed by the report UI. */
 export interface LumynReport {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -212,4 +281,8 @@ export interface LumynReport {
   environment: LumynEnvironment;
   stats: LumynStats;
   specs: Array<LumynSpecResult & { stats: LumynStats }>;
+  /** Present when history is enabled and at least one previous run exists. */
+  history?: LumynReportHistory;
+  /** Groups of failed tests with the same cause (only groups of two or more). */
+  failureGroups?: LumynFailureGroup[];
 }

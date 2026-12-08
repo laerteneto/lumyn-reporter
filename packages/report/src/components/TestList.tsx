@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { LumynTest } from '@lumyn/schema';
+import type { LumynReportHistory, LumynTest } from '@lumyn/schema';
 import { ChevronRight, FileCode2, Search, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx, formatDuration, type Facets, type Filter, type ReportSpec, type facetOptions } from '../utils';
@@ -22,6 +22,7 @@ interface Props {
   facets: Facets;
   onFacets: (facets: Facets) => void;
   options: ReturnType<typeof facetOptions>;
+  history?: LumynReportHistory;
 }
 
 function FacetSelect({
@@ -69,6 +70,7 @@ export function TestList({
   facets,
   onFacets,
   options,
+  history,
 }: Props) {
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -136,11 +138,25 @@ export function TestList({
           ))}
         </div>
         {(options.tags.length > 0 ||
+          options.changes.length > 0 ||
+          options.groups.length > 0 ||
           options.features.length > 0 ||
           options.severities.length > 0 ||
           options.projects.length > 1 ||
           options.categories.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
+            <FacetSelect
+              value={facets.group}
+              onChange={(group) => onFacets({ ...facets, group })}
+              placeholder={t.allGroups}
+              options={options.groups.map((g) => ({ value: g.id, label: g.label }))}
+            />
+            <FacetSelect
+              value={facets.change}
+              onChange={(change) => onFacets({ ...facets, change })}
+              placeholder={t.allChanges}
+              options={options.changes.map((c) => ({ value: c, label: t.changes[c] ?? c }))}
+            />
             <FacetSelect
               value={facets.tag}
               onChange={(tag) => onFacets({ ...facets, tag })}
@@ -244,8 +260,20 @@ export function TestList({
                         >
                           <StatusDot status={test.status} flaky={test.flaky} className="mt-1.5" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-slate-800 dark:text-slate-200">
-                              {test.title}
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-sm text-slate-800 dark:text-slate-200">{test.title}</span>
+                              {history?.tests[test.id]?.change && t.changeBadge[history.tests[test.id].change!] && (
+                                <span
+                                  className={cx(
+                                    'shrink-0 rounded px-1 text-[10px] font-medium',
+                                    history.tests[test.id].change === 'fixed'
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                                      : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
+                                  )}
+                                >
+                                  {t.changeBadge[history.tests[test.id].change!]}
+                                </span>
+                              )}
                             </span>
                             {parents && <span className="block truncate text-xs text-slate-400">{parents}</span>}
                           </span>

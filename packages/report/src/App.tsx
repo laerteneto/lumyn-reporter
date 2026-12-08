@@ -65,7 +65,7 @@ export function App({ report }: { report: LumynReport }) {
           tests: spec.tests.filter(
             (test) =>
               matchesFilter(test, filter) &&
-              matchesFacets(test, spec, facets) &&
+              matchesFacets(test, spec, facets, report.history, report.failureGroups) &&
               matchesQuery(test, spec, query.trim()),
           ),
         }))
@@ -127,6 +127,7 @@ export function App({ report }: { report: LumynReport }) {
               facets={facets}
               onFacets={setFacets}
               options={options}
+              history={report.history}
             />
           </div>
           <main
@@ -138,6 +139,7 @@ export function App({ report }: { report: LumynReport }) {
                 key={selected.test.id}
                 test={selected.test}
                 spec={selected.spec}
+                history={report.history}
                 onBack={() => select(undefined)}
               />
             ) : (
@@ -150,6 +152,14 @@ export function App({ report }: { report: LumynReport }) {
                 }}
                 onTag={(tag) => setFacets({ tag })}
                 onFeature={(feature) => setFacets({ feature })}
+                onGroup={(group) => {
+                  setFilter('all');
+                  setFacets({ group });
+                }}
+                onChange={(change) => {
+                  setFilter('all');
+                  setFacets({ change });
+                }}
               />
             )}
           </main>

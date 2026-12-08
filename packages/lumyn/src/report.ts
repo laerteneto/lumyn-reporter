@@ -8,6 +8,17 @@ import {
   type LumynSpecResult,
 } from '@lumyn/schema';
 import { categorizeFailure } from './categories.js';
+import { groupFailures } from './grouping.js';
+import {
+  HISTORY_DOCS_URL,
+  analyzeHistory,
+  historyRunFromReport,
+  loadHistory,
+  saveHistory,
+  updateHistory,
+  type LumynHistoryOptions,
+} from './history.js';
+import { detectCi } from './writer.js';
 import { stableId } from './ids.js';
 import { computeStats } from './stats.js';
 
@@ -205,6 +216,7 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
         : activeDuration(specs.map((s) => [s.startedAt, s.startedAt + s.durationMs])) || safeEnd - safeStart,
     ),
     specs: reportSpecs,
+    failureGroups: groupFailures(reportSpecs),
   };
 }
 
@@ -223,12 +235,54 @@ export interface WriteReportOptions extends BuildReportOptions {
   outDir: string;
   /** Contents of the report UI (single HTML file containing {@link DATA_PLACEHOLDER}). Default: the built-in UI. */
   templateHtml?: string;
+  /**
+   * History between runs: trends, flaky score, "since last run". Adapters turn it on by default with a local file
+   * (`.lumyn/history.json` in the project); `false` turns it off. `path` is required here.
+   */
+  history?: (LumynHistoryOptions & { path: string }) | false;
+}
+
+let warnedAboutCiHistory = false;
+
+/** Reads, compares and updates the history; returns the history section of the report. */
+function applyHistory(
+  report: LumynReport,
+  runIds: string[],
+  options: LumynHistoryOptions & { path: string },
+  outDir: string,
+) {
+  const current = historyRunFromReport(report, runIds);
+  const previous = loadHistory(options.path);
+  const section = analyzeHistory(previous?.runs ?? [], current);
+  const updated = updateHistory(previous, current, options.maxRuns);
+  saveHistory(options.path, updated);
+  // A copy next to the report, so publishing the report folder also publishes its history.
+  writeFileSync(join(outDir, 'history.json'), JSON.stringify(updated));
+
+  if (!options.storage && detectCi() && !warnedAboutCiHistory) {
+    warnedAboutCiHistory = true;
+    console.warn(
+      `[lumyn] History is kept in ${relative(process.cwd(), options.path) || options.path}, which is lost when this ` +
+        `CI job ends. Keep that folder between runs (e.g. a CI cache) or choose a storage — see ${HISTORY_DOCS_URL}`,
+    );
+  }
+  return section;
 }
 
 /** Builds the report and writes `index.html`, `report.json` and the attachments to `outDir`. */
 export function writeReport(options: WriteReportOptions): { report: LumynReport; indexFile: string } {
-  const report = buildReport(loadResults(options.resultsDir), options);
+  const loaded = loadResults(options.resultsDir);
+  const report = buildReport(loaded, options);
   mkdirSync(options.outDir, { recursive: true });
+  if (options.history) {
+    const runIds = loaded.runs.map((run) => run.runId);
+    report.history = applyHistory(
+      report,
+      runIds.length > 0 ? runIds : [stableId(...loaded.specs.map((s) => s.runId))],
+      options.history,
+      options.outDir,
+    );
+  }
 
   // Only remove what Lumyn owns: outDir may be a folder with other content.
   rmSync(join(options.outDir, 'attachments'), { recursive: true, force: true });

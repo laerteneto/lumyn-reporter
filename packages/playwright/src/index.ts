@@ -28,9 +28,11 @@ import {
   generateReportSafely,
   metaFromAnnotations,
   normalizeStatus,
+  resolveHistoryOptions,
   stableId,
   toPosix,
   type LumynAttachment,
+  type LumynHistoryOptions,
   type LumynAttempt,
   type LumynConsoleEntry,
   type LumynError,
@@ -53,6 +55,11 @@ export interface LumynPlaywrightOptions {
   generateReport?: boolean;
   /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1', Server: 'staging' }`. */
   environment?: Record<string, string>;
+  /**
+   * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
+   * In CI keep that folder between runs or choose a storage; `false` turns history off.
+   */
+  history?: LumynHistoryOptions | false;
 }
 
 /** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
@@ -368,6 +375,7 @@ export default class LumynReporter implements Reporter {
       outDir: this.reportDir,
       title: this.options.reportTitle,
       generator: { name: 'playwright-lumyn-reporter', version: adapterVersion() },
+      history: resolveHistoryOptions(this.options.history, this.baseDir),
     });
   }
 }

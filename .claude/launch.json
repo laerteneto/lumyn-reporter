@@ -24,6 +24,18 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@lumyn/report", "dev", "--port", "5173"],
       "port": 5173
+    },
+    {
+      "name": "jest-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4176", "-d", "examples/jest-demo/lumyn-report"],
+      "port": 4176
+    },
+    {
+      "name": "vitest-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4177", "-d", "examples/vitest-demo/lumyn-report"],
+      "port": 4177
     }
   ]
 }

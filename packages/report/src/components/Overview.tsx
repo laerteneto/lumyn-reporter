@@ -20,6 +20,8 @@ import {
 import { useI18n } from '../i18n';
 import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration } from '../utils';
 import { EnvironmentPanel } from './EnvironmentPanel';
+import { FailureGroups } from './FailureGroups';
+import { HistoryOverview } from './HistoryOverview';
 import { groupResults, ResultBars } from './ResultBars';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
@@ -38,12 +40,16 @@ export function Overview({
   onCategory,
   onTag,
   onFeature,
+  onChange,
+  onGroup,
 }: {
   report: LumynReport;
   onSelect: (id: string) => void;
   onCategory: (category: string) => void;
   onTag: (tag: string) => void;
   onFeature: (feature: string) => void;
+  onChange: (change: string) => void;
+  onGroup: (group: string) => void;
 }) {
   const { t } = useI18n();
   const failures: Array<{ test: LumynTest; spec: string; project?: string }> = [];
@@ -126,6 +132,8 @@ export function Overview({
 
   return (
     <div className="space-y-8">
+      <HistoryOverview report={report} onChange={onChange} onSelect={onSelect} />
+
       {specErrors.map((spec) => (
         <div
           key={spec.id}
@@ -151,6 +159,8 @@ export function Overview({
           <ul className="space-y-2">{failures.map((f) => row(f, 'failed'))}</ul>
         )}
       </section>
+
+      <FailureGroups report={report} onGroup={onGroup} />
 
       {categoryCounts.size > 0 && (
         <section className="space-y-3">

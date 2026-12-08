@@ -74,14 +74,15 @@ Already have your own fixtures? Merge them: `base.extend(lumynFixtures)` (`lumyn
 
 ## Options
 
-| Option           | Default             | Description                                                         |
-| ---------------- | ------------------- | ------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`     | Raw results (one JSON per spec file and project + attachments)      |
-| `reportDir`      | `lumyn-report`      | Generated HTML report                                               |
-| `reportTitle`    | `Lumyn Test Report` | Title shown in the report                                           |
-| `cleanResults`   | `true`              | Delete previous results when the run starts                         |
-| `generateReport` | `true`              | Build the HTML report when the run ends                             |
-| `environment`    | —                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }` |
+| Option           | Default                           | Description                                                                                                  |
+| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `resultsDir`     | `lumyn-results`                   | Raw results (one JSON per spec file and project + attachments)                                               |
+| `reportDir`      | `lumyn-report`                    | Generated HTML report                                                                                        |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                    |
+| `cleanResults`   | `true`                            | Delete previous results when the run starts                                                                  |
+| `generateReport` | `true`                            | Build the HTML report when the run ends                                                                      |
+| `environment`    | —                                 | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                          |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score); `false` turns it off — see [History](../lumyn/README.md#history) |
 
 ## Notes
 

@@ -12,10 +12,12 @@ for developers and QA to debug. One self-contained HTML file: open it with a dou
 
 - **Summary anyone can read**: pass rate, failed / flaky / skipped, duration, failures at a glance
 - **Why it failed**: every failure classified in plain language — assertion, element not found, application
-  error, network, timeout
+  error, network, timeout — and failures with the same cause grouped together
 - **Deep debugging**: every command/action as a step (grouped by hook), errors with the code frame of the failing
   line, screenshots per attempt, videos, Playwright traces, browser console and uncaught exceptions
 - **Flaky tests**: retries shown as attempts, flaky tests detected automatically
+- **History**: what changed since the last run (new failures, fixed), pass-rate trend, flaky score and tests that
+  became slower — kept locally by default, easy to keep in CI
 - **Metadata**: severity, owner, description, issue / test-case links, parameters of data-driven tests,
   epic › feature › story, custom steps and attachments, plus your own environment values
 - **Filters and charts**: search, status, tag, feature, severity, browser and failure reason; slowest tests,

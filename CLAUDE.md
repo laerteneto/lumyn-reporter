@@ -11,8 +11,8 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
   pelo hook `commit-msg` e pelo CI. Escopos sugeridos: lumyn, cypress, playwright, report, schema, demo, ci, deps.
 - Antes de entregar qualquer mudança, rodar `pnpm check` (tipos, ESLint, Prettier, Markdown, testes).
 - **Todo recurso visível para o usuário só está pronto com documentação** (README do pacote afetado e, se for
-  configuração de CI, o guia de CI do `lumyn`). Ex.: o histórico (Fase 3) precisa documentar o padrão local, a opção
-  `history.storage` com exemplo de cada armazenamento e o aviso no CI, que aponta para essa documentação.
+  configuração de CI, o guia de CI do `lumyn`). Ex.: o histórico documenta o padrão local, a opção `history.storage`,
+  os exemplos de cache por provedor de CI e o aviso no CI, que aponta para essa documentação.
 - **Commit, push ou publicação no npm só quando o usuário pedir.**
 - O usuário define nomes e escopo; antes de mudar nomes de pacotes ou o roadmap, perguntar.
 
@@ -51,8 +51,11 @@ roadmap: [PLAN.md](PLAN.md). Uso e desenvolvimento: [README.md](README.md).
 
 ## Estado atual
 
-- **Fases 0, 1 e 2 concluídas** (detalhes em PLAN.md › Progresso). **Próxima: Fase 3** — diferenciais (replay,
-  histórico, flaky score, agrupamento de falhas, Visão Executiva) e README com imagens e tabela comparativa.
+- **Fases 0, 1 e 2 concluídas; Fase 3 em andamento** (detalhes em PLAN.md › Progresso). Histórico local feito
+  (`history.ts` no núcleo: `analyzeHistory`, `flakyScore`, `updateHistory`; opção `history` nos 4 adaptadores; CLI
+  `--history`). Histórico no CI = pasta `.lumyn` no cache do CI (decisão do usuário: sem armazenamentos remotos).
+  Agrupamento de falhas feito (`grouping.ts`: assinatura = categoria + mensagem normalizada + `arquivo:linha`).
+  Falta: replay, Visão Executiva, README com imagens e tabela comparativa.
   - Adaptadores: Cypress, Playwright, Jest e Vitest. Testes: `pnpm test` (Vitest, 43 testes).
   - Demos verificados por `scripts/verify-report.mjs` contra `examples/*/lumyn.expected.json`: Cypress em Electron,
     Chrome, Edge, Firefox e WebKit; Playwright em Chromium, Firefox e WebKit; Jest; Vitest.

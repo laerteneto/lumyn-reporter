@@ -20,10 +20,12 @@ import {
   extractTags,
   generateReportSafely,
   locationInStack,
+  resolveHistoryOptions,
   stableId,
   stripAnsi,
   toPosix,
   type LumynAttempt,
+  type LumynHistoryOptions,
   type LumynError,
   type LumynRuntimeEvent,
   type LumynSpecResult,
@@ -45,6 +47,11 @@ export interface LumynJestOptions {
   generateReport?: boolean;
   /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1' }`. */
   environment?: Record<string, string>;
+  /**
+   * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
+   * In CI keep that folder between runs or choose a storage; `false` turns history off.
+   */
+  history?: LumynHistoryOptions | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -241,6 +248,7 @@ export default class LumynJestReporter {
       outDir: resolve(this.rootDir, this.options.reportDir ?? 'lumyn-report'),
       title: this.options.reportTitle,
       generator: { name: 'jest-lumyn-reporter', version: adapterVersion() },
+      history: resolveHistoryOptions(this.options.history, this.rootDir),
     });
   }
 

@@ -110,15 +110,16 @@ Then `npx cypress run --browser webkit`.
 
 ## Options
 
-| Option           | Default             | Description                                                         |
-| ---------------- | ------------------- | ------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`     | Raw results (one JSON per spec + attachments)                       |
-| `reportDir`      | `lumyn-report`      | Generated HTML report                                               |
-| `reportTitle`    | `Lumyn Test Report` | Title shown in the report                                           |
-| `cleanResults`   | `true`              | Delete previous results when the run starts                         |
-| `generateReport` | `true`              | Build the HTML report at the end of `cypress run`                   |
-| `includeVideo`   | `true`              | Copy spec videos into the report (needs `video: true`)              |
-| `environment`    | —                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }` |
+| Option           | Default                           | Description                                                                                                  |
+| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `resultsDir`     | `lumyn-results`                   | Raw results (one JSON per spec + attachments)                                                                |
+| `reportDir`      | `lumyn-report`                    | Generated HTML report                                                                                        |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                    |
+| `cleanResults`   | `true`                            | Delete previous results when the run starts                                                                  |
+| `generateReport` | `true`                            | Build the HTML report at the end of `cypress run`                                                            |
+| `includeVideo`   | `true`                            | Copy spec videos into the report (needs `video: true`)                                                       |
+| `environment`    | —                                 | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                          |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score); `false` turns it off — see [History](../lumyn/README.md#history) |
 
 ## CLI
 

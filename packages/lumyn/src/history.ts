@@ -1,0 +1,160 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import {
+  SCHEMA_VERSION,
+  type LumynHistory,
+  type LumynHistoryResult,
+  type LumynHistoryRun,
+  type LumynReport,
+  type LumynReportHistory,
+  type LumynTestHistory,
+} from '@lumyn/schema';
+import { stableId } from './ids.js';
+
+export const DEFAULT_HISTORY_RUNS = 20;
+export const HISTORY_DOCS_URL =
+  'https://github.com/laerteneto/lumyn-reporter/blob/main/packages/lumyn/README.md#history';
+
+/** Where the history lives. `local` (default): a JSON file kept between runs (in CI, cache its folder). */
+export type LumynHistoryStorage = 'local';
+
+export interface LumynHistoryOptions {
+  /** Where history is kept. Default: `local`. Setting it explicitly also silences the CI warning. */
+  storage?: LumynHistoryStorage;
+  /** History file for the `local` storage. Default: `.lumyn/history.json` in the project. */
+  path?: string;
+  /** How many runs to keep. Default: 20. */
+  maxRuns?: number;
+}
+
+/** A slower run must be at least this much slower than the median of previous runs to be reported. */
+const SLOWER_RATIO = 1.5;
+const SLOWER_MIN_MS = 1_000;
+const SLOWER_MIN_SAMPLES = 3;
+
+export function loadHistory(path: string): LumynHistory | undefined {
+  if (!existsSync(path)) return undefined;
+  try {
+    const history = JSON.parse(readFileSync(path, 'utf8')) as LumynHistory;
+    return Array.isArray(history.runs) ? history : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveHistory(path: string, history: LumynHistory): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(history));
+}
+
+/** The current report as a history entry. `runIds`: the runs it was built from (merged runs share one entry). */
+export function historyRunFromReport(report: LumynReport, runIds: string[]): LumynHistoryRun {
+  const tests: Record<string, LumynHistoryResult> = {};
+  for (const spec of report.specs) {
+    for (const test of spec.tests) {
+      const failed = [...test.attempts].reverse().find((a) => a.status === 'failed' && a.category);
+      tests[test.id] = {
+        s: test.status,
+        d: Math.round(test.durationMs),
+        ...(test.flaky ? { f: true as const } : {}),
+        ...(test.status === 'failed' && failed?.category ? { c: failed.category } : {}),
+      };
+    }
+  }
+  const { total, passed, failed, flaky, skipped, pending, passRate } = report.stats;
+  return {
+    id: runIds.length === 1 ? runIds[0] : stableId(...[...runIds].sort()),
+    startedAt: report.startedAt,
+    durationMs: Math.round(report.stats.wallClockMs),
+    stats: { total, passed, failed, flaky, skipped, pending, passRate },
+    branch: report.environment.ci?.branch,
+    commit: report.environment.ci?.commit,
+    buildUrl: report.environment.ci?.buildUrl,
+    tests,
+  };
+}
+
+/** Adds (or replaces, when regenerated) the run and keeps the most recent `maxRuns`. */
+export function updateHistory(
+  history: LumynHistory | undefined,
+  run: LumynHistoryRun,
+  maxRuns = DEFAULT_HISTORY_RUNS,
+): LumynHistory {
+  const runs = (history?.runs ?? []).filter((r) => r.id !== run.id);
+  runs.push(run);
+  runs.sort((a, b) => a.startedAt - b.startedAt);
+  return { schemaVersion: SCHEMA_VERSION, runs: runs.slice(-Math.max(1, maxRuns)) };
+}
+
+const ran = (result: LumynHistoryResult | null | undefined): result is LumynHistoryResult =>
+  !!result && (result.s === 'passed' || result.s === 'failed');
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/**
+ * Flaky score: share of the runs in which the test was unstable — it passed only after a retry, or its result
+ * flipped back (passed → failed → passed, or the opposite). A single change (a bug introduced, or a bug fixed) is not
+ * instability. Runs where it was skipped do not count.
+ */
+export function flakyScore(results: Array<LumynHistoryResult | null>): number {
+  const executed = results.filter(ran);
+  if (executed.length === 0) return 0;
+  let unstable = 0;
+  executed.forEach((result, i) => {
+    // Flipped back: different from the previous run, and that previous result was itself a change from this one.
+    const flippedBack =
+      i > 1 && result.s !== executed[i - 1].s && executed.slice(0, i - 1).some((r) => r.s === result.s);
+    if (result.f || flippedBack) unstable += 1;
+  });
+  return Math.round((unstable / executed.length) * 100) / 100;
+}
+
+/** Compares the current run with the previous ones. Returns nothing on the first run. */
+export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistoryRun): LumynReportHistory | undefined {
+  const past = previous.filter((r) => r.id !== current.id).sort((a, b) => a.startedAt - b.startedAt);
+  if (past.length === 0) return undefined;
+  const last = past[past.length - 1];
+
+  const tests: Record<string, LumynTestHistory> = {};
+  for (const [id, result] of Object.entries(current.tests)) {
+    const results = [...past.map((run) => run.tests[id] ?? null), result];
+    const before = last.tests[id];
+    let change: LumynTestHistory['change'];
+    if (!before) change = 'new-test';
+    else if (result.s === 'failed')
+      change = before.s === 'failed' ? 'still-failing' : before.s === 'passed' ? 'new-failure' : undefined;
+    else if (result.s === 'passed' && before.s === 'failed') change = 'fixed';
+
+    const durations = past
+      .map((run) => run.tests[id])
+      .filter((r) => r?.s === 'passed' && r.d > 0)
+      .map((r) => r!.d);
+    let slowerThan: number | undefined;
+    if (result.s === 'passed' && durations.length >= SLOWER_MIN_SAMPLES) {
+      const usual = median(durations);
+      if (result.d > Math.max(usual * SLOWER_RATIO, usual + SLOWER_MIN_MS)) slowerThan = Math.round(usual);
+    }
+    tests[id] = { results, flakyScore: flakyScore(results), change, slowerThan };
+  }
+
+  return {
+    runs: [...past, current].map(({ tests: _tests, ...run }) => run),
+    tests,
+    removed: Object.keys(last.tests)
+      .filter((id) => !(id in current.tests))
+      .map((id) => ({ id })),
+  };
+}
+
+/** Adapters: turns the `history` option into what `writeReport` needs (paths resolved from the project root). */
+export function resolveHistoryOptions(
+  option: LumynHistoryOptions | false | undefined,
+  root: string,
+): (LumynHistoryOptions & { path: string }) | false {
+  if (option === false) return false;
+  return { ...option, path: resolve(root, option?.path ?? '.lumyn/history.json') };
+}

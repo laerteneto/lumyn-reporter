@@ -14,6 +14,7 @@ const HELP = `
     -r, --results <dir>   Results directory, repeatable to merge machines (default: lumyn-results)
     -o, --output <dir>    Report directory    (default: lumyn-report)
     -t, --title <text>    Report title
+        --history <file>  Compare with previous runs and update this history file (e.g. .lumyn/history.json)
         --open            Open the report after generating it
     -h, --help            Show this help
     -v, --version         Show the version
@@ -71,6 +72,8 @@ function main(): number {
       resultsDir,
       outDir,
       title: typeof flags.title === 'string' ? flags.title : undefined,
+      history:
+        typeof flags.history === 'string' && flags.history ? { storage: 'local', path: resolve(flags.history) } : false,
     });
     const s = report.stats;
     console.log(

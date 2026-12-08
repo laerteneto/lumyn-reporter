@@ -42,14 +42,16 @@ fino por framework**. Diferente do Allure, o adaptador já gera o relatório no 
 
 ### Histórico sem dor
 
-10. `.lumyn/history.json` com adaptadores: local, `gh-pages`, artefato do GitHub Actions, S3
-    - **Quem escolhe o armazenamento é o usuário**, com uma linha de configuração
-      (ex.: `history: { storage: 'gh-pages' | 'artifact' | 's3' }`).
+10. `.lumyn/history.json` guardado localmente; no CI, a pasta `.lumyn` é mantida com o cache do próprio CI.
+    - **Decisão (dez/2026): só local + cache do CI**, por simplicidade. Armazenamentos remotos (`gh-pages`, artefato
+      do GitHub Actions, S3) saíram do plano e só voltam se alguém pedir; a opção `history.storage` continua existindo
+      (hoje só `'local'`) para permitir isso no futuro.
     - **Padrão sem configuração: histórico local** (pasta do projeto) — funciona na hora na máquina de quem testa.
     - **Aviso no CI:** se o Lumyn detectar um CI sem armazenamento configurado, avisa que o histórico não vai
       sobreviver entre execuções e aponta a documentação.
-    - **Documentação obrigatória na entrega:** seção "Histórico" no README do `lumyn` (padrão, `history.storage`,
-      exemplo de cada armazenamento), exemplos no guia de CI e a opção na tabela de cada adaptador.
+    - **Documentação obrigatória na entrega:** seção "History" no README do `lumyn` (padrão, `history.storage`,
+      exemplos de cache em GitHub Actions, GitLab, CircleCI, Azure DevOps e Jenkins, limitações do cache) e a opção na
+      tabela de cada adaptador.
 11. Tendências: taxa de sucesso, regressão de duração, testes novos/removidos
 
 ### Não técnicos
@@ -142,8 +144,12 @@ Lançamento público recomendado ao fim da Fase 3.
   tentativas/retries e flaky, erros com trecho de código gerado a partir do arquivo-fonte, diff colorido, console
   (Vitest), API opcional `lumyn.meta / step / attach` comum aos dois, demos em JS e TS, testes e jobs no CI. O núcleo
   ganhou `codeFrameFromSource`, `createRuntimeApi` e a separação de specs de frameworks diferentes ao mesclar.
-- **Próxima: Fase 3** — diferenciais (replay, histórico, flaky score, agrupamento de falhas, Visão Executiva) e o
-  README com imagens e tabela comparativa.
+- **Fase 3 — em andamento.** Feito: histórico entre execuções com armazenamento local padrão (`.lumyn/history.json`,
+  20 execuções), "desde a última execução" (falhas novas, corrigidos, continuam falhando, novos, removidos), tendência
+  da taxa de sucesso, flaky score (retentativa ou resultado que vai e volta; uma correção ou regressão isolada não
+  conta), testes que ficaram mais lentos, filtro por mudança, aviso no CI e documentação (incluindo cache no CI).
+  Agrupamento de falhas com a mesma causa (tipo de falha + mensagem normalizada + linha do código), com seção no
+  resumo e filtro. Falta: replay, Visão Executiva, README com imagens e tabela comparativa.
 
 ## Compatibilidade
 

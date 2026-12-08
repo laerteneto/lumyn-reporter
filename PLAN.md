@@ -39,6 +39,20 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
    to the application; "started failing at commit X", "fails only on Firefox" and "same error in 5 tests" come from
    the history and the failure groups. It works offline, with no setup and no cost. Each rule has a fixed text, so
    the suggestion is general: the rules don't read the logic of the user's code.
+   - **Documentation required on delivery:** a section in the `lumyn` README that says, in plain words:
+     - there is no AI behind it, and **it costs the user nothing**: no API key, no account, no usage billed, no
+       internet. This is a selling point, so it is stated up front and not buried in a note;
+     - it runs on the user's machine when the report is generated, and nothing is sent anywhere;
+     - how it reaches a conclusion: fixed rules over data Lumyn already collected (the error, the steps, the
+       console, the network, the history and the failure groups);
+     - the list of rules, each with the signal it looks at and the suggestion it gives;
+     - the limit: it is a likely cause, not a diagnosis, because the rules don't read the logic of the user's code.
+     - where to go from there: Lumyn has no AI, but it prepares the failures for the AI the user already has
+       (item 4). The `failures.md` file next to the report and the "Copy for AI" button carry the errors in a short,
+       clean form, so that assistant can give a deeper analysis. Say that this was a deliberate choice, so that
+       Lumyn can stay free, with no costs.
+   - **A notice in the report itself**, next to each suggestion ("Suggested by automatic rules, no AI"), with a link
+     to that README section. Many readers of a report never open the README.
 4. Hand the failure to the AI the user already has, with no integration to maintain (Dec 2026 decision). The same
    text is offered in two ways:
    - a **"Copy for AI" button** on each failed test, with the error, steps, code frame, console and the test's

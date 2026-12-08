@@ -1,5 +1,5 @@
 # Dependency updates (Dependabot). Security fixes are opened as soon as an alert appears; everything else weekly.
-# Note: the Playwright Docker image tag in .github/workflows/ci.yml must match @playwright/test — Dependabot does not
+# Note: the Playwright Docker image tag in .github/workflows/ci.yml must match @playwright/test, and Dependabot does not
 # update it. If they drift apart, the Playwright jobs fail and point to the tag to bump.
 version: 2
 updates:

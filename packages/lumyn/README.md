@@ -1,10 +1,10 @@
 # lumyn
 
-**Lumyn** is the test report that explains _why_ a test failed — for developers, QA and
-non-technical teammates alike. One self-contained HTML file: open it with a double click, no server.
+Lumyn is a test report that tells you **why** a test failed. It is written for developers and QA, and also for
+teammates who don't write tests. The report is a single HTML file you open with a double click, no server needed.
 
-This is the **core** package. It contains the results format, the report generator, the report UI and
-the `lumyn` CLI. To collect results, add the adapter for your framework:
+This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
+results, add the adapter for your test framework:
 
 | Framework   | Adapter                                                |
 | ----------- | ------------------------------------------------------ |
@@ -13,7 +13,7 @@ the `lumyn` CLI. To collect results, add the adapter for your framework:
 | Jest 29+    | [`jest-lumyn-reporter`](../jest/README.md)             |
 | Vitest 5+   | [`vitest-lumyn-reporter`](../vitest/README.md)         |
 
-Adapters depend on `lumyn` and generate the report automatically at the end of the run.
+The adapters already depend on `lumyn` and build the report on their own when the run ends.
 
 ## CLI
 
@@ -23,8 +23,8 @@ npx lumyn generate -r lumyn-results --history .lumyn/history.json   # compare wi
 npx lumyn open lumyn-report
 ```
 
-Running tests on several CI machines, or with several frameworks? Pass every results folder — they are
-merged into one report (specs split across shards are combined, attachment names never collide):
+If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
+single report. Specs split across shards are put back together, and attachment names never clash.
 
 ```bash
 npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r playwright/lumyn-results
@@ -32,22 +32,23 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r play
 
 ## History
 
-Every run is compared with the previous ones:
+Each run is compared with the previous ones. The report shows:
 
-- **Since the last run**: new failures, fixed tests, tests still failing, new and removed tests.
-- **Pass-rate trend** of the last runs.
-- **Flaky score** per test: the share of recent runs in which it was unstable — it passed only after a retry, or it
-  went back and forth between passing and failing. A bug introduced or fixed (a single change) does not count.
-- **Became slower**: tests much slower than their usual (median) duration.
+- what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests;
+- the pass-rate trend of the last runs;
+- a flaky score for each test, which is the share of recent runs in which the test was unstable (it passed only after
+  a retry, or it kept going back and forth between passing and failing). A single change, like a bug being introduced
+  or fixed, doesn't count;
+- tests that got much slower than their usual (median) duration.
 
-History is **on by default** and kept in a local file, `.lumyn/history.json` in your project (the last 20 runs). It
-works right away on your machine; add `.lumyn/` to `.gitignore`. A copy (`history.json`) is also written next to the
-report.
+History is on by default. It is kept in `.lumyn/history.json` inside your project, with the last 20 runs, so it works
+right away on your machine. Add `.lumyn/` to your `.gitignore`. A copy named `history.json` is also written next to
+the report.
 
 ```js
-// any adapter (cypress-lumyn-reporter, playwright-lumyn-reporter, jest-lumyn-reporter, vitest-lumyn-reporter)
+// in any adapter (cypress-lumyn-reporter, playwright-lumyn-reporter, jest-lumyn-reporter, vitest-lumyn-reporter)
 history: {
-  storage: 'local', // where history is kept (the only storage for now; setting it also silences the CI warning)
+  storage: 'local', // where history is kept: the only option for now (setting it also silences the CI warning)
   path: '.lumyn/history.json', // default
   maxRuns: 20, // default
 },
@@ -56,12 +57,12 @@ history: {
 
 ### History in CI
 
-A CI job starts from a clean machine, so the history file must be kept between runs. When Lumyn runs in CI and
-`history.storage` was not set, it prints a warning pointing here. Keep the `.lumyn` folder with your CI cache and set
-`history: { storage: 'local' }`:
+A CI job starts on a clean machine, so the history file has to be kept from one run to the next. If Lumyn runs in CI
+and `history.storage` is not set, it prints a warning with a link to this section. Keep the `.lumyn` folder in your CI
+cache and set `history: { storage: 'local' }`:
 
 ```yaml
-# GitHub Actions — restore the latest history of the branch (a new branch starts from main's), save the new one
+# GitHub Actions: restore the latest history of the branch (a new branch starts from main's), then save the new one
 - uses: actions/cache@v6
   with:
     path: .lumyn
@@ -105,37 +106,40 @@ e2e:
 - script: npx jest
 ```
 
-On Jenkins the workspace usually persists between builds of the same job, so the local file keeps working.
+On Jenkins the workspace usually stays between builds of the same job, so the local file keeps working.
 
-Good to know: CI caches can expire (on GitHub, after 7 days without use) — history then simply starts again, and
-the report keeps working.
+CI caches can expire (on GitHub, after 7 days without use). When that happens the history starts over and the report
+keeps working.
 
 ### Per branch or for the whole project?
 
-Lumyn itself does not look at branches: it compares with the runs in the history file it finds. So the scope of the
-history is decided by **where that file is kept**:
+Lumyn doesn't look at branches. It compares the run with whatever is in the history file it finds, so the scope of
+the history depends on where that file is kept.
 
-- **On your machine** there is one history for the project folder, whatever branch you are on. Switching branches
-  and running tests adds to the same history, so "since the last run" may show differences that come from the branch
-  switch. Each run records its branch and commit (in CI), visible when hovering the trend bars.
-- **In CI** the scope is the **cache key**. The examples above include the branch, so **each branch has its own
-  history** — recommended: "new failure" and "fixed" then compare runs of the same code line, and an experimental
-  branch does not pollute `main`'s trend. The second restore key lets a new branch start from `main`'s history.
-- **One history for everything**: use a key without the branch (e.g. `lumyn-history-${{ github.run_id }}` with
-  `restore-keys: lumyn-history-`). On GitHub Actions a branch can only read caches from itself and the default branch,
-  so a shared history across all branches is not fully possible there; other providers vary.
+On your machine there is one history for the project folder, whatever branch you are on. If you switch branches and
+run the tests, the results go into the same history, and "since the last run" may show differences that come from the
+branch switch. Each run stores its branch and commit (in CI), which you can see by hovering over the trend bars.
 
-Merging machines with the CLI? Turn history off in the adapters (`history: false`) and let the merge step keep it:
-`npx lumyn generate -r … --history .lumyn/history.json`.
+In CI the scope comes from the cache key. The examples above include the branch, so each branch gets its own history.
+That's what we recommend: "new failure" and "fixed" then compare runs of the same line of work, and an experimental
+branch doesn't mess up the trend of `main`. The second restore key lets a new branch start from `main`'s history.
+
+For a single history shared by all branches, use a key without the branch (for example
+`lumyn-history-${{ github.run_id }}` with `restore-keys: lumyn-history-`). Keep in mind that on GitHub Actions a branch
+can only read caches from itself and from the default branch, so a history shared by every branch isn't fully
+possible there. Other providers have their own rules.
+
+If you merge machines with the CLI, turn history off in the adapters (`history: false`) and let the merge step keep
+it: `npx lumyn generate -r … --history .lumyn/history.json`.
 
 ## Using it in CI
 
-Lumyn runs inside your test framework and only writes files (`lumyn-results/`, `lumyn-report/`), so it works
-the same locally and on any CI provider. Keep `lumyn-report/` as a build artifact: anyone can download it and
-open `index.html` with a double click.
+Lumyn runs inside your test framework and only writes files (`lumyn-results/` and `lumyn-report/`), so it behaves the
+same on your machine and on any CI provider. Keep `lumyn-report/` as a build artifact: anyone can download it and open
+`index.html` with a double click.
 
-Branch, commit and a link to the build appear in the report header automatically on GitHub Actions, GitLab CI,
-Jenkins, CircleCI, Azure DevOps, Bitbucket Pipelines, Buildkite and TeamCity.
+On GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure DevOps, Bitbucket Pipelines, Buildkite and TeamCity the report
+header also shows the branch, the commit and a link to the build.
 
 ```yaml
 # GitHub Actions
@@ -157,47 +161,48 @@ e2e:
     paths: [lumyn-report/]
 ```
 
-**Jenkins**: archive the folder with `archiveArtifacts artifacts: 'lumyn-report/**', allowEmptyArchive: true`.
-If you view it through the _HTML Publisher_ plugin, Jenkins' default Content Security Policy blocks JavaScript
-and the report renders blank (the same happens with other single-page reports). Prefer configuring a
-[Resource Root URL](https://www.jenkins.io/doc/book/security/user-content/#resource-root-url) — files are then
-served from a separate domain without that restriction — or download the artifact and open it locally. Relaxing
-`hudson.model.DirectoryBrowserSupport.CSP` also works but weakens Jenkins' protection for every archived file.
+On Jenkins, archive the folder with `archiveArtifacts artifacts: 'lumyn-report/**', allowEmptyArchive: true`. If you
+open it through the _HTML Publisher_ plugin, Jenkins' default Content Security Policy blocks JavaScript and the page
+stays blank (this happens with other single-page reports too). The best fix is to set up a
+[Resource Root URL](https://www.jenkins.io/doc/book/security/user-content/#resource-root-url), which serves those
+files from a separate domain without that restriction. You can also download the artifact and open it on your
+machine. Relaxing `hudson.model.DirectoryBrowserSupport.CSP` works as well, but it weakens Jenkins' protection for
+every archived file.
 
-**Parallel machines / shards**: upload each machine's `lumyn-results/` and merge them in a final job with
-`npx lumyn generate -r results-1 -r results-2 …` (see the CLI section).
+With parallel machines or shards, upload the `lumyn-results/` folder of each machine and merge them in a final job
+with `npx lumyn generate -r results-1 -r results-2 …` (see the CLI section).
 
 ## Why it failed
 
-Every failed attempt gets a category, detected from the error, explained in plain language in the report:
-`assertion`, `element` (not found / not visible / not clickable), `timeout`, `app-error` (uncaught exception
-in the application), `network` and `other`. Use `categorizeFailure(error)` in your own tooling.
+Each failed attempt gets a category, worked out from the error and explained in plain words in the report:
+`assertion`, `element` (not found, not visible or not clickable), `timeout`, `app-error` (an uncaught exception in the
+application), `network` and `other`. `categorizeFailure(error)` is exported if you want to use it in your own tools.
 
 ### Failures with the same cause
 
-Failed tests that share a cause are grouped in the report ("3 tests failed with this error — fixing one probably
-fixes them all"), and the test list can be filtered by group. Two failures share a cause when they have the same kind
-of failure, the same message once numbers and ids are ignored (`expected 5.5` and `expected 7.1` look alike), and the
-same failing line of code. Typical groups: the same test failing in several browsers, or many tests broken by one
-shared helper or page object. Use `groupFailures(specs)` in your own tooling.
+Failed tests that share a cause are shown together in the report ("3 tests failed with this error. Fixing one
+probably fixes them all."), and the test list can be filtered by that group. Two failures share a cause when they are
+the same kind of failure, have the same message once numbers and ids are ignored (`expected 5.5` and `expected 7.1`
+count as the same), and fail on the same line of code. The usual cases are the same test failing in several
+browsers, and many tests broken by one shared helper or page object. `groupFailures(specs)` is exported too.
 
 ## Writing an adapter
 
-Any test framework can produce a Lumyn report. Collect the results, then use the core API:
+Any test framework can produce a Lumyn report. Collect the results and use the core API:
 
 ```ts
 import { ResultsWriter, SCHEMA_VERSION, writeReport } from 'lumyn';
 
 const writer = new ResultsWriter('lumyn-results');
-writer.prepare(); // clean previous results
+writer.prepare(); // removes previous results
 writer.writeSpec({ schemaVersion: SCHEMA_VERSION /* … LumynSpecResult */ });
 writer.writeRun({ schemaVersion: SCHEMA_VERSION /* … LumynRunInfo */ });
 writeReport({ resultsDir: 'lumyn-results', outDir: 'lumyn-report' });
 ```
 
-All types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep`…) are exported from `lumyn`.
+All the types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep` and the rest) are exported from `lumyn`.
 
-Helpers for adapters: `codeFrameFromSource(file, line, column)` builds a code frame from the source file,
-`locationInStack(stack, file)` finds the failing line of a test file, `categorizeFailure(error)` explains a failure,
-`metaFromAnnotations(...)` maps annotations to metadata, and `createRuntimeApi(emit)` gives tests the
-`meta / step / attach` API (used by the Jest and Vitest adapters).
+A few helpers are there for adapters as well. `codeFrameFromSource(file, line, column)` builds the code snippet around
+a line from the source file. `locationInStack(stack, file)` finds the failing line of a test file in a stack trace.
+`categorizeFailure(error)` explains a failure, `metaFromAnnotations(...)` turns annotations into metadata, and
+`createRuntimeApi(emit)` gives tests the `meta`, `step` and `attach` functions used by the Jest and Vitest adapters.

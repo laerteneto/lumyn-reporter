@@ -1,18 +1,21 @@
 # playwright-lumyn-reporter
 
-Playwright adapter for **[Lumyn](../lumyn/README.md)** — the test report that explains _why_ a test
-failed. One self-contained HTML file: open it with a double click, no server.
+Playwright adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is
+a single HTML file you open with a double click, no server needed.
 
-- Clear summary: pass rate, failed / flaky / skipped, duration
-- Every action and assertion as a step (`click locator('#checkout')`, `expect toHaveText`…), grouped by hook,
-  with `test.step` nesting
-- Errors with the **code frame** of the failing line
-- Screenshots, videos and traces per attempt (download the trace or open it with `npx playwright show-trace`)
-- Retries shown as attempts, **flaky tests** detected automatically
-- One section per project/browser (`chromium`, `firefox`, `webkit`…)
-- **Why it failed**: every failure classified in plain language (assertion, element not found, timeout…)
-- Severity, owner, description and issue / test-case links from annotations; any `testInfo.attach()` file
-- Optional fixture that records the **browser console** and page errors
+What you get:
+
+- a summary with the pass rate, failed, flaky and skipped tests, and the run duration;
+- every action and assertion as a step (`click locator('#checkout')`, `expect toHaveText`…), grouped by hook and
+  nested by `test.step`;
+- errors with the code around the failing line;
+- screenshots, videos and traces of every attempt (download the trace or open it with `npx playwright show-trace`);
+- retries shown as attempts, with flaky tests detected automatically;
+- one section per project or browser (`chromium`, `firefox`, `webkit`…);
+- the reason behind each failure in plain words (assertion, element not found, timeout…);
+- severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
+  with `testInfo.attach()`;
+- an optional fixture that records the browser console and page errors.
 
 ## Install
 
@@ -25,9 +28,9 @@ npm i -D playwright-lumyn-reporter
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  reporter: [['list'], ['playwright-lumyn-reporter', { reportTitle: 'My App — E2E' }]],
+  reporter: [['list'], ['playwright-lumyn-reporter', { reportTitle: 'My App E2E' }]],
   use: {
-    // Recommended: richer reports
+    // recommended, so the report has more to show
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     trace: 'retain-on-failure',
@@ -35,7 +38,7 @@ export default defineConfig({
 });
 ```
 
-Run `npx playwright test`. The report is written to `lumyn-report/index.html` (next to the config file).
+Run `npx playwright test` and the report is written to `lumyn-report/index.html`, next to the config file.
 
 ## Metadata (annotations)
 
@@ -49,10 +52,10 @@ test(
       { type: 'description', description: 'The total must be the sum of every item.' },
       { type: 'issue', description: 'https://jira.example.com/browse/SHOP-12' },
       { type: 'tms', description: 'https://tms.example.com/cases/77' },
-      { type: 'epic', description: 'Shop' }, // behavior hierarchy: epic › feature › story
+      { type: 'epic', description: 'Shop' }, // epic › feature › story, to group results by product area
       { type: 'feature', description: 'Cart' },
       { type: 'story', description: 'Totals' },
-      { type: 'parameter', description: 'user=admin' }, // data-driven values, one per annotation
+      { type: 'parameter', description: 'user=admin' }, // one annotation per value of a data-driven test
     ],
   },
   async ({ page }, testInfo) => {
@@ -63,27 +66,28 @@ test(
 
 ## Browser console (optional)
 
-A Playwright reporter cannot see the browser console. Import `test` from the Lumyn fixture instead of
-`@playwright/test` and errors, warnings and uncaught page errors appear in the report:
+A Playwright reporter has no access to the browser console. If you import `test` from the Lumyn fixture instead of
+`@playwright/test`, errors, warnings and uncaught page errors show up in the report:
 
 ```ts
 import { test, expect } from 'playwright-lumyn-reporter/fixture';
 ```
 
-Already have your own fixtures? Merge them: `base.extend(lumynFixtures)` (`lumynFixtures` is exported too).
+If you already have your own fixtures, merge them with `base.extend(lumynFixtures)` (`lumynFixtures` is exported
+too).
 
 ## Options
 
-| Option           | Default                           | Description                                                                                                  |
-| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `resultsDir`     | `lumyn-results`                   | Raw results (one JSON per spec file and project + attachments)                                               |
-| `reportDir`      | `lumyn-report`                    | Generated HTML report                                                                                        |
-| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                    |
-| `cleanResults`   | `true`                            | Delete previous results when the run starts                                                                  |
-| `generateReport` | `true`                            | Build the HTML report when the run ends                                                                      |
-| `environment`    | —                                 | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                          |
-| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score); `false` turns it off — see [History](../lumyn/README.md#history) |
+| Option           | Default                           | What it does                                                                                                |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                   | Where raw results go (one JSON per spec file and project, plus attachments)                                 |
+| `reportDir`      | `lumyn-report`                    | Where the HTML report is written                                                                            |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                   |
+| `cleanResults`   | `true`                            | Deletes previous results when the run starts                                                                |
+| `generateReport` | `true`                            | Builds the HTML report when the run ends                                                                    |
+| `environment`    |                                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                         |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score). `false` turns it off. See [History](../lumyn/README.md#history) |
 
 ## Notes
 
-- The CLI (`npx lumyn generate`, `npx lumyn open`) comes from the [`lumyn`](../lumyn/README.md) core package.
+- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.

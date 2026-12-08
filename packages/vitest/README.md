@@ -1,17 +1,19 @@
 # vitest-lumyn-reporter
 
-Vitest adapter for **[Lumyn](../lumyn/README.md)** — the test report that explains _why_ a test failed. One
-self-contained HTML file: open it with a double click, no server. Using other frameworks too? The Cypress,
-Playwright and Jest adapters produce the same report, and the reports can be merged.
+Vitest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is a
+single HTML file you open with a double click, no server needed. The Cypress, Playwright and Jest adapters produce the
+same report, and reports from different frameworks can be merged into one.
 
-- Clear summary: pass rate, failed / flaky / skipped / todo, duration
-- Errors with the **code frame** of the failing line and colored `- Expected / + Received` diffs
-- **Why it failed** in plain language (assertion, application error, timeout…)
-- Every retry as an attempt, with its own error, steps and console output; **flaky tests** detected automatically
-- `console.log` / `console.error` output per test
-- Severity, owner, description, issue links, parameters of `test.each`, epic › feature › story, custom steps and
-  attachments through an optional API or Vitest annotations
-- Works with JavaScript and TypeScript tests
+What you get:
+
+- a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;
+- errors with the code around the failing line and colored `- Expected / + Received` diffs;
+- the reason behind each failure in plain words (assertion, application error, timeout…);
+- every retry as an attempt, with its own error, steps and console output, and flaky tests detected automatically;
+- the `console.log` and `console.error` output of each test;
+- severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
+  and attachments, through an optional API or Vitest's own annotations;
+- support for JavaScript and TypeScript tests.
 
 ## Install
 
@@ -25,13 +27,13 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    retry: 2, // optional: lets the report detect flaky tests
-    reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App — Unit' }]],
+    retry: 2, // optional, lets the report spot flaky tests
+    reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
   },
 });
 ```
 
-Run `npx vitest run`. The report is written to `lumyn-report/index.html` (next to the Vitest root).
+Run `npx vitest run` and the report is written to `lumyn-report/index.html`, in the Vitest root folder.
 
 ## Steps, metadata and attachments (optional)
 
@@ -55,24 +57,25 @@ test('calculates the cart total', async () => {
 });
 ```
 
-Vitest's own annotations work too: `context.annotate('critical', 'severity')`, and annotations with attachments
-appear in the report.
+Vitest's own annotations work too, for example `context.annotate('critical', 'severity')`. Annotations that carry an
+attachment show up in the report as well.
 
 ## Options
 
-| Option           | Default                           | Description                                                                                                  |
-| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `resultsDir`     | `lumyn-results`                   | Raw results (one JSON per test file + attachments)                                                           |
-| `reportDir`      | `lumyn-report`                    | Generated HTML report                                                                                        |
-| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                    |
-| `cleanResults`   | `true`                            | Delete previous results when the run starts                                                                  |
-| `generateReport` | `true`                            | Build the HTML report when the run ends                                                                      |
-| `environment`    | —                                 | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                          |
-| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score); `false` turns it off — see [History](../lumyn/README.md#history) |
+| Option           | Default                           | What it does                                                                                                |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                   | Where raw results go (one JSON per test file, plus attachments)                                             |
+| `reportDir`      | `lumyn-report`                    | Where the HTML report is written                                                                            |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                   |
+| `cleanResults`   | `true`                            | Deletes previous results when the run starts                                                                |
+| `generateReport` | `true`                            | Builds the HTML report when the run ends                                                                    |
+| `environment`    |                                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                         |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score). `false` turns it off. See [History](../lumyn/README.md#history) |
 
 ## Notes
 
-- Requires Vitest 5+. The reporter turns on `includeTaskLocation` so the report shows the line of each test.
-- Console output is assigned to the attempt that printed it when timestamps allow; lines printed by retries that
-  ran within the same millisecond stay on the final attempt.
-- The CLI (`npx lumyn generate`, `npx lumyn open`) comes from the [`lumyn`](../lumyn/README.md) core package.
+- Requires Vitest 5 or later. The reporter turns on Vitest's `includeTaskLocation`, so the report can show the line of
+  each test.
+- Console output goes to the attempt that printed it when the timestamps make that clear. When retries ran within the
+  same millisecond, their output stays with the last attempt.
+- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.

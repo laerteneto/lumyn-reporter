@@ -1,16 +1,18 @@
 # jest-lumyn-reporter
 
-Jest adapter for **[Lumyn](../lumyn/README.md)** — the test report that explains _why_ a test failed. One
-self-contained HTML file: open it with a double click, no server. Using other frameworks too? The Cypress,
-Playwright and Vitest adapters produce the same report, and the reports can be merged.
+Jest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is a
+single HTML file you open with a double click, no server needed. The Cypress, Playwright and Vitest adapters produce
+the same report, and reports from different frameworks can be merged into one.
 
-- Clear summary: pass rate, failed / flaky / skipped / todo, duration
-- Errors with the **code frame** of the failing line and colored `- Expected / + Received` diffs
-- **Why it failed** in plain language (assertion, application error, timeout…)
-- Retries (`jest.retryTimes`) shown as attempts, **flaky tests** detected automatically
-- Severity, owner, description, issue links, parameters of `test.each`, epic › feature › story, custom steps and
-  attachments through an optional API
-- Works with JavaScript and TypeScript tests (ts-jest, Babel or SWC)
+What you get:
+
+- a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;
+- errors with the code around the failing line and colored `- Expected / + Received` diffs;
+- the reason behind each failure in plain words (assertion, application error, timeout…);
+- retries (`jest.retryTimes`) shown as attempts, with flaky tests detected automatically;
+- severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
+  and attachments, through an optional API;
+- support for JavaScript and TypeScript tests (ts-jest, Babel or SWC).
 
 ## Install
 
@@ -21,17 +23,17 @@ npm i -D jest-lumyn-reporter
 ```js
 // jest.config.js
 module.exports = {
-  reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App — Unit' }]],
-  testLocationInResults: true, // recommended: shows the line of each test
+  reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
+  testLocationInResults: true, // recommended, so the report shows the line of each test
 };
 ```
 
-Run `npx jest`. The report is written to `lumyn-report/index.html` (in Jest's `rootDir`).
+Run `npx jest` and the report is written to `lumyn-report/index.html` in Jest's `rootDir`.
 
 ### Retries and flaky tests
 
 ```js
-// jest.setup.js (in setupFilesAfterEnv) or at the top of a test file
+// jest.setup.js (listed in setupFilesAfterEnv), or at the top of a test file
 jest.retryTimes(2, { logErrorsBeforeRetry: true }); // logErrorsBeforeRetry keeps the error of each failed attempt
 ```
 
@@ -57,23 +59,24 @@ test('calculates the cart total', async () => {
 });
 ```
 
-Jest runs tests in worker processes; the API sends its data to the reporter through temporary files, so it only
-works when `jest-lumyn-reporter` is in `reporters`. Importing the API in a test file also marks the start of every
-attempt, so steps are split per retry.
+Jest runs tests in separate worker processes, so the API passes its data to the reporter through temporary files. That
+means it only works when `jest-lumyn-reporter` is listed in `reporters`. Importing the API in a test file also marks
+the start of every attempt, which is how steps get split per retry.
 
 ## Options
 
-| Option           | Default                           | Description                                                                                                  |
-| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `resultsDir`     | `lumyn-results`                   | Raw results (one JSON per test file + attachments)                                                           |
-| `reportDir`      | `lumyn-report`                    | Generated HTML report                                                                                        |
-| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                    |
-| `cleanResults`   | `true`                            | Delete previous results when the run starts                                                                  |
-| `generateReport` | `true`                            | Build the HTML report when the run ends                                                                      |
-| `environment`    | —                                 | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                          |
-| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score); `false` turns it off — see [History](../lumyn/README.md#history) |
+| Option           | Default                           | What it does                                                                                                |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                   | Where raw results go (one JSON per test file, plus attachments)                                             |
+| `reportDir`      | `lumyn-report`                    | Where the HTML report is written                                                                            |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                   |
+| `cleanResults`   | `true`                            | Deletes previous results when the run starts                                                                |
+| `generateReport` | `true`                            | Builds the HTML report when the run ends                                                                    |
+| `environment`    |                                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                         |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score). `false` turns it off. See [History](../lumyn/README.md#history) |
 
 ## Notes
 
-- Requires Jest 29+ (tested with Jest 30). Console output is not captured yet (Jest only reports it per file).
-- The CLI (`npx lumyn generate`, `npx lumyn open`) comes from the [`lumyn`](../lumyn/README.md) core package.
+- Requires Jest 29 or later (tested with Jest 30). Console output is not captured yet, because Jest only reports it
+  per file.
+- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.

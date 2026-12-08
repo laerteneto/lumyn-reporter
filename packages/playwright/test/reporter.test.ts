@@ -27,7 +27,7 @@ function step(category: string, title: string, steps: any[] = [], extra: any = {
   return { category, title, steps, startTime: new Date(1_000), duration: 10, ...extra };
 }
 
-describe('playwright-lumyn-reporter', () => {
+describe('@lumyn/playwright', () => {
   it('maps annotations to metadata', () => {
     expect(
       metaFromAnnotations([

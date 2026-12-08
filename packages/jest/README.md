@@ -1,4 +1,4 @@
-# jest-lumyn-reporter
+# @lumyn/jest
 
 Jest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is a
 single HTML file you open with a double click, no server needed. The Cypress, Playwright and Vitest adapters produce
@@ -17,13 +17,13 @@ What you get:
 ## Install
 
 ```bash
-npm i -D jest-lumyn-reporter
+npm i -D @lumyn/jest
 ```
 
 ```js
 // jest.config.js
 module.exports = {
-  reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
+  reporters: ['default', ['@lumyn/jest', { reportTitle: 'My App Unit Tests' }]],
   testLocationInResults: true, // recommended, so the report shows the line of each test
 };
 ```
@@ -40,7 +40,7 @@ jest.retryTimes(2, { logErrorsBeforeRetry: true }); // logErrorsBeforeRetry keep
 ## Steps, metadata and attachments (optional)
 
 ```ts
-import { lumyn } from 'jest-lumyn-reporter/api';
+import { lumyn } from '@lumyn/jest/api';
 
 test('calculates the cart total', async () => {
   lumyn.meta({
@@ -60,7 +60,7 @@ test('calculates the cart total', async () => {
 ```
 
 Jest runs tests in separate worker processes, so the API passes its data to the reporter through temporary files. That
-means it only works when `jest-lumyn-reporter` is listed in `reporters`. Importing the API in a test file also marks
+means it only works when `@lumyn/jest` is listed in `reporters`. Importing the API in a test file also marks
 the start of every attempt, which is how steps get split per retry.
 
 ## Options

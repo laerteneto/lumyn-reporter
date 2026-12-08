@@ -3,7 +3,7 @@
  *
  *   export default defineConfig({
  *     test: {
- *       reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
+ *       reporters: ['default', ['@lumyn/vitest', { reportTitle: 'My App Unit Tests' }]],
  *     },
  *   });
  */
@@ -282,7 +282,7 @@ export default class LumynVitestReporter implements Reporter {
       resultsDir: writer.resultsDir,
       outDir: resolve(this.root, this.options.reportDir ?? 'lumyn-report'),
       title: this.options.reportTitle,
-      generator: { name: 'vitest-lumyn-reporter', version: adapterVersion() },
+      generator: { name: '@lumyn/vitest', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.root),
       gates: this.options.gates,
     });

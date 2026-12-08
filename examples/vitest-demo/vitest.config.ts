@@ -7,7 +7,7 @@ export default defineConfig({
     reporters: [
       'default',
       [
-        'vitest-lumyn-reporter',
+        '@lumyn/vitest',
         { reportTitle: 'Lumyn Shop: Vitest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
       ],
     ],

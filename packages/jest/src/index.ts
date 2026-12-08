@@ -1,7 +1,7 @@
 /**
  * Lumyn: Jest adapter. Register it in your Jest config:
  *
- *   reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
+ *   reporters: ['default', ['@lumyn/jest', { reportTitle: 'My App Unit Tests' }]],
  *   testLocationInResults: true, // optional: shows the line of each test
  */
 import { randomUUID } from 'node:crypto';
@@ -254,7 +254,7 @@ export default class LumynJestReporter {
       resultsDir: this.writer.resultsDir,
       outDir: resolve(this.rootDir, this.options.reportDir ?? 'lumyn-report'),
       title: this.options.reportTitle,
-      generator: { name: 'jest-lumyn-reporter', version: adapterVersion() },
+      generator: { name: '@lumyn/jest', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.rootDir),
       gates: this.options.gates,
     });

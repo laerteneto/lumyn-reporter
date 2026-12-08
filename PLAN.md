@@ -1,7 +1,7 @@
 # Lumyn Reporter: product plan
 
-> Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `@lumyn/core` (core), `cypress-lumyn-reporter`,
-> `playwright-lumyn-reporter`, `jest-lumyn-reporter` and `vitest-lumyn-reporter` (adapters)
+> Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `@lumyn/core` (core), `@lumyn/cypress`,
+> `@lumyn/playwright`, `@lumyn/jest` and `@lumyn/vitest` (adapters)
 
 ## Positioning
 
@@ -175,10 +175,10 @@ wanted, but not on the way to the launch.
 ```text
 packages/
   lumyn/       @lumyn/core                Published core: API (ResultsWriter, writeReport…), types, HTML interface, `lumyn` CLI
-  cypress/     cypress-lumyn-reporter     Cypress 16+ adapter: plugin (Node) + support (browser)
-  playwright/  playwright-lumyn-reporter  Playwright adapter: Reporter API
-  jest/        jest-lumyn-reporter        Jest adapter: reporter + optional runtime API
-  vitest/      vitest-lumyn-reporter      Vitest adapter: reporter + optional runtime API
+  cypress/     @lumyn/cypress     Cypress 16+ adapter: plugin (Node) + support (browser)
+  playwright/  @lumyn/playwright  Playwright adapter: Reporter API
+  jest/        @lumyn/jest        Jest adapter: reporter + optional runtime API
+  vitest/      @lumyn/vitest      Vitest adapter: reporter + optional runtime API
   schema/      @lumyn/schema (private)    Types for the results format, bundled into `@lumyn/core`
   report/      @lumyn/report (private)    React + Vite UI built into a single index.html, bundled into `@lumyn/core`
 examples/
@@ -209,7 +209,7 @@ examples/
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | **0. Foundation**                 | `@lumyn/core`, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                  | End to end working                             |
 | **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                           | Nothing basic missing, no regressions          |
-| **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                                                           | Cover unit/integration tests too, in JS and TS |
+| **2. Unit tests**                 | `@lumyn/jest` and `@lumyn/vitest` adapters, optional `lumyn.step()` API                                                                                                                           | Cover unit/integration tests too, in JS and TS |
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                  | What the launch needs                          |
 | **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
 | **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                     | Daily use on CI                                |
@@ -258,7 +258,7 @@ They get a phase after the launch, when real use shows which ones matter.
   Green CI on GitHub, parameters for data-driven tests, epic › feature › story (like Allure's "Behaviors") with
   results and a filter by feature, custom steps in Cypress (`cy.lumynStep`, also grouped in the Command Log), custom
   environment info, detection of 8 CI providers and a usage guide per provider (including Jenkins' CSP restriction).
-- **Phase 2: done.** `jest-lumyn-reporter` (Jest 29+) and `vitest-lumyn-reporter` (Vitest 5+) adapters with
+- **Phase 2: done.** `@lumyn/jest` (Jest 29+) and `@lumyn/vitest` (Vitest 5+) adapters with
   attempts/retries and flaky detection, errors with a code snippet built from the source file, colored diff, console
   (Vitest), an optional `lumyn.meta / step / attach` API shared by both, JS and TS demos, tests and CI jobs. The core
   gained `codeFrameFromSource`, `createRuntimeApi` and keeping specs from different frameworks apart when merging.

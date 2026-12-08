@@ -15,9 +15,6 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   reporters: [
     'default',
-    [
-      'jest-lumyn-reporter',
-      { reportTitle: 'Lumyn Shop: Jest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
-    ],
+    ['@lumyn/jest', { reportTitle: 'Lumyn Shop: Jest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } }],
   ],
 };

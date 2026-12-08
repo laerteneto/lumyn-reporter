@@ -1,5 +1,5 @@
 import { defineConfig } from 'cypress';
-import lumyn, { composeOn } from 'cypress-lumyn-reporter';
+import lumyn, { composeOn } from '@lumyn/cypress';
 
 export default defineConfig({
   video: false,

@@ -1,8 +1,8 @@
 /**
  * Lumyn results schema.
  *
- * The schema is framework-agnostic on purpose: every adapter (cypress-lumyn-reporter,
- * playwright-lumyn-reporter, …) emits the same files and the `lumyn` package turns
+ * The schema is framework-agnostic on purpose: every adapter (@lumyn/cypress,
+ * @lumyn/playwright, …) emits the same files and `@lumyn/core` turns
  * them into the same report.
  *
  * Files on disk (inside the results directory):

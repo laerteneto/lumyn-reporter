@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { lumyn } from 'vitest-lumyn-reporter/api';
+import { lumyn } from '@lumyn/vitest/api';
 import { applyDiscount, cartTotal, checkout, formatPrice } from '../../unit-shop/cart.js';
 
 const notebook = { name: 'Notebook', price: 19.9 };

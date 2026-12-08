@@ -1,4 +1,4 @@
-import { lumyn } from 'jest-lumyn-reporter/api';
+import { lumyn } from '@lumyn/jest/api';
 import { applyDiscount, cartTotal, checkout, formatPrice } from '../../unit-shop/cart.js';
 
 const notebook = { name: 'Notebook', price: 19.9 };

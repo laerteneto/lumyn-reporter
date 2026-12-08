@@ -1,5 +1,5 @@
 {
-  "name": "cypress-lumyn-reporter",
+  "name": "@lumyn/cypress",
   "version": "0.1.0",
   "description": "Cypress adapter for Lumyn, a test report anyone on the team can read: steps, errors with code frames, screenshots, app console and flaky tests in a single HTML file.",
   "keywords": [

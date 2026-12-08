@@ -1,5 +1,5 @@
 // The Lumyn fixture also records the browser console (errors, warnings, page errors).
-import { expect, test } from 'playwright-lumyn-reporter/fixture';
+import { expect, test } from '@lumyn/playwright/fixture';
 
 /** This spec is plain JavaScript on purpose: Lumyn works with JavaScript and TypeScript projects. */
 const APP_URL = new URL('../../shop-app/index.html', import.meta.url).href;

@@ -9,7 +9,7 @@ import { RUNTIME_DIR_ENV } from '../src/shared';
 const failure = (file: string) =>
   `Error: \u001b[2mexpect(\u001b[22mreceived).toBe(expected)\n\nExpected: \u001b[32m25.4\u001b[39m\nReceived: \u001b[31m5.5\u001b[39m\n    at Object.toBe (${file}:4:17)\n    at node:internal/process/task_queues:95:5`;
 
-describe('jest-lumyn-reporter', () => {
+describe('@lumyn/jest', () => {
   it('parses Jest failure messages', () => {
     const root = mkdtempSync(join(tmpdir(), 'lumyn-jest-parse-'));
     const file = join(root, 'cart.test.ts');

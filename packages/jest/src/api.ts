@@ -1,7 +1,7 @@
 /**
  * Optional API to enrich the Lumyn report from your tests:
  *
- *   import { lumyn } from 'jest-lumyn-reporter/api';
+ *   import { lumyn } from '@lumyn/jest/api';
  *
  *   test('calculates the total', async () => {
  *     lumyn.meta({ severity: 'critical', feature: 'Cart', parameters: { items: 2 } });

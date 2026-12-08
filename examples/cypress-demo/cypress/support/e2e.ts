@@ -1,1 +1,1 @@
-import 'cypress-lumyn-reporter/support';
+import '@lumyn/cypress/support';

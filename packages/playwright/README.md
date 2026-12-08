@@ -1,4 +1,4 @@
-# playwright-lumyn-reporter
+# @lumyn/playwright
 
 Playwright adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is
 a single HTML file you open with a double click, no server needed.
@@ -20,7 +20,7 @@ What you get:
 ## Install
 
 ```bash
-npm i -D playwright-lumyn-reporter
+npm i -D @lumyn/playwright
 ```
 
 ```ts
@@ -28,7 +28,7 @@ npm i -D playwright-lumyn-reporter
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  reporter: [['list'], ['playwright-lumyn-reporter', { reportTitle: 'My App E2E' }]],
+  reporter: [['list'], ['@lumyn/playwright', { reportTitle: 'My App E2E' }]],
   use: {
     // recommended, so the report has more to show
     screenshot: 'only-on-failure',
@@ -70,7 +70,7 @@ A Playwright reporter has no access to the browser console. If you import `test`
 `@playwright/test`, errors, warnings and uncaught page errors show up in the report:
 
 ```ts
-import { test, expect } from 'playwright-lumyn-reporter/fixture';
+import { test, expect } from '@lumyn/playwright/fixture';
 ```
 
 If you already have your own fixtures, merge them with `base.extend(lumynFixtures)` (`lumynFixtures` is exported

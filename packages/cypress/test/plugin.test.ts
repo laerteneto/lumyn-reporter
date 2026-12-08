@@ -39,7 +39,7 @@ const base = (overrides: Partial<TestEndMessage>): TestEndMessage => ({
   ...overrides,
 });
 
-describe('cypress-lumyn-reporter plugin (Node side)', () => {
+describe('@lumyn/cypress plugin (Node side)', () => {
   it('turns browser messages, screenshots and Cypress results into Lumyn files', async () => {
     const { projectRoot, handlers, send, resultsDir } = await setup();
     handlers.get('before:run')!();

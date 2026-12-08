@@ -6,12 +6,12 @@ teammates who don't write tests. The report is a single HTML file you open with 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
 
-| Framework        | Adapter                                                |
-| ---------------- | ------------------------------------------------------ |
-| Cypress 16+      | [`cypress-lumyn-reporter`](../cypress/README.md)       |
-| Playwright 1.42+ | [`playwright-lumyn-reporter`](../playwright/README.md) |
-| Jest 29+         | [`jest-lumyn-reporter`](../jest/README.md)             |
-| Vitest 5+        | [`vitest-lumyn-reporter`](../vitest/README.md)         |
+| Framework        | Adapter                                        |
+| ---------------- | ---------------------------------------------- |
+| Cypress 16+      | [`@lumyn/cypress`](../cypress/README.md)       |
+| Playwright 1.42+ | [`@lumyn/playwright`](../playwright/README.md) |
+| Jest 29+         | [`@lumyn/jest`](../jest/README.md)             |
+| Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)         |
 
 The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
 or later.
@@ -140,7 +140,7 @@ the duration and, for failures, a short error message (up to 200 characters). Sc
 runs are not kept. The report shows the last 30 runs, and a copy of them named `history.json` is written next to it.
 
 ```js
-// in any adapter (cypress-lumyn-reporter, playwright-lumyn-reporter, jest-lumyn-reporter, vitest-lumyn-reporter)
+// in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/jest, @lumyn/vitest)
 history: {
   storage: 'local', // or 'git', see below. Setting it also silences the CI warning
   path: '.lumyn/history.json', // default, for 'local'

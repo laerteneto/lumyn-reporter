@@ -2,7 +2,7 @@
  * Lumyn, Node side. Register it in your Cypress config:
  *
  *   import { defineConfig } from 'cypress'
- *   import lumyn from 'cypress-lumyn-reporter'
+ *   import lumyn from '@lumyn/cypress'
  *
  *   export default defineConfig({
  *     e2e: {
@@ -359,7 +359,7 @@ export default async function lumyn(
       resultsDir,
       outDir: reportDir,
       title: options.reportTitle,
-      generator: { name: 'cypress-lumyn-reporter', version: generatorVersion },
+      generator: { name: '@lumyn/cypress', version: generatorVersion },
       history: resolveHistoryOptions(options.history, projectRoot),
       gates: options.gates,
     });

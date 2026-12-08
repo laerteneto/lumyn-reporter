@@ -10,7 +10,7 @@ const step = (id: string, message: string, startedAt: number) => ({
   step: { id, name: 'step', message, state: 'pending', kind: 'parent', startedAt },
 });
 
-describe('vitest-lumyn-reporter', () => {
+describe('@lumyn/vitest', () => {
   it('writes attempts, errors with code frames, console, steps and metadata', () => {
     const root = mkdtempSync(join(tmpdir(), 'lumyn-vitest-'));
     const source = [

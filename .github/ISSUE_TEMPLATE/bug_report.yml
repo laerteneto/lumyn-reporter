@@ -10,11 +10,11 @@ body:
     attributes:
       label: Package
       options:
-        - cypress-lumyn-reporter
-        - playwright-lumyn-reporter
-        - jest-lumyn-reporter
-        - vitest-lumyn-reporter
-        - lumyn (report, CLI)
+        - '@lumyn/cypress'
+        - '@lumyn/playwright'
+        - '@lumyn/jest'
+        - '@lumyn/vitest'
+        - '@lumyn/core (report, CLI)'
     validations:
       required: true
   - type: textarea
@@ -35,7 +35,7 @@ body:
     attributes:
       label: Versions
       description: Lumyn package, test framework, browser (if any), Node.js and OS.
-      placeholder: cypress-lumyn-reporter 0.1.0, Cypress 16.5.0, Chrome 158, Node 22, macOS 15
+      placeholder: '@lumyn/cypress 0.1.0, Cypress 16.5.0, Chrome 158, Node 22, macOS 15'
     validations:
       required: true
   - type: input

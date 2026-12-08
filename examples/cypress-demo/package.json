@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "cypress": "16.5.0",
-    "cypress-lumyn-reporter": "workspace:*",
+    "@lumyn/cypress": "workspace:*",
     "@lumyn/core": "workspace:*",
     "playwright-webkit": "1.65.2",
     "typescript": "~6.0.3"

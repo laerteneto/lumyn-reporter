@@ -2,7 +2,7 @@
  * Optional fixture that records the browser console (errors and warnings) and uncaught page errors,
  * so they show up in the Lumyn report. Use it instead of `@playwright/test`:
  *
- *   import { test, expect } from 'playwright-lumyn-reporter/fixture';
+ *   import { test, expect } from '@lumyn/playwright/fixture';
  *
  * Already extending `test`? Merge the fixtures: `base.extend(lumynFixtures)`.
  */

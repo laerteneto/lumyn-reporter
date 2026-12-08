@@ -3,7 +3,7 @@
  * Lumyn, browser side. Import it from your support file:
  *
  *   // cypress/support/e2e.js
- *   import 'cypress-lumyn-reporter/support'
+ *   import '@lumyn/cypress/support'
  *
  * Listens to Cypress events (Command Log, test lifecycle, app console, uncaught exceptions)
  * and sends one message per test attempt to the collector started by the Node plugin.
@@ -63,7 +63,7 @@ function send(message: CollectorMessage): void {
 
       console.warn(
         '[lumyn] Collector port not found. Did you register the plugin in setupNodeEvents? ' +
-          'See the cypress-lumyn-reporter README.',
+          'See the @lumyn/cypress README.',
       );
     }
     return;

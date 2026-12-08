@@ -1,5 +1,5 @@
 // The Lumyn fixture also records the browser console (errors, warnings, page errors).
-import { expect, test } from 'playwright-lumyn-reporter/fixture';
+import { expect, test } from '@lumyn/playwright/fixture';
 import { login } from './app';
 
 test.describe('Shopping cart @checkout', () => {

@@ -1,8 +1,8 @@
-# cypress-lumyn-reporter
+# @lumyn/cypress
 
 Cypress adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. It is written for
 developers and QA, and also for teammates who don't write tests. The report is a single HTML file you open with a
-double click, no server needed. If you also use Playwright, [`playwright-lumyn-reporter`](../playwright/README.md)
+double click, no server needed. If you also use Playwright, [`@lumyn/playwright`](../playwright/README.md)
 produces the same report.
 
 What you get:
@@ -21,14 +21,14 @@ What you get:
 ## Install
 
 ```bash
-npm i -D cypress-lumyn-reporter
+npm i -D @lumyn/cypress
 ```
 
 Register the plugin in `cypress.config.js` (or `.ts`):
 
 ```js
 import { defineConfig } from 'cypress';
-import lumyn from 'cypress-lumyn-reporter';
+import lumyn from '@lumyn/cypress';
 
 export default defineConfig({
   e2e: {
@@ -39,12 +39,12 @@ export default defineConfig({
 });
 ```
 
-With CommonJS, use `const { lumyn } = require('cypress-lumyn-reporter')`.
+With CommonJS, use `const { lumyn } = require('@lumyn/cypress')`.
 
 Then import the support file in `cypress/support/e2e.js`:
 
 ```js
-import 'cypress-lumyn-reporter/support';
+import '@lumyn/cypress/support';
 ```
 
 Run `npx cypress run` and the report is written to `lumyn-report/index.html`.
@@ -88,7 +88,7 @@ Cypress keeps only one listener per event, so a second `on('after:spec', …)` q
 `on` with `composeOn` and both your listeners and Lumyn's will run:
 
 ```js
-import lumyn, { composeOn } from 'cypress-lumyn-reporter';
+import lumyn, { composeOn } from '@lumyn/cypress';
 
 setupNodeEvents(on, config) {
   on = composeOn(on);

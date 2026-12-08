@@ -23,16 +23,19 @@ rules specific to Lumyn.
 - **Same architecture as Allure, in a monorepo**: a shared core plus a thin adapter per framework.
   - `@lumyn/core` (packages/lumyn): the published core with the types, `ResultsWriter`, `writeReport`, the HTML interface
     and the `lumyn` CLI.
-  - `cypress-lumyn-reporter` (packages/cypress), `playwright-lumyn-reporter` (packages/playwright),
-    `jest-lumyn-reporter` (packages/jest) and `vitest-lumyn-reporter` (packages/vitest): the adapters.
+  - `@lumyn/cypress` (packages/cypress), `@lumyn/playwright` (packages/playwright),
+    `@lumyn/jest` (packages/jest) and `@lumyn/vitest` (packages/vitest): the adapters.
   - `@lumyn/schema` and `@lumyn/report` are private and get bundled into `@lumyn/core` at build time.
-  - npm refused the name `lumyn` (too similar to `luxon`), so the core is `@lumyn/core`, in the npm org `lumyn`. The
-    folder stays `packages/lumyn` and the CLI command is still `lumyn`.
+  - Every published package lives in the npm org `lumyn` (Dec 2026 decision): npm refused the name `lumyn` (too
+    similar to `luxon`), and the user wanted all names under one scope. Folders keep their names (`packages/lumyn`
+    for `@lumyn/core`) and the CLI command is still `lumyn`. New adapters follow the same pattern
+    (`@lumyn/webdriverio`). The first `0.1.0` also went out under the old unscoped names
+    (`cypress-lumyn-reporter` and the other three) before the switch.
   - Unlike Allure, the adapter generates the report by itself at the end of the run.
 - **Cypress: version 16+ only.** No compatibility with older versions.
 - **Browsers to cover**: Chrome, Edge, Firefox, WebKit (Safari) and Electron, in both Cypress and Playwright.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
-  `jest-lumyn-reporter` and `vitest-lumyn-reporter`.
+  `@lumyn/jest` and `@lumyn/vitest`.
 - **Images in the README**: the user wants screenshots/GIFs of the interface in the README. Moved to the last phase
   (Phase 7, after all the others), since earlier images would go out of date. Remind the user when Phase 6 is done.
 - **Comparison table in the README**: the user wants a very simple table with Lumyn's main advantages over
@@ -122,15 +125,15 @@ rules specific to Lumyn.
 - Public adapter APIs: Cypress uses `cy.lumyn({...})` (severity, owner, description, issue, tms, links, parameters,
   epic, feature, story), `cy.lumynAttach(...)`, `cy.lumynStep(title, fn)` and `composeOn(on)`; Playwright uses
   `annotation` (same fields; `parameter` as `name=value`), `testInfo.attach`, `test.step` and the
-  `playwright-lumyn-reporter/fixture` fixture (the reporter reads its `lumyn-console` attachment). Both accept the
+  `@lumyn/playwright/fixture` fixture (the reporter reads its `lumyn-console` attachment). Both accept the
   `environment` option (free-form values shown in the Environment section). Jest and Vitest:
-  `lumyn.meta / step / attach` imported from `jest-lumyn-reporter/api` / `vitest-lumyn-reporter/api` (Vitest also
+  `lumyn.meta / step / attach` imported from `@lumyn/jest/api` / `@lumyn/vitest/api` (Vitest also
   accepts `annotate`).
 - `cy.lumynStep` uses Command Log grouping (`Cypress.log({ groupStart: true })` + `endGroup()`); each command's level
   comes from `groupLevel` in `log:added` and becomes the step's `depth`.
 - Failure categories (`categorizeFailure` in the core): Playwright assertion errors always include "waiting for
   locator" in the call log, so that alone doesn't mean the element is missing.
-- **Jest**: tests run in workers; the API (`jest-lumyn-reporter/api`) writes JSONL events to a temporary folder (the
+- **Jest**: tests run in workers; the API (`@lumyn/jest/api`) writes JSONL events to a temporary folder (the
   `LUMYN_JEST_RUNTIME_DIR` variable, set in the reporter's constructor) and registers a `beforeEach` that marks the
   start of each attempt. `retryReasons` only exists with `jest.retryTimes(n, { logErrorsBeforeRetry: true })`;
   flaky = passed after more than one run (`invocations`). With TypeScript 6, `ts-jest` needs an explicit `rootDir`.

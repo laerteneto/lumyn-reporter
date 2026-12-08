@@ -1,4 +1,4 @@
-# vitest-lumyn-reporter
+# @lumyn/vitest
 
 Vitest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is a
 single HTML file you open with a double click, no server needed. The Cypress, Playwright and Jest adapters produce the
@@ -18,7 +18,7 @@ What you get:
 ## Install
 
 ```bash
-npm i -D vitest-lumyn-reporter
+npm i -D @lumyn/vitest
 ```
 
 ```ts
@@ -28,7 +28,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     retry: 2, // optional, lets the report spot flaky tests
-    reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
+    reporters: ['default', ['@lumyn/vitest', { reportTitle: 'My App Unit Tests' }]],
   },
 });
 ```
@@ -38,7 +38,7 @@ Run `npx vitest run` and the report is written to `lumyn-report/index.html`, in 
 ## Steps, metadata and attachments (optional)
 
 ```ts
-import { lumyn } from 'vitest-lumyn-reporter/api';
+import { lumyn } from '@lumyn/vitest/api';
 
 test('calculates the cart total', async () => {
   lumyn.meta({

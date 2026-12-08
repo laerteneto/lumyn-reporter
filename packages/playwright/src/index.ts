@@ -3,7 +3,7 @@
  *
  *   reporter: [
  *     ['list'],
- *     ['playwright-lumyn-reporter', { reportTitle: 'My App E2E' }],
+ *     ['@lumyn/playwright', { reportTitle: 'My App E2E' }],
  *   ],
  */
 import { randomUUID } from 'node:crypto';
@@ -69,7 +69,7 @@ export interface LumynPlaywrightOptions {
   gates?: LumynGateOptions | false;
 }
 
-/** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
+/** Attachment written by the optional `@lumyn/playwright/fixture` with the browser console. */
 export const CONSOLE_ATTACHMENT = 'lumyn-console';
 
 type Annotation = { type: string; description?: string };
@@ -381,7 +381,7 @@ export default class LumynReporter implements Reporter {
       resultsDir: this.writer.resultsDir,
       outDir: this.reportDir,
       title: this.options.reportTitle,
-      generator: { name: 'playwright-lumyn-reporter', version: adapterVersion() },
+      generator: { name: '@lumyn/playwright', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.baseDir),
       gates: this.options.gates,
     });

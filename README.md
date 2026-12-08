@@ -117,3 +117,21 @@ the demos is kept as a build artifact.
 - The [labeler](.github/labeler.yml) adds labels to pull requests based on the files they change (`cypress`,
   `playwright`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on).
 - Issue forms and the pull request template are in [.github](.github).
+
+## Releasing
+
+The five published packages (`lumyn` and the four adapters) always share the same version. Releases are made by
+[release-please](https://github.com/googleapis/release-please) in the [release workflow](.github/workflows/release.yml):
+
+1. Every push to `main` updates a release pull request with the next version and the `CHANGELOG.md`,
+   both worked out from the Conventional Commits since the last release. `fix` bumps the patch version and `feat`
+   the minor one. While the version is below 1.0.0, a breaking change also bumps only the minor version.
+   `docs`, `ci` and `chore` commits don't make a release.
+2. Merging that pull request creates the tag and the GitHub release, then builds, tests and publishes the five
+   packages to npm, with provenance. Nothing is published before the merge.
+
+The release pull request is opened by GitHub Actions, so the CI checks don't run on it (GitHub's rule for pull
+requests opened with the workflow token). They run on `main` after the merge, as for any other commit.
+
+One-time setup on GitHub: in Settings › Actions › General, allow GitHub Actions to create pull requests, and add a
+granular npm access token with read and write permission as the `NPM_TOKEN` repository secret.

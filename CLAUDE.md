@@ -41,7 +41,11 @@ rules specific to Lumyn.
   groups, `chore(deps): …` commits, no auto-merge) instead of Renovate; CodeQL (`.github/workflows/codeql.yml`), a
   labeler per package and issue/PR templates. The Playwright Docker image tag in `ci.yml` is bumped by hand together
   with `@playwright/test`. On GitHub: Dependabot alerts and security updates, and "Private vulnerability
-  reporting". release-please (CHANGELOG, per-package versions, npm publishing) waits for the launch.
+  reporting". release-please (`.github/workflows/release.yml`): one version for the five packages and one
+  CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `lumyn` and release-please
+  assigns commits by folder. First release `0.1.0`, quiet (no announcement). Publishing happens only when the user
+  merges the release PR; never merge it yourself. The npm org `lumyn` protects the `@lumyn/*` names (created by the
+  user); don't publish empty placeholder packages.
 - **JS and TS**: every adapter must work in JavaScript and TypeScript projects (publish compiled JS plus `.d.ts`).
   The demos mix both on purpose: Cypress has the support file and `login.cy.ts` in TS and the rest in JS; Playwright
   has `login.spec.js` in JS (checked with `checkJs`) and the rest in TS.
@@ -68,8 +72,8 @@ rules specific to Lumyn.
     stored as `report.quality`; `ExecutiveSummary.tsx` at the top of the overview; the `gates` option in all 4
     adapters, CLI flags and `lumyn gate`, which exits with 1 on red). The health score formula is documented in the
     `lumyn` README and must stay in sync with `SEVERITY_WEIGHTS`.
-  - **Before the launch:** the CI push examples in the README were only checked against a local repository: try
-    them on the real providers. Then set up release-please. The collection overhead was measured (Dec 2026, see
+  - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
+    try them on the real providers. Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and
     the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need

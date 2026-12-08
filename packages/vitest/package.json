@@ -13,6 +13,15 @@
     "lumyn"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/laerteneto/lumyn-reporter/tree/main/packages/vitest#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laerteneto/lumyn-reporter.git",
+    "directory": "packages/vitest"
+  },
+  "bugs": {
+    "url": "https://github.com/laerteneto/lumyn-reporter/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -49,5 +58,8 @@
   "devDependencies": {
     "tsup": "^9.0.0",
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

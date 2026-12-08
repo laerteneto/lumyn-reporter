@@ -14,6 +14,15 @@
     "flaky-tests"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/laerteneto/lumyn-reporter/tree/main/packages/lumyn#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laerteneto/lumyn-reporter.git",
+    "directory": "packages/lumyn"
+  },
+  "bugs": {
+    "url": "https://github.com/laerteneto/lumyn-reporter/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -45,5 +54,16 @@
     "@lumyn/schema": "workspace:*",
     "@playwright/test": "1.65.2",
     "tsup": "^9.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "require": "./dist/index.cjs"
+      },
+      "./package.json": "./package.json"
+    }
   }
 }

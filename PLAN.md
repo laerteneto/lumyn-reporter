@@ -220,8 +220,9 @@ Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
-Phase 3 is done. Before the launch: try the CI push examples of the `git` history storage on the real providers and
-set up release-please. The collection overhead is measured (see Risks) and is under 5%.
+Phase 3 is done. Releases are automated (release-please, see Repository automation) and the collection overhead is
+measured (see Risks). Still to do before the announcement: try the CI push examples of the `git` history storage on
+the real providers.
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
@@ -238,8 +239,12 @@ They get a phase after the launch, when real use shows which ones matter.
   lint, minor/patch, actions) and immediate security fixes. No auto-merge: merging is one click. The Playwright
   Docker image tag in `ci.yml` is updated by hand (CI fails if it falls behind). Security alerts (Dependabot alerts)
   and CodeQL. Issue/PR templates and a labeler per package.
-- **At launch (end of Phase 3):** release-please. It uses the Conventional Commits to keep a release PR with the
-  CHANGELOG and per-package versions; once approved, it creates the tag and the GitHub Release and publishes to npm.
+- **Done (Dec 2026):** release-please (`.github/workflows/release.yml`). It uses the Conventional Commits to keep a
+  release PR with the CHANGELOG; merging it creates the tag and the GitHub Release and publishes to npm with
+  provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
+  in their own folders but ship inside `lumyn`, and release-please assigns commits to packages by folder, so
+  separate versions would miss changes to the report. First version: `0.1.0`, published quietly to get real
+  installs and feedback; the public announcement comes later.
 
 ### Progress
 

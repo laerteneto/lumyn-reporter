@@ -1,6 +1,6 @@
 {
   "name": "@lumyn/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Lumyn: the test report that explains why tests fail. Core package with the results format, the report generator, the HTML report and the CLI. Use it with @lumyn/cypress, @lumyn/playwright, @lumyn/jest or @lumyn/vitest.",
   "keywords": [
     "test-report",

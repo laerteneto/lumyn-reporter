@@ -68,6 +68,9 @@ history: {
 // or `history: false` to turn it off
 ```
 
+With `history: false` nothing is read or saved, and the report has no trend, no "since the last run", no timeline of
+the last runs of each test and no flaky score. Everything else in the report stays the same.
+
 ### History in CI
 
 A CI job starts on a clean machine, so the history has to be kept somewhere from one run to the next. If Lumyn runs in
@@ -120,6 +123,17 @@ How it behaves:
 | `maxRuns`         | `100`                                                   | Runs kept per branch                                      |
 | `removeAfterDays` | `90`                                                    | Days without a run before a branch's history is removed   |
 | `push`            | `true` in CI, `false` elsewhere                         | Save this run. Set `false` to only compare on some CI job |
+
+The options can be combined. For example, a nightly QA job that keeps its own history in another branch, with fewer
+runs, and a pull request job that compares with it without saving anything:
+
+```js
+// nightly QA job
+history: { storage: 'git', branch: 'qa-history', maxRuns: 50, removeAfterDays: 30 },
+
+// pull request job: compares with the QA history, saves nothing
+history: { storage: 'git', branch: 'qa-history', push: false },
+```
 
 The commits are made by "Lumyn" and their message ends with `[skip ci]`. The branch has no CI configuration file, so
 pushing to it doesn't start a pipeline.

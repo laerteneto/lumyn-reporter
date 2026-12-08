@@ -250,7 +250,8 @@ jobs:
   merged-report:
     name: Merged report (all frameworks and browsers)
     needs: [cypress, cypress-webkit, playwright, unit]
-    if: always()
+    # Runs when demos fail, but not when the run is cancelled: a cancelled run would save a partial history entry.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Writes the history of the merged runs to the `lumyn-history` branch (`--history-storage git`): this job checks
     # that the git storage works on a real provider. Pull requests from forks only read it.

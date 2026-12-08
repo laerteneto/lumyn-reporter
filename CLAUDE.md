@@ -72,7 +72,10 @@ rules specific to Lumyn.
   the user, heavier repository, more code); ask before bringing it back.
   **Roadmap after the Dec 2026 review:** Phase 3 = what the launch needs (history with `git` storage, Executive View
   with quality gates, README with images and comparison table). Replay (Cypress first), the network timeline and the
-  bad practice detector moved to Phase 4, after the launch. Team features are Phase 5, more adapters Phase 6.
+  bad practice detector moved to Phase 4, after the launch. Phase 4 also has the failure pre-analysis (likely root
+  cause and suggested fix, from static rules, no AI) and the hand-off to the user's own AI: a "Copy for AI" button
+  and a `failures.md` file next to the report. The user decided against an MCP server and against calling an AI
+  provider from Lumyn. Team features are Phase 5, more adapters Phase 6.
   Still to do in Phase 3: `git` storage for history, the per-test timeline with past errors, choosing the run to
   compare with, the link from each run to its CI build, Executive View with quality gates, README with images and
   comparison table.

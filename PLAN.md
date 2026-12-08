@@ -32,8 +32,24 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
    records a trace with DOM snapshots, and the report shows the command that opens it. Replay data is loaded through
    `<script>` files, because browsers block `fetch` of local files when the report is opened from disk (`file://`).
 2. Unified timeline: commands, network, console, exceptions, screenshots, video
-3. Automatic "Why did it fail?" from heuristics (no AI)
-4. Optional AI analysis (the user's own key, off by default)
+3. Automatic "Why did it fail?" from heuristics (no AI). Beyond the failure category that exists today, a
+   pre-analysis of each failure with a **likely root cause** and a **suggested fix**, from rules over data Lumyn
+   already collects. Examples: an element not found right after a navigation points to a missing wait; an element
+   covered by another points to a modal or overlay; a 5xx request or a console error just before the failure points
+   to the application; "started failing at commit X", "fails only on Firefox" and "same error in 5 tests" come from
+   the history and the failure groups. It works offline, with no setup and no cost. Each rule has a fixed text, so
+   the suggestion is general: the rules don't read the logic of the user's code.
+4. Hand the failure to the AI the user already has, with no integration to maintain (Dec 2026 decision). The same
+   text is offered in two ways:
+   - a **"Copy for AI" button** on each failed test, with the error, steps, code frame, console and the test's
+     history, ready to paste into any assistant;
+   - a **`failures.md` file** written next to the report with every failure of the run in that format. Coding
+     assistants already read project files, so "read `lumyn-report/failures.md` and fix it" works with any of them,
+     and the assistant can see the application code to propose a real fix.
+
+   Not planned: calling an AI provider with the user's key, and an MCP server. Both add dependencies, upkeep and
+   privacy concerns that the file and the button avoid.
+
 5. Readable assertion diff (structural for objects/JSON)
 
 ### Flaky tests
@@ -156,7 +172,7 @@ examples/
 | **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                                                               | Nothing basic missing, no regressions          |
 | **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                                                                                               | Cover unit/integration tests too, in JS and TS |
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates, README with interface images/GIFs and a competitor comparison table | What the launch needs                          |
-| **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector                                                                                                                                              | The "wow" after the launch                     |
+| **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md`                                     | The "wow" after the launch                     |
 | **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                                                         | Daily use on CI                                |
 | **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                                                          | Scale                                          |
 

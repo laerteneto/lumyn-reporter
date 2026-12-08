@@ -482,6 +482,56 @@ Each failed attempt gets a category, worked out from the error and explained in 
 `assertion`, `element` (not found, not visible or not clickable), `timeout`, `app-error` (an uncaught exception in the
 application), `network` and `other`. `categorizeFailure(error)` is exported if you want to use it in your own tools.
 
+### Likely cause and suggested fix
+
+Each failed test also gets a likely cause and a suggested fix, shown at the top of the test in the report. **There is
+no AI behind it, and it costs you nothing**: no API key, no account, no usage bill, no internet connection. It runs on
+your machine (or your CI) when the report is generated, and nothing is sent anywhere.
+
+It works with fixed rules over data Lumyn has already collected: the error and its category, the steps before the
+failure, the console of the application, the requests that show up in the error, the console or the steps, the
+history of the test and the failure groups. The rules about the error are checked in the order of the table below and
+the first one that matches gives the cause. The others add context, and any number of them can apply. Each rule has a
+fixed text, so the report shows the same suggestion for the same signal, with what the rule saw (the console error,
+the request, the selector, the expected and received values) next to it.
+
+| Rule                       | Signal it looks at                                                                    | What it suggests                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `app-exception`            | An uncaught exception of the application before the failure                           | Fix the error in the application code                                                    |
+| `server-error`             | A 5xx answer in the error, a console error or a request step                          | Look at the server logs and the test data of that environment                            |
+| `unauthorized`             | A 401 or 403 answer                                                                   | Check the login, an expired session or token, the test user's permissions                |
+| `request-failed`           | A network error (`ECONNREFUSED`, `net::ERR_…`, `Failed to fetch`, other 4xx)          | Check that the application and its API are up and reachable from the test machine        |
+| `element-covered`          | "covered by another element", "intercepts pointer events"                             | Close or wait for the modal, banner or overlay on top instead of forcing the click       |
+| `element-multiple`         | The selector matched several elements (strict mode violation)                         | Make the selector unique (`data-testid`, a role with its name, a parent)                 |
+| `element-detached`         | The element was detached from the page                                                | Find it again right before the action, after the page finishes updating                  |
+| `element-disabled`         | The element was disabled                                                              | Wait until it is enabled, or check what enables it                                       |
+| `element-hidden`           | The element was not visible                                                           | Open the menu or section that holds it, or wait for the animation                        |
+| `console-error`            | An error logged to the console before the failure                                     | Start from that error                                                                    |
+| `element-after-navigation` | Element not found up to two steps after a visit, a reload or a change of URL          | Wait for a sign that the new page is ready instead of a fixed time                       |
+| `element-missing`          | Element not found in any other situation                                              | Check the screenshot: update the selector, or find the step that left the page elsewhere |
+| `navigation-timeout`       | The page took too long to load                                                        | Check that the application is up and fast in that environment                            |
+| `test-timeout`             | The whole test ran out of time                                                        | Look for a missing `await`, a callback never called, a promise that never settles        |
+| `empty-value`              | An assertion that received an empty value                                             | Check the step that should fill it, and use an assertion that waits                      |
+| `wrong-value`              | An assertion that received another value                                              | Decide whether the behavior changed on purpose (update the test) or is a bug             |
+| `runtime-error`            | A `TypeError`, `ReferenceError` or similar thrown by the code under test (unit tests) | Open the first stack frame in your code: missing test data, a mock, a changed object     |
+| `timeout`                  | Any other timeout                                                                     | Find what the step waited for: wait for a clear signal, or raise that timeout            |
+| `same-error`               | The test is in a failure group (context)                                              | One shared cause: fix it once, starting from the simplest test                           |
+| `browser-only`             | The same test passed in other browsers or projects of the same run (context)          | Look for what differs there: engine, screen size, browser APIs, timing                   |
+| `failing-since`            | The history: failing in the last N runs, since a date and commit (context)            | Look at what changed between the last run that passed and the first that failed          |
+| `never-passed`             | The history: failed in every run it has, three or more (context)                      | Fix or remove it, so it stops hiding new failures                                        |
+| `unstable`                 | Passed on a retry, or a flaky score of 20% or more in the history (context)           | Timing or shared state: wait for conditions, give each test its own data                 |
+
+Keep in mind that this is a likely cause, not a diagnosis. The rules see the signals around a failure, but they don't
+read the logic of your code, so the suggestions are general and sometimes wrong. The report says so next to each
+suggestion ("Suggested by automatic rules, no AI").
+
+When you want a deeper look, hand the failure to the AI assistant you already use: "Copy for AI" and `failures.md`
+(see [Handing failures to your AI assistant](#handing-failures-to-your-ai-assistant)) carry the error, the code, the
+steps, the console, the history and this pre-analysis in a short, clean form, and a coding assistant can also read
+your application code. Leaving the AI to the assistant you already have was a deliberate choice: it keeps Lumyn free
+to use, with no costs for you or for the project. `causeHint(attempt)` and `analyzeFailures(report)` are exported if
+you want the rules in your own tools, and `hintText(hint)` gives their texts.
+
 ### Failures with the same cause
 
 Failed tests that share a cause are shown together in the report ("3 tests failed with this error. Fixing one
@@ -503,9 +553,10 @@ failures for the assistant you already use (ChatGPT, Claude, Copilot, Cursor or 
 
 Each failure carries what an assistant needs and leaves out the noise: the test name and file, the kind of failure,
 the error with the useful lines of the stack (frames of the test framework itself are dropped), the code where it
-failed, the last 15 steps up to the failure, the errors and warnings from the application console, the screenshots
-and other files, the tests that failed with the same cause, and the recent history of the test (for example "passed
-×8, failed ×2", and whether the error is new). The file also lists the spec files that could not run and the flaky
+failed, the likely cause found by the [automatic rules](#likely-cause-and-suggested-fix), the last 15 steps up to
+the failure, the errors and warnings from the application console, the screenshots and other files, the tests that
+failed with the same cause, and the recent history of the test (for example "passed ×8, failed ×2", and whether the
+error is new). The file also lists the spec files that could not run and the flaky
 tests. When nothing failed, it says so, so an old file never describes failures that are already fixed.
 
 `failuresMarkdown(report)` and `testFailureMarkdown(report, testId)` are exported if you want the same text in your

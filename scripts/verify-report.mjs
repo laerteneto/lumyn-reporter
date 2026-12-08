@@ -72,6 +72,11 @@ for (const rule of expected.tests ?? []) {
       const last = [...test.attempts].reverse().find((a) => a.category);
       check(last?.category === rule.category, `${where}: category expected ${rule.category}, got ${last?.category}`);
     }
+    // The likely cause found by the pre-analysis rules (the first hint).
+    if (rule.cause) {
+      const cause = test.analysis?.[0]?.rule;
+      check(cause === rule.cause, `${where}: likely cause expected ${rule.cause}, got ${cause}`);
+    }
     for (const type of rule.linkTypes ?? []) {
       check(
         test.links?.some((l) => l.type === type),

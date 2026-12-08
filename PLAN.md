@@ -59,7 +59,11 @@ wanted, but not on the way to the launch.
    - **A notice in the report itself**, next to each suggestion ("Suggested by automatic rules, no AI"), with a link
      to that README section. Many readers of a report never open the README.
 
-   _Done: the failure category. Phase 4: the pre-analysis._
+   _Done: the failure category, and the pre-analysis (Dec 2026): 18 rules about the error of the failed attempt
+   (`analysis.ts` in the core, the first match gives the cause) and 5 that add context from the failure groups, the
+   other browsers and the history. The result is stored per test (`test.analysis`, rule ids and what each rule saw);
+   the texts live in `@lumyn/schema` (`hintText`, English, shared by `failures.md` and the report) and in the report's
+   `i18n.tsx` (Portuguese). Documented in the `@lumyn/core` README, section "Likely cause and suggested fix"._
 
 4. Hand the failure to the AI the user already has, with no integration to maintain (Dec 2026 decision). The same
    text is offered in two ways:
@@ -73,7 +77,7 @@ wanted, but not on the way to the launch.
    privacy concerns that the file and the button avoid.
 
    _Done: "Copy for AI" on each failed or flaky test, "Copy all for AI" in the overview, and `failures.md` (the text is
-   built in `@lumyn/schema`, so the file and the buttons always match). The pre-analysis of item 3 joins it later._
+   built in `@lumyn/schema`, so the file and the buttons always match), with the pre-analysis of item 3 in each failure._
 
 5. Readable assertion diff. _Done: expected and received values are colored like in a terminal (Jest, Vitest,
    Playwright). No date: a structural diff for objects and JSON._

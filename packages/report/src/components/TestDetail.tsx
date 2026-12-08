@@ -27,6 +27,7 @@ import { assetUrl, cx, formatDate, formatDuration, isTextLike, severityTone, typ
 import { HistoryDot } from './HistoryOverview';
 import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
+import { FailureAnalysis } from './FailureAnalysis';
 import { Lightbox } from './Lightbox';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
 import { Steps } from './Steps';
@@ -254,6 +255,8 @@ export function TestDetail({
           {t.flakyExplain}
         </div>
       )}
+
+      {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
 
       {test.attempts.length > 1 && (
         <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">

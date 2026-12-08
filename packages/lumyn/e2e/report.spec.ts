@@ -234,11 +234,33 @@ test('compares a test with its last runs inside the report', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
+test('suggests a likely cause and a fix found by rules, saying there is no AI', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  const analysis = page.getByTestId('failure-analysis');
+  await expect(analysis).toContainText('Likely cause');
+  // The error is a different value; the history says since when it fails.
+  await expect(analysis.locator('[data-rule="wrong-value"]')).toContainText('different from what the test expected');
+  await expect(analysis.locator('[data-rule="wrong-value"]')).toContainText('Suggested fix:');
+  await expect(analysis.locator('[data-rule="failing-since"]')).toContainText('It has failed in the last 2 runs');
+  await expect(analysis.getByRole('link', { name: 'Suggested by automatic rules, no AI' })).toHaveAttribute(
+    'href',
+    /README\.md#likely-cause-and-suggested-fix$/,
+  );
+
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  await expect(analysis).toContainText('Causa provável');
+  await expect(analysis.getByRole('link', { name: 'Sugerido por regras automáticas, sem IA' })).toBeVisible();
+  await page.getByRole('button', { name: 'en', exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
 test('hands the failures to an AI assistant: a copy button and failures.md next to the report', async ({ page }) => {
   const errors = watchErrors(page);
   const failures = readFileSync(join(dirname(fileURLToPath(report.url)), 'failures.md'), 'utf8');
   expect(failures).toContain('## 1. Shop › calculates the cart total');
   expect(failures).toContain('expected 27.1 to equal 25.4');
+  expect(failures).toContain('### Likely cause (automatic rules, no AI)');
 
   await page.goto(report.url);
   await page.getByTestId('copy-all-for-ai').click();

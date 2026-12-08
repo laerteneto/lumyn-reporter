@@ -23,6 +23,7 @@
     {
       "title": "calculates the cart total",
       "status": "failed",
+      "cause": "wrong-value",
       "severity": "critical",
       "owner": "Ana Souza",
       "category": "assertion",
@@ -37,6 +38,7 @@
     {
       "title": "places an order with many items",
       "status": "failed",
+      "cause": "app-exception",
       "severity": "blocker",
       "owner": "Bruno Lima",
       "category": "assertion",
@@ -46,6 +48,7 @@
     {
       "title": "loads the shop eventually (flaky on purpose)",
       "status": "passed",
+      "cause": "wrong-value",
       "flaky": true
     },
     {

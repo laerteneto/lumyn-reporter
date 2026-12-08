@@ -8,6 +8,7 @@
  * Adapters: `@lumyn/cypress`, `@lumyn/playwright`, `@lumyn/jest`, `@lumyn/vitest`.
  */
 export * from '@lumyn/schema';
+export * from './analysis.js';
 export * from './categories.js';
 export * from './codeframe.js';
 export * from './grouping.js';

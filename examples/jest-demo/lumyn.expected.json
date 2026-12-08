@@ -14,6 +14,7 @@
     {
       "title": "calculates the cart total",
       "status": "failed",
+      "cause": "wrong-value",
       "severity": "critical",
       "owner": "Ana Souza",
       "category": "assertion",
@@ -28,6 +29,7 @@
     {
       "title": "places an order with many items",
       "status": "failed",
+      "cause": "runtime-error",
       "severity": "blocker",
       "owner": "Bruno Lima",
       "feature": "Checkout",
@@ -37,6 +39,7 @@
     {
       "title": "applies the vip20 code",
       "status": "failed",
+      "cause": "wrong-value",
       "feature": "Discounts",
       "parameters": ["code", "total", "expected"],
       "category": "assertion"

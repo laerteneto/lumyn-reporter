@@ -1,4 +1,146 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { hintText, type LumynFailureHint } from '@lumyn/schema';
+
+type HintText = (hint: LumynFailureHint) => { cause: string; fix: string };
+
+const ptList = (items: string[] = []) =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
+const ptSeen = (evidence?: string) => (evidence ? ` (${evidence})` : '');
+
+/** The pre-analysis texts in Portuguese. The English ones are `hintText` in `@lumyn/schema`, shared with failures.md. */
+const ptHint: HintText = (hint) => {
+  const { evidence, count = 0 } = hint;
+  switch (hint.rule) {
+    case 'app-exception':
+      return {
+        cause: `A aplicação lançou um erro não tratado${ptSeen(evidence)}. A página quebrou e o teste falhou por causa disso.`,
+        fix: 'Corrija esse erro no código da aplicação (o stack trace está na seção do console). Se o erro é esperado, trate-o na aplicação.',
+      };
+    case 'server-error':
+      return {
+        cause: `O servidor respondeu com erro antes de o teste falhar${ptSeen(evidence)}. O problema provavelmente está no backend ou nos dados dele.`,
+        fix: 'Veja os logs do servidor no horário da execução. Se o teste precisa de algum dado, confira se ele existe nesse ambiente.',
+      };
+    case 'unauthorized':
+      return {
+        cause: `Uma requisição foi recusada por falta de permissão${ptSeen(evidence)}.`,
+        fix: 'Confira se o teste faz login antes deste passo, se a sessão ou o token não expirou e se o usuário de teste tem a permissão necessária.',
+      };
+    case 'request-failed':
+      return {
+        cause: `Uma requisição não conseguiu ser concluída${ptSeen(evidence)}.`,
+        fix: 'Confira se a aplicação e a API estão no ar e acessíveis de onde os testes rodam (URL, porta, proxy, CORS). Se o teste monta a URL, confira-a também.',
+      };
+    case 'element-covered':
+      return {
+        cause:
+          'O elemento estava lá, mas outro elemento estava por cima dele: um modal, um aviso de cookies, uma camada de carregamento ou um cabeçalho fixo.',
+        fix: 'Feche o elemento que está por cima, ou espere ele sumir, antes da ação. Evite forçar o clique: isso esconde um problema que um usuário real teria.',
+      };
+    case 'element-multiple':
+      return {
+        cause: `O seletor encontrou mais de um elemento${ptSeen(evidence)}, então o teste não soube qual usar.`,
+        fix: 'Deixe o seletor único: um atributo próprio como data-testid, um papel (role) com o nome, ou uma busca dentro de um elemento pai.',
+      };
+    case 'element-detached':
+      return {
+        cause:
+          'O elemento foi substituído enquanto o teste o usava: a página o desenhou de novo entre encontrá-lo e agir sobre ele.',
+        fix: 'Busque o elemento de novo logo antes da ação e, antes disso, espere terminar o que atualiza a página (uma requisição, um carregamento).',
+      };
+    case 'element-disabled':
+      return {
+        cause: 'O elemento foi encontrado, mas estava desabilitado quando o teste tentou usá-lo.',
+        fix: 'Espere até ele ficar habilitado, ou veja o que o habilita: um campo obrigatório, um valor que carrega depois, um passo anterior que não fez o que o teste esperava.',
+      };
+    case 'element-hidden':
+      return {
+        cause:
+          'O elemento existe na página, mas não estava visível quando o teste precisou dele (oculto, recolhido, fora da tela ou sem tamanho).',
+        fix: 'Mostre-o antes (abra o menu, a aba ou a seção onde ele fica) ou espere a animação ou o carregamento que o deixa visível.',
+      };
+    case 'console-error':
+      return {
+        cause: `Um erro foi registrado no console antes de o teste falhar${ptSeen(evidence)}. A falha provavelmente vem dele.`,
+        fix: 'Comece por esse erro: ele costuma apontar o problema real, como uma requisição que falhou ou um código quebrado.',
+      };
+    case 'element-after-navigation':
+      return {
+        cause: `O elemento não foi encontrado logo depois de a página mudar${ptSeen(evidence)}. O teste pode ter procurado por ele antes de a nova página terminar de carregar.`,
+        fix: 'Antes de procurar o elemento, espere algo que mostre que a nova página está pronta (um título, uma requisição, a URL) em vez de um tempo fixo. Se o screenshot mostra que o elemento nunca aparece, confira o seletor.',
+      };
+    case 'element-missing':
+      return {
+        cause: `O elemento não foi encontrado${ptSeen(evidence)}. Ou o seletor mudou, ou a página não estava no estado que o teste esperava.`,
+        fix: 'Olhe o screenshot da falha. Se o elemento está lá, atualize o seletor (data-testid e roles mudam menos). Se não está, encontre o passo anterior que deixou a página em outro estado.',
+      };
+    case 'navigation-timeout':
+      return {
+        cause: 'A página demorou demais para carregar.',
+        fix: 'Confira se a aplicação está no ar e responde rápido nesse ambiente. Um servidor lento, um bundle grande ou uma requisição que nunca termina podem segurar o carregamento.',
+      };
+    case 'test-timeout':
+      return {
+        cause: 'O teste inteiro estourou o tempo: algo que ele esperava nunca terminou.',
+        fix: 'Olhe o último passo que começou: um await esquecido, um callback que nunca é chamado ou uma promise que nunca termina. Se o teste só é lento, aumente o timeout dele.',
+      };
+    case 'empty-value':
+      return {
+        cause:
+          'O teste esperava um valor, mas o encontrou vazio: o conteúdo ainda não tinha aparecido, ou a ação que o preenche não funcionou.',
+        fix: 'Confira o passo que deveria produzir o valor (um clique, uma requisição) e se ele rodou sem erros. Se o valor chega depois, use uma verificação que espera por ele.',
+      };
+    case 'wrong-value':
+      return {
+        cause: `O resultado foi diferente do que o teste esperava${ptSeen(evidence)}. Ou a aplicação tem um bug, ou o valor esperado no teste está desatualizado.`,
+        fix: 'Veja se o comportamento mudou de propósito (uma mudança recente, um requisito novo). Se mudou, atualize o teste. Se não, é um bug na aplicação.',
+      };
+    case 'runtime-error':
+      return {
+        cause: `O código lançou um erro durante o teste${ptSeen(evidence)}: o código testado ou a preparação do teste usou um valor ausente ou de tipo errado.`,
+        fix: 'Abra a primeira linha do stack trace que está no seu código. Ler uma propriedade de undefined costuma indicar dado de teste faltando, um mock que não retorna nada ou um objeto que mudou de formato.',
+      };
+    case 'timeout':
+      return {
+        cause: 'Uma ação ou verificação demorou mais que o timeout dela.',
+        fix: 'Veja o que o passo estava esperando. Se a aplicação só é lenta ali, espere um sinal claro ou aumente esse timeout. Se nunca acontece, o passo anterior provavelmente não fez o que o teste esperava.',
+      };
+    case 'same-error':
+      return {
+        cause: `O mesmo erro aconteceu em ${count} testes desta execução, então eles provavelmente têm uma causa só: uma mudança na aplicação, um helper compartilhado, dados de teste ou o ambiente.`,
+        fix: 'Corrija uma vez, começando pelo teste mais simples do grupo, e rode os outros de novo.',
+      };
+    case 'browser-only':
+      return {
+        cause: `Falha só em ${ptList(hint.failedIn)}: passou em ${ptList(hint.passedIn)} nesta mesma execução.`,
+        fix: 'Procure o que é diferente ali: o motor do browser, o tamanho da tela, uma API do browser, o tempo de resposta. Rode o teste ali na sua máquina para ver acontecer.',
+      };
+    case 'failing-since': {
+      const commit = hint.commit ? `, commit ${hint.commit.slice(0, 7)}` : '';
+      const since = hint.since ? new Date(hint.since).toLocaleDateString('pt-BR') : 'uma execução recente';
+      return {
+        cause:
+          count <= 1
+            ? `Começou a falhar nesta execução${commit}: passou da última vez que rodou.`
+            : `Falhou nas últimas ${count} execuções, desde ${since}${commit}. Antes disso passava.`,
+        fix: 'Veja o que mudou na aplicação, no teste ou no ambiente entre a última execução que passou e a primeira que falhou.',
+      };
+    }
+    case 'never-passed':
+      return {
+        cause: `Falhou em todas as ${count} execuções do histórico.`,
+        fix: 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
+      };
+    case 'unstable': {
+      const retried = hint.retried ? 'Falhou e depois passou numa nova tentativa, então a falha vai e volta.' : '';
+      const score = count > 0 ? `Foi instável em ${count}% das execuções recentes.` : '';
+      return {
+        cause: [retried, score].filter(Boolean).join(' '),
+        fix: 'Isso aponta para tempo de resposta ou estado compartilhado, não para um bug que sempre acontece: espere por condições em vez de tempos fixos e dê a cada teste os seus próprios dados.',
+      };
+    }
+  }
+};
 
 const en = {
   allPassed: 'All tests passed',
@@ -75,6 +217,12 @@ const en = {
   videos: 'Video',
   open: 'Open',
   whyFailed: 'Why it failed',
+  likelyCause: 'Likely cause',
+  suggestedFix: 'Suggested fix',
+  analysisNotice: 'Suggested by automatic rules, no AI',
+  analysisNoticeHint:
+    'Fixed rules over the error, steps, console, requests and history of this test. A likely cause, not a diagnosis.',
+  hint: hintText as HintText,
   categories: {
     assertion: ['Assertion failed', 'A value differs from what the test expected.'],
     element: ['Element not found', 'An element was missing, hidden or could not be clicked.'],
@@ -242,6 +390,12 @@ const pt: Dict = {
   videos: 'Vídeo',
   open: 'Abrir',
   whyFailed: 'Por que falhou',
+  likelyCause: 'Causa provável',
+  suggestedFix: 'Correção sugerida',
+  analysisNotice: 'Sugerido por regras automáticas, sem IA',
+  analysisNoticeHint:
+    'Regras fixas sobre o erro, os passos, o console, as requisições e o histórico deste teste. Uma causa provável, não um diagnóstico.',
+  hint: ptHint,
   categories: {
     assertion: ['Verificação falhou', 'Um valor é diferente do que o teste esperava.'],
     element: ['Elemento não encontrado', 'Um elemento não apareceu, estava oculto ou não pôde ser clicado.'],

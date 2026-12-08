@@ -24,6 +24,7 @@
     {
       "title": "calculates the cart total",
       "status": "failed",
+      "cause": "wrong-value",
       "severity": "critical",
       "owner": "Ana Souza",
       "category": "assertion",
@@ -38,6 +39,7 @@
     {
       "title": "places an order with many items",
       "status": "failed",
+      "cause": "app-exception",
       "severity": "blocker",
       "category": "app-error",
       "feature": "Checkout",
@@ -46,11 +48,13 @@
     {
       "title": "loads the shop eventually (flaky on purpose)",
       "status": "passed",
+      "cause": "wrong-value",
       "flaky": true
     },
     {
       "title": "lists users",
       "status": "failed",
+      "cause": "element-after-navigation",
       "category": "element",
       "codeFrame": true
     },

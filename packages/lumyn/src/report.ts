@@ -11,6 +11,7 @@ import {
   type LumynRunInfo,
   type LumynSpecResult,
 } from '@lumyn/schema';
+import { analyzeFailures } from './analysis.js';
 import { categorizeFailure } from './categories.js';
 import { groupFailures } from './grouping.js';
 import { readGitHistory, saveGitHistory } from './history-git.js';
@@ -261,6 +262,7 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     failureGroups: groupFailures(reportSpecs),
   };
   report.quality = evaluateQuality(report, options.gates);
+  analyzeFailures(report);
   return report;
 }
 
@@ -382,6 +384,8 @@ export function writeReport(options: WriteReportOptions): { report: LumynReport;
       options.history,
       options.outDir,
     );
+    // Some rules of the pre-analysis use the history ("failing since commit X").
+    if (report.history) analyzeFailures(report);
   }
 
   // Only remove what Lumyn owns: outDir may be a folder with other content.

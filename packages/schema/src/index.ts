@@ -140,6 +140,58 @@ export interface LumynTest {
   feature?: string;
   story?: string;
   location?: { file: string; line?: number; column?: number };
+  /**
+   * Filled by the `lumyn` core for tests with a failed attempt: the likely cause of the failure and a suggested fix,
+   * from fixed rules (no AI). The cause found in the error comes first, then what the failure groups, the other
+   * browsers and the history add.
+   */
+  analysis?: LumynFailureHint[];
+}
+
+/**
+ * A rule of the failure pre-analysis. The first group looks at the failed attempt (error, steps, console, requests);
+ * only the first of them that matches is used. The second group adds context from the rest of the report.
+ */
+export type LumynHintRule =
+  | 'app-exception'
+  | 'server-error'
+  | 'unauthorized'
+  | 'request-failed'
+  | 'element-covered'
+  | 'element-multiple'
+  | 'element-detached'
+  | 'element-disabled'
+  | 'element-hidden'
+  | 'console-error'
+  | 'element-after-navigation'
+  | 'element-missing'
+  | 'navigation-timeout'
+  | 'test-timeout'
+  | 'empty-value'
+  | 'wrong-value'
+  | 'runtime-error'
+  | 'timeout'
+  | 'same-error'
+  | 'browser-only'
+  | 'failing-since'
+  | 'never-passed'
+  | 'unstable';
+
+/** One finding of the failure pre-analysis. The texts live in {@link hintText} (and in the report UI, translated). */
+export interface LumynFailureHint {
+  rule: LumynHintRule;
+  /** What the rule saw, for the reader to check: a console error, a request, a selector, expected and received… */
+  evidence?: string;
+  /** Tests with the same error, runs in a row, or the flaky score in percent, depending on the rule. */
+  count?: number;
+  /** `browser-only`: where the test failed and where it passed in this run. */
+  failedIn?: string[];
+  passedIn?: string[];
+  /** `failing-since`: commit and start time of the first run of the failures in a row. */
+  commit?: string;
+  since?: number;
+  /** `unstable`: the test passed on a retry in this run. */
+  retried?: boolean;
 }
 
 /** Metadata an adapter can attach to a test (from annotations, commands, labels…). */
@@ -389,4 +441,5 @@ export function errorTrend(results: Array<LumynHistoryResult | null>, index: num
   return undefined;
 }
 
+export * from './analysis';
 export * from './failures';

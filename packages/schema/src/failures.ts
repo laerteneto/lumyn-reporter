@@ -13,6 +13,7 @@ import type {
   LumynTest,
 } from './index';
 import { errorTrend } from './index';
+import { hintText } from './analysis';
 
 type ReportSpec = LumynReport['specs'][number];
 
@@ -35,6 +36,10 @@ const INTRO =
   'Written by Lumyn for an AI assistant. Each section is a failed test with its error, the code where it failed, ' +
   'the last steps, the console of the application and its recent history. Find the cause in the application or in ' +
   'the test and propose a fix. Paths under `attachments/` are inside the report folder.';
+
+const ANALYSIS_NOTE =
+  'Found by fixed rules over the data below, not by an AI. The rules do not read the code, so take this as a lead ' +
+  'to check, not as a diagnosis.';
 
 /** A fenced code block whose fence is longer than any run of backticks in the text. */
 function fence(text: string, language = 'text'): string {
@@ -197,6 +202,14 @@ function testSection(
   if (group) lines.push(group);
   const history = historyLine(report, test);
   if (history) lines.push(history);
+
+  if (test.analysis && test.analysis.length > 0) {
+    lines.push('', '### Likely cause (automatic rules, no AI)', '', ANALYSIS_NOTE, '');
+    for (const hint of test.analysis) {
+      const { cause, fix } = hintText(hint);
+      lines.push(`- ${cause} Suggested fix: ${fix}`);
+    }
+  }
 
   if (error) {
     const stack = (error.stack ?? '')

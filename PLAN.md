@@ -26,12 +26,17 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
 
 ## Differentiating features
 
+Each item ends with its status: done, the phase it belongs to (see [Roadmap](#roadmap)), or no date. "No date" means
+wanted, but not on the way to the launch.
+
 ### Deep debugging
 
 1. Time-travel replay (rrweb in the AUT; by default it is kept only for failures). Cypress first: Playwright already
    records a trace with DOM snapshots, and the report shows the command that opens it. Replay data is loaded through
    `<script>` files, because browsers block `fetch` of local files when the report is opened from disk (`file://`).
-2. Unified timeline: commands, network, console, exceptions, screenshots, video
+   _Phase 4._
+2. Unified timeline: commands, network, console, exceptions, screenshots, video. Today the steps, the console, the
+   screenshots and the video are shown in separate sections of a test. _Phase 4._
 3. Automatic "Why did it fail?" from heuristics (no AI). Beyond the failure category that exists today, a
    pre-analysis of each failure with a **likely root cause** and a **suggested fix**, from rules over data Lumyn
    already collects. Examples: an element not found right after a navigation points to a missing wait; an element
@@ -53,6 +58,9 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
        Lumyn can stay free, with no costs.
    - **A notice in the report itself**, next to each suggestion ("Suggested by automatic rules, no AI"), with a link
      to that README section. Many readers of a report never open the README.
+
+   _Done: the failure category. Phase 4: the pre-analysis._
+
 4. Hand the failure to the AI the user already has, with no integration to maintain (Dec 2026 decision). The same
    text is offered in two ways:
    - a **"Copy for AI" button** on each failed test, with the error, steps, code frame, console and the test's
@@ -64,86 +72,97 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
    Not planned: calling an AI provider with the user's key, and an MCP server. Both add dependencies, upkeep and
    privacy concerns that the file and the button avoid.
 
-5. Readable assertion diff (structural for objects/JSON)
+   _Phase 4._
+
+5. Readable assertion diff. _Done: expected and received values are colored like in a terminal (Jest, Vitest,
+   Playwright). No date: a structural diff for objects and JSON._
 
 ### Flaky tests
 
-6. Per-test flaky score based on history
-7. Likely cause classification (timing, order, shared data, network, environment), including a bad practice detector
-   (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)
-8. Quarantine through `lumyn.quarantine.json`
-9. "Top 10 most expensive" ranking (wasted CI time)
+6. Per-test flaky score based on history. _Done._
+7. Likely cause of a flaky test (timing, order, shared data, network, environment). _No date._ The bad practice
+   detector (`cy.wait(ms)`, brittle selectors, asserts close to the timeout) is the part that comes first. _Phase 4._
+8. Quarantine through `lumyn.quarantine.json`. _Phase 5._
+9. "Top 10 most expensive" ranking (wasted CI time). _No date._
 
 ### Painless history
 
-10. Long-term history **without infrastructure of our own**: JSON in an open format, and the team chooses where to
-    keep it. The goal: **the comparison happens inside the report of the current run**. People open one report and
-    see how each test behaved in the last runs, without opening older reports and comparing by hand. **Decision
-    (Dec 2026)**, replacing "local + cache only":
-    - **What the report shows from the history:**
-      - Per test, a timeline of the last runs: result, duration and, for failures, the error message, marked as a
-        new error or the same error as the run before. For this, the history keeps a short error message and the
-        failure signature of each failed test (text only, and only for failures).
-      - Per run, what changed: new failures, fixed, still failing, new and removed tests. The reader can choose
-        which past run to compare with, not only the last one.
-      - Each run in the trend links to its CI build, where the full report of that day is kept as an artifact.
-        That covers the rare need for screenshots, videos or steps of an old run.
-    - **Not built now: publishing the last N full reports** in a branch, each with its own link. It would cost a
-      second option for the user, a heavier repository and more code to maintain. It can be added later without
-      redoing anything, if real use shows that the timeline above is not enough.
-    - **`storage: 'local'` (default, no setup):** `.lumyn/history.json` in the project folder, works right away. On
-      CI it can be kept with the CI cache, but caches expire (GitHub: 7 days without use), so it is a quick option,
-      not a long-term one.
-    - **`storage: 'git'` (recommended for teams and long-term history):** history lives in a branch of the project's
-      own repository (`lumyn-history` by default, name configurable). It is permanent, free, and works with any git
-      host (GitHub, GitLab, Bitbucket, Azure Repos…) and any CI (GitHub Actions, Jenkins, GitLab CI, Bitbucket
-      Pipelines…), as long as the CI can push. A failed write never breaks the test run (it only warns).
+10. **Where the history is kept.** Long-term history without infrastructure of our own: JSON in an open format, and
+    the team chooses where to keep it.
+    - **`storage: 'local'` (default, no setup):** `.lumyn/history.json` in the project folder, with the last 20 runs.
+      It works right away. On CI it can be kept with the CI cache, but caches expire (GitHub: 7 days without use), so
+      it is a quick option, not a long-term one. If Lumyn runs in CI with no storage chosen, it warns that the
+      history won't survive and points to the documentation. _Done, with cache examples for five CI providers._
+    - **`storage: 'git'` (recommended for teams and long-term history):** the history lives in a branch of the
+      project's own repository (`lumyn-history` by default, name configurable). It is permanent, free, and works
+      with any git host (GitHub, GitLab, Bitbucket, Azure Repos…) and any CI (GitHub Actions, Jenkins, GitLab CI,
+      Bitbucket Pipelines…), as long as the CI can push. _Phase 3, next item._
       - **One small file per run**, in a folder per code branch (`<code branch>/<start time>-<run id>.json`), instead
-        of one file per branch that is rewritten on every run. Measured in Dec 2026: 5,000 tests with 200 runs in a
-        single file is 32 MB, and git would store a new copy of it on each run. With a file per run, two pipelines
-        never edit the same file (a push that loses the race just rebases and retries), and cleanup is deleting
-        files: runs beyond the limit (100 to 200 per branch) and branches with no run in N days (configurable).
-      - **The report embeds only the most recent runs of each test** (about 30), whatever the storage keeps. With
-        200 runs embedded, the HTML of that same suite grows from 16 MB to 37 MB.
-      - **Publishing the latest report (GitHub Pages, GitLab Pages) is a recipe in the docs, not a storage option.**
-        Reports carry screenshots, videos and traces, and committing them to a branch makes the repository grow
-        fast. Pages can be deployed from a CI artifact, without a branch. This replaces the earlier idea of
-        `branch: 'gh-pages'`.
+        of one file per branch rewritten on every run. Measured in Dec 2026: 5,000 tests with 200 runs in a single
+        file is 32 MB, and git would store a new copy of it on each run. With a file per run, two pipelines never
+        edit the same file: a push that loses the race rebases and tries again.
+      - **Only CI writes.** A run on a developer's machine reads the history of the branch to compare, and pushes
+        nothing, so local experiments don't end up in the team's history.
+      - **A new code branch starts from the main branch.** Its first run is compared with the history of the
+        repository's main branch (configurable), and from then on with its own.
+      - **Limits:** the last 100 runs of each code branch are kept, and the history of a code branch with no run for
+        90 days is removed. Both are configurable. Cleaning up is deleting files.
+      - **It never breaks the test run.** If git is missing, the push is refused (a pull request from a fork, a
+        missing permission) or the network fails, Lumyn warns and the report is generated without the update.
+      - **The CLI gets the same option**, for the step that merges the results of several machines. Today it only
+        has `--history <file>`.
     - **Custom storage (S3, Azure Blob, a file server…):** no integration in the code. The docs give a recipe:
-      download the file before the tests and upload it afterwards (`history.path`).
-    - **Documentation:** push permission on CI with an example per provider (GitHub, GitLab, Bitbucket, Jenkins),
-      the recipe to publish the report on Pages, and recipes for custom storage.
-    - **Runs of part of the suite** (one file, one shard) don't confuse the history: each test is compared with
-      the last run that included it. With shards, history is kept by the step that merges the machines.
-    - **CI warning:** if Lumyn detects a CI with no storage configured, it warns that history won't survive between
-      runs and points to the documentation.
-    - **Documentation required on delivery:** a "History" section in the `lumyn` README (default, `history.storage`,
-      cache examples for GitHub Actions, GitLab, CircleCI, Azure DevOps and Jenkins, cache limitations) and the
-      option in each adapter's table.
-11. Trends: pass rate, duration regressions, new and removed tests, and the per-test timeline described above
+      download the file before the tests and upload it afterwards (`history.path`). _Phase 3, with the docs below._
+    - **Rules for any storage.** A run of part of the suite (one file, one shard) doesn't confuse the history: each
+      test is compared with the last run that included it, and with shards the history is kept by the step that
+      merges the machines. History written by a newer version of Lumyn is left alone. _Done._
+    - **Documentation required when the `git` storage is delivered:** the option in the "History" section of the
+      `lumyn` README and in each adapter's table, push permission on CI with an example per provider (GitHub,
+      GitLab, Bitbucket, Jenkins), and the recipes for custom storage and for publishing the report.
+11. **What the report shows from the history.** The comparison happens inside the report of the current run: people
+    open one report and see how each test behaved in the last runs, without opening older reports and comparing by
+    hand.
+    - Per run, what changed since the last one: new failures, fixed, still failing, new and removed tests, and the
+      tests that got slower. _Done._ Choosing which past run to compare with, not only the last one. _Phase 3._
+    - The pass rate trend of the last runs. Each run made in CI links to its build, where the full report of that
+      day is kept as an artifact. That covers the rare need for screenshots, videos or steps of an old run. _Done._
+    - Per test, a timeline of the last runs: result, duration and, for failures, the error, marked as a new error,
+      the same error as the run before, or a different one. For this, the history keeps a short error message and an
+      error key for failed and flaky tests. The key ignores numbers, ids and the failing line. _Done._
+    - The report embeds the 30 most recent runs of each test, whatever the storage keeps. With 200 runs embedded,
+      the HTML of a 5,000-test suite grows from 16 MB to 37 MB. _Phase 3, with the `git` storage._
+    - Publishing the latest report (GitHub Pages, GitLab Pages) is a recipe in the docs, not an option in the code.
+      Reports carry screenshots, videos and traces, and committing them to a branch makes the repository grow fast.
+      Pages can be deployed from a CI artifact, without a branch. _Phase 3, with the `git` storage docs._
+    - Not planned for now: publishing the last N full reports in a branch, each with its own link. It would cost a
+      second option for the user, a heavier repository and more code to maintain. It can be added later without
+      redoing anything, if real use shows that the timeline is not enough.
 
 ### Non-technical readers
 
-12. Executive View: a "Ready for release" traffic light, a 0 to 100 health score, failures by business feature
-13. Configurable quality gates (they also set the CI exit code). Delivered together with the Executive View: the
-    traffic light is the result of these rules
-14. Export to PDF / summary
-15. Interface in pt-BR and en, light and dark theme
+12. Executive View: a "Ready for release" traffic light, a 0 to 100 health score, failures by business feature. The
+    formula of the health score is defined when this item starts. _Phase 3._
+13. Configurable quality gates. The traffic light of the Executive View is the result of these rules, and they also
+    set the CI exit code. The list of rules (for example a minimum pass rate, no new failure, no failed blocker
+    test) and the way the exit code is set are defined when this item starts. _Phase 3, with the Executive View._
+14. Export to PDF / summary. _No date._
+15. Interface in pt-BR and en, light and dark theme. _Done._
 
 ### Collaboration
 
-16. Automatic PR comment (GitHub/GitLab)
-17. Slack / Teams / Discord notifications
+16. Automatic PR comment (GitHub/GitLab). _Phase 5._
+17. Slack / Teams / Discord notifications. _Phase 5._
 18. Failure triage (product / test / environment) plus a link to Jira/GitHub. There is no server, so the decisions
-    are kept in a file in the repository, like the quarantine
-19. Deep links to a test, a step and a moment in the replay
+    are kept in a file in the repository, like the quarantine. _Phase 5._
+19. Deep links. _Done: a link to a test. Phase 4, with the replay: a link to a step and to a moment in the replay._
 
 ### Experience
 
-20. A single self-contained HTML file (opens with a double click, `file://`)
-21. Search and keyboard shortcuts (`/`, `j`/`k`, `f`)
-22. `npx lumyn init` sets everything up
-23. Integrations: cypress-axe, cucumber/Gherkin, visual testing
+20. The report is a single self-contained HTML file with the interface and the data. It opens with a double click
+    (`file://`). Screenshots, videos and traces sit in an `attachments` folder next to it. _Done._
+21. Search and keyboard shortcuts (`/`, `j`/`k`, `f`). _Done._
+22. `npx lumyn init` sets everything up. _No date._
+23. Integrations: cypress-axe, cucumber/Gherkin, visual testing. _No date._
 
 ## Architecture
 
@@ -194,6 +213,14 @@ Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
+Order of what is left in Phase 3: `git` storage for the history, choosing the run to compare with, Executive View
+with quality gates, README with images and the comparison table. Two tasks come right before the launch: measuring
+the collection overhead (see Risks) and setting up release-please.
+
+No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
+the ranking of the most expensive tests (9), export to PDF (14), `npx lumyn init` (22) and the integrations (23).
+They get a phase after the launch, when real use shows which ones matter.
+
 ### Repository automation (GitHub bots)
 
 - **Done (before Phase 3):** Dependabot to update dependencies. It was chosen over Renovate because it is simpler:
@@ -226,9 +253,7 @@ after the launch.
   change, the CI warning and documentation (including the CI cache). Failure groups for failures with the same cause
   (failure type + normalized message + code line), with a section in the summary and a filter. The per-test
   timeline of the last runs (result, duration and the error of each failure, marked as new, same or different) and
-  the link from each run to its CI build. Still to do: `git` storage for history (and recipes for custom storage),
-  choosing the run to compare with, Executive View with quality gates, README with images and a
-  comparison table.
+  the link from each run to its CI build. What is left is listed, in order, under the roadmap table.
 - **Review before continuing Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
   most recent result of each test (now each browser keeps its results and becomes a filter); a run of part of the
   suite marked every other test as removed and then as new (each test is now compared with the last run that
@@ -242,10 +267,10 @@ after the launch.
 
 ## Compatibility
 
-- **Cypress:** **version 16** and later only (earlier versions are not supported).
 - **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
   `experimentalWebKitSupport` plus `playwright-webkit`). Electron (Cypress' default) is covered too.
-- **Frameworks:** Cypress 16+, Playwright 1.42+, Jest 29+, Vitest 5+. CI runs the latest version of each one, and
+- **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, Jest 29+, Vitest 5+. CI runs
+  the latest version of each one, and
   Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
   adapter reads; versions between 1.42 and the latest are not run in CI (older Playwright releases don't start on
   current Node versions, so a job for the oldest one isn't practical).
@@ -255,13 +280,15 @@ after the launch.
 
 ## Risks
 
-- Report size (replay/video): record always, keep only failures, and compress.
+- Report size with replay and video: record always, keep only failures, and compress.
 - Big suites. Measured in Dec 2026 with `pnpm bench:report` (12 steps per test, 20 runs of history): 5,000 tests
   give a 16 MB HTML that opens in 0.4 s; 20,000 tests give 64 MB and open in 1.2 to 1.7 s (Chromium and WebKit).
   The interface holds up; the size is what to watch when replay data arrives.
 - Collection overhead under about 5% of run time. It has not been measured yet: do it before the launch, and again
   when replay is added.
-- WebKit in Cypress is still experimental: handle the differences without breaking the report (confirmed: no code
-  frame and no source-mapped stack in errors; the rest of the report works).
-- Cypress accepts only one handler per event in `setupNodeEvents`: document it and offer composition.
-- Playwright: the reporter can't see the browser console, so an optional fixture captures it.
+- `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
+  permissions, protected branches). The docs need a tested example per provider, and a refused push must only warn.
+- Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the
+  same as in the real page. Check it on real applications before promising it.
+- WebKit in Cypress is still experimental, and its behavior can change between versions. Today errors come without
+  a code frame and without a source-mapped stack; the rest of the report works.

@@ -55,31 +55,31 @@ rules specific to Lumyn.
 
 ## Current state
 
-- **Phases 0, 1 and 2 done; Phase 3 in progress** (details in PLAN.md › Progress). Local history is done
-  (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`; the `history` option in all 4
-  adapters; CLI `--history`). Failure groups are done (`grouping.ts`: signature = category + normalized message +
-  `file:line`).
-  **Storage decision (PLAN.md › Painless history):** `local` (default) + `git` (recommended: a `lumyn-history` branch
-  in the project's own repo, works with any git host or CI, **one small file per run** in a folder per code branch) +
-  recipes for custom storage. The report embeds only the most recent runs of each test (about 30). Publishing the
-  report on Pages is a docs recipe, not a storage option (no `branch: 'gh-pages'`). Lumyn Server is off the roadmap:
-  the user wants simple infrastructure, and long-term history is a priority.
-  **What the user wants from history (decided Dec 2026):** the comparison happens inside the report of the current
-  run, with no need to open older reports. Per test, a timeline of the last runs with result, duration and the error
-  of each failure (new error or same as before), so the history keeps a short error message and the failure
-  signature of failed tests. The reader can choose which past run to compare with, and each run in the trend links to
-  its CI build. Publishing the last N full reports in a branch was considered and left out for now (more options for
-  the user, heavier repository, more code); ask before bringing it back.
-  **Roadmap after the Dec 2026 review:** Phase 3 = what the launch needs (history with `git` storage, Executive View
-  with quality gates, README with images and comparison table). Replay (Cypress first), the network timeline and the
-  bad practice detector moved to Phase 4, after the launch. Phase 4 also has the failure pre-analysis (likely root
-  cause and suggested fix, from static rules, no AI) and the hand-off to the user's own AI: a "Copy for AI" button
-  and a `failures.md` file next to the report. The user decided against an MCP server and against calling an AI
-  provider from Lumyn. Team features are Phase 5, more adapters Phase 6.
-  Done: the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short error, and `k`, an error key
-  without the failing line) and the link from each run to its CI build.
-  Still to do in Phase 3: `git` storage for history, choosing the run to compare with, Executive View with quality
-  gates, README with images and comparison table.
+- **Phases 0, 1 and 2 done; Phase 3 in progress.** PLAN.md is the source of truth: each of the 23 features there
+  ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
+  those statuses up to date when something is delivered.
+  - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
+    the `history` option in all 4 adapters; CLI `--history`), failure groups (`grouping.ts`: signature = category +
+    normalized message + `file:line`), the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short
+    error, and `k`, an error key without the failing line) and the link from each run to its CI build.
+  - **Left in Phase 3, in this order:** `git` storage for history, choosing the run to compare with, Executive View
+    with quality gates, README with images and comparison table. Right before the launch: measure the collection
+    overhead and set up release-please.
+  - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
+    to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
+    for the user, heavier repository, more code); ask before bringing it back.
+  - **History storage (PLAN.md, item 10):** `local` (default) + `git` + recipes for custom storage. Decisions for
+    `git`: a `lumyn-history` branch in the project's own repo, one small file per run in a folder per code branch,
+    only CI writes (local runs read), a new code branch starts from the main branch's history, 100 runs per branch
+    and 90 days without a run before cleanup (both configurable), a failure never breaks the test run, and the CLI
+    gets the same option. The report embeds the 30 most recent runs of each test. Publishing the report on Pages is
+    a docs recipe, not an option in the code (no `branch: 'gh-pages'`).
+  - **After the launch:** Phase 4 has the replay (Cypress first), the network timeline, the bad practice detector,
+    the failure pre-analysis (likely root cause and suggested fix, from static rules, no AI) and the hand-off to the
+    user's own AI (a "Copy for AI" button and a `failures.md` file next to the report). Phase 5 is team features,
+    Phase 6 more adapters.
+  - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
+    provider from Lumyn.
   - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 69 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).

@@ -1,9 +1,9 @@
 /**
- * Lumyn — Vitest adapter. Register it in `vitest.config.ts`:
+ * Lumyn: Vitest adapter. Register it in `vitest.config.ts`:
  *
  *   export default defineConfig({
  *     test: {
- *       reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App — Unit' }]],
+ *       reporters: ['default', ['vitest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
  *     },
  *   });
  */

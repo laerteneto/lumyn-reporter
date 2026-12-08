@@ -45,7 +45,7 @@ describe('cypress-lumyn-reporter plugin (Node side)', () => {
     handlers.get('before:run')!();
     handlers.get('before:spec')!({ relative: 'cypress/e2e/cart.cy.js' });
 
-    // Flaky test: fails, screenshot, then passes on retry — with metadata and a custom attachment.
+    // Flaky test: fails, screenshot, then passes on retry, with metadata and a custom attachment.
     const shot = join(projectRoot, 'Cart -- total (failed).png');
     writeFileSync(shot, 'png');
     handlers.get('after:screenshot')!({

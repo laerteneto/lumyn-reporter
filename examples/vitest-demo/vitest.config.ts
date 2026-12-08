@@ -8,7 +8,7 @@ export default defineConfig({
       'default',
       [
         'vitest-lumyn-reporter',
-        { reportTitle: 'Lumyn Shop — Vitest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
+        { reportTitle: 'Lumyn Shop: Vitest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
       ],
     ],
   },

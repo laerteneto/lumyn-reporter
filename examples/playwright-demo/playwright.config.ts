@@ -9,7 +9,7 @@ export default defineConfig({
     [
       'playwright-lumyn-reporter',
       {
-        reportTitle: 'Lumyn Shop — Playwright',
+        reportTitle: 'Lumyn Shop: Playwright',
         environment: { 'App version': '1.0.0', 'Test server': 'local file' },
       },
     ],

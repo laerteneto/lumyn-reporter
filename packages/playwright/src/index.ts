@@ -1,9 +1,9 @@
 /**
- * Lumyn — Playwright adapter. Register it in `playwright.config.ts`:
+ * Lumyn: Playwright adapter. Register it in `playwright.config.ts`:
  *
  *   reporter: [
  *     ['list'],
- *     ['playwright-lumyn-reporter', { reportTitle: 'My App — E2E' }],
+ *     ['playwright-lumyn-reporter', { reportTitle: 'My App E2E' }],
  *   ],
  */
 import { randomUUID } from 'node:crypto';

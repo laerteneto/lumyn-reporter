@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 /**
- * Lumyn — browser side. Import it from your support file:
+ * Lumyn, browser side. Import it from your support file:
  *
  *   // cypress/support/e2e.js
  *   import 'cypress-lumyn-reporter/support'

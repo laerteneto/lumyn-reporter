@@ -18,7 +18,7 @@ export default defineConfig({
         console.log(`  [demo] ${spec.relative}: ${results?.stats?.failures ?? 0} failing`);
       });
       return lumyn(on, config, {
-        reportTitle: 'Lumyn Shop — E2E',
+        reportTitle: 'Lumyn Shop: Cypress',
         environment: { 'App version': '1.0.0', 'Test server': 'local file' },
       });
     },

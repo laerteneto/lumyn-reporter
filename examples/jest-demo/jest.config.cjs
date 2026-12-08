@@ -17,7 +17,7 @@ module.exports = {
     'default',
     [
       'jest-lumyn-reporter',
-      { reportTitle: 'Lumyn Shop — Jest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
+      { reportTitle: 'Lumyn Shop: Jest', environment: { 'App version': '1.0.0', 'Test suite': 'unit' } },
     ],
   ],
 };

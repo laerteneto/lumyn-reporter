@@ -1,12 +1,14 @@
 {
   "name": "lumyn",
   "version": "0.1.0",
-  "description": "Lumyn \u2014 the test report that explains why tests fail. Core package: results format, report generator, HTML UI and CLI. Use it with cypress-lumyn-reporter or playwright-lumyn-reporter.",
+  "description": "Lumyn: the test report that explains why tests fail. Core package with the results format, the report generator, the HTML report and the CLI. Use it with cypress-lumyn-reporter, playwright-lumyn-reporter, jest-lumyn-reporter or vitest-lumyn-reporter.",
   "keywords": [
     "test-report",
     "reporter",
     "cypress",
     "playwright",
+    "jest",
+    "vitest",
     "allure",
     "e2e",
     "flaky-tests"
@@ -40,8 +42,8 @@
     "test:ui": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
     "@lumyn/schema": "workspace:*",
+    "@playwright/test": "1.65.2",
     "tsup": "^9.0.0"
   }
 }

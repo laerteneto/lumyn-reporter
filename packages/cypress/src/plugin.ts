@@ -1,5 +1,5 @@
 /**
- * Lumyn — Node side. Register it in your Cypress config:
+ * Lumyn, Node side. Register it in your Cypress config:
  *
  *   import { defineConfig } from 'cypress'
  *   import lumyn from 'cypress-lumyn-reporter'
@@ -253,7 +253,7 @@ function buildTests(
 }
 
 /**
- * Registers Lumyn in `setupNodeEvents`. Returns the (modified) config — return it from `setupNodeEvents`.
+ * Registers Lumyn in `setupNodeEvents`. Returns the (modified) config: return it from `setupNodeEvents`.
  *
  * Note: Cypress keeps a single listener per event. If you also listen to `before:run`, `after:spec`,
  * `after:run` or `after:screenshot`, compose your handlers with a tool such as `cypress-on-fix`.

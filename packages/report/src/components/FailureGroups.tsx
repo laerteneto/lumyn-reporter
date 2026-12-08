@@ -3,7 +3,7 @@ import { ChevronRight, Layers, MapPin } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { ProjectBadge } from './StatusBadge';
 
-/** Failed tests grouped by cause: "3 tests failed with this error — fixing one probably fixes them all". */
+/** Failed tests grouped by cause: "3 tests failed with this error, fixing one probably fixes them all". */
 export function FailureGroups({ report, onGroup }: { report: LumynReport; onGroup: (id: string) => void }) {
   const { t } = useI18n();
   const groups = report.failureGroups ?? [];

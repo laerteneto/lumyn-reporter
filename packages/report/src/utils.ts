@@ -11,7 +11,7 @@ export type ReportSpec = LumynReport['specs'][number];
 export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
 
 export function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (!Number.isFinite(ms) || ms < 0) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const seconds = ms / 1000;
   if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 2 : 1)} s`;

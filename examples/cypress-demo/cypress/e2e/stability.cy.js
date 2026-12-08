@@ -1,7 +1,7 @@
 describe('Stability', () => {
   it('loads the shop eventually (flaky on purpose)', () => {
     cy.visit('index.html');
-    // Fails on the first attempt, passes on the retry — simulates a race condition.
+    // Fails on the first attempt, passes on the retry: simulates a race condition.
     cy.get('h1').should('have.text', Cypress.currentRetry === 0 ? 'Lumyn Store' : 'Lumyn Shop');
   });
 

@@ -1,7 +1,7 @@
 {
   "name": "vitest-lumyn-reporter",
   "version": "0.1.0",
-  "description": "Vitest adapter for Lumyn — a beautiful, deep test report: errors with code frames, retries, flaky tests, console, steps and metadata in a single HTML file.",
+  "description": "Vitest adapter for Lumyn, a test report anyone on the team can read: errors with code frames, retries, flaky tests, console, steps and metadata in a single HTML file.",
   "keywords": [
     "vitest",
     "vitest-reporter",

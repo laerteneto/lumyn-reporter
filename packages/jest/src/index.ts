@@ -1,7 +1,7 @@
 /**
- * Lumyn — Jest adapter. Register it in your Jest config:
+ * Lumyn: Jest adapter. Register it in your Jest config:
  *
- *   reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App — Unit' }]],
+ *   reporters: ['default', ['jest-lumyn-reporter', { reportTitle: 'My App Unit Tests' }]],
  *   testLocationInResults: true, // optional: shows the line of each test
  */
 import { randomUUID } from 'node:crypto';

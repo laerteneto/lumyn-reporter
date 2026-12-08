@@ -4,7 +4,7 @@ import { relative, resolve } from 'node:path';
 import { lumynVersion, templatePath, writeReport } from './report.js';
 
 const HELP = `
-  ✦ lumyn — test report for Cypress, Playwright and more
+  ✦ lumyn: test report for Cypress, Playwright, Jest and Vitest
 
   Usage
     lumyn generate [options]   Build the HTML report from one or more results directories

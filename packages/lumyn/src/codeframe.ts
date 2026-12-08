@@ -17,7 +17,7 @@ function readLines(file: string): string[] | undefined {
 }
 
 /**
- * Builds a code frame (the failing line with a few lines around it) by reading the source file — for
+ * Builds a code frame (the failing line with a few lines around it) by reading the source file, for
  * frameworks that only report a file/line/column, like Jest and Vitest. Same format as Cypress and Playwright:
  *
  *     10 |   cy.contains('Pen').click();

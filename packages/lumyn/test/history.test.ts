@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +18,19 @@ import { attempt, spec, test as makeTest } from './fixtures.js';
 
 const r = (s: LumynHistoryResult['s'], d = 100, f?: true): LumynHistoryResult => ({ s, d, ...(f ? { f } : {}) });
 
-function run(id: string, startedAt: number, tests: Record<string, LumynHistoryResult>): LumynHistoryRun {
+/** A run of the spec files in `bySpec` (one file, `cart`, when the tests are given directly). */
+function run(
+  id: string,
+  startedAt: number,
+  input: Record<string, LumynHistoryResult> | { bySpec: Record<string, Record<string, LumynHistoryResult>> },
+): LumynHistoryRun {
+  const bySpec =
+    'bySpec' in input ? (input.bySpec as Record<string, Record<string, LumynHistoryResult>>) : { cart: input };
+  const specs = Object.keys(bySpec);
+  const tests: Record<string, LumynHistoryResult> = {};
+  specs.forEach((spec, p) => {
+    for (const [testId, result] of Object.entries(bySpec[spec])) tests[testId] = { ...result, p };
+  });
   const values = Object.values(tests);
   return {
     id,
@@ -33,6 +45,7 @@ function run(id: string, startedAt: number, tests: Record<string, LumynHistoryRe
       pending: 0,
       passRate: 0,
     },
+    specs,
     tests,
   };
 }
@@ -67,6 +80,36 @@ describe('analyzeHistory', () => {
     expect(history.removed).toEqual([{ id: 'gone' }]);
     expect(history.runs.map((x) => x.id)).toEqual(['before', 'now']);
     expect(history.tests.a.results).toHaveLength(2);
+  });
+
+  it('is not confused by a run of part of the suite (one file, one shard)', () => {
+    const full = run('full', 1, {
+      bySpec: {
+        cart: { total: r('passed'), coupon: r('failed') },
+        login: { signIn: r('passed'), signOut: r('passed') },
+      },
+    });
+    const onlyLogin = run('partial', 2, { bySpec: { login: { signIn: r('failed') } } });
+    const partial = analyzeHistory([full], onlyLogin)!;
+    expect(partial.tests.signIn.change).toBe('new-failure');
+    // `signOut` was deleted from a file that ran; the cart file did not run, so its tests are not "removed".
+    expect(partial.removed).toEqual([{ id: 'signOut' }]);
+
+    const again = run('again', 3, {
+      bySpec: { cart: { total: r('passed'), coupon: r('passed') }, login: { signIn: r('failed') } },
+    });
+    const history = analyzeHistory([full, onlyLogin], again)!;
+    // Compared with the last run that had each test, not with the partial run that skipped it.
+    expect(history.tests.total.change).toBeUndefined();
+    expect(history.tests.coupon.change).toBe('fixed');
+    expect(history.tests.signIn.change).toBe('still-failing');
+    expect(history.removed).toEqual([]);
+    expect(history.runs[0]).not.toHaveProperty('specs');
+  });
+
+  it('reports no removed tests when older history has no spec information', () => {
+    const { specs: _specs, ...old } = run('old', 1, { a: r('passed'), gone: r('passed') });
+    expect(analyzeHistory([old], run('now', 2, { a: r('passed') }))!.removed).toEqual([]);
   });
 
   it('flags tests that became much slower than usual', () => {
@@ -136,6 +179,20 @@ describe('history in writeReport', () => {
     expect(report.history?.tests[test.id]).toMatchObject({ change: 'new-failure', flakyScore: 0 });
     expect(loadHistory(historyPath)?.runs.map((x) => x.id)).toEqual(['one', 'two']);
     expect(JSON.parse(readFileSync(join(out, 'history.json'), 'utf8')).runs).toHaveLength(2);
+  });
+
+  it('leaves alone a history file written by a newer version of Lumyn', () => {
+    delete process.env.CI;
+    delete process.env.GITHUB_ACTIONS;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const root = mkdtempSync(join(tmpdir(), 'lumyn-history-newer-'));
+    const historyPath = join(root, 'h.json');
+    const newer = JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, runs: [], somethingNew: true });
+    writeFileSync(historyPath, newer);
+    const { report } = runOnce(join(root, 'r1'), 'one', 'passed', historyPath, join(root, 'report'));
+    expect(report.history).toBeUndefined();
+    expect(readFileSync(historyPath, 'utf8')).toBe(newer);
+    expect(warn.mock.calls.flat().join(' ')).toMatch(/written by a newer version of Lumyn/);
   });
 
   it('warns in CI when the history storage was not chosen', () => {

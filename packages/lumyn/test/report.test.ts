@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DATA_PLACEHOLDER,
   activeDuration,
@@ -164,6 +164,65 @@ describe('loadResults / buildReport', () => {
     expect(specs.map((s) => s.project)).toEqual(['jest', 'vitest']);
     expect(new Set(specs.map((s) => s.id)).size).toBe(2);
     expect(new Set(specs.map((s) => s.tests[0].id)).size).toBe(2);
+  });
+
+  it('keeps the results of each browser when the same suite ran in several browsers', () => {
+    const chrome = tempDir();
+    const firefox = tempDir();
+    const failing = makeTest('total', {
+      status: 'failed',
+      attempts: [attempt({ status: 'failed', startedAt: 1_000 })],
+    });
+    new ResultsWriter(chrome).writeSpec(spec('cart.cy.js', [failing], { runId: 'c' }));
+    new ResultsWriter(chrome).writeRun(run('c', 'cypress', 'chrome'));
+    new ResultsWriter(firefox).writeSpec(spec('cart.cy.js', [makeTest('total')], { runId: 'f' }));
+    new ResultsWriter(firefox).writeRun(run('f', 'cypress', 'firefox'));
+
+    const loaded = loadResults([chrome, firefox]);
+    expect(loaded.specs.map((s) => s.project)).toEqual(['chrome', 'firefox']);
+    expect(new Set(loaded.specs.map((s) => s.tests[0].id)).size).toBe(2);
+    // The failure on Chrome is not hidden by the pass on Firefox.
+    expect(buildReport(loaded).stats).toMatchObject({ total: 2, passed: 1, failed: 1 });
+  });
+
+  it('still merges machines that split one run in the same browser, and leaves a single browser unlabeled', () => {
+    const a = tempDir();
+    const b = tempDir();
+    new ResultsWriter(a).writeSpec(spec('cart.cy.js', [makeTest('adds')], { runId: 'a' }));
+    new ResultsWriter(a).writeRun(run('a', 'cypress', 'chrome'));
+    new ResultsWriter(b).writeSpec(spec('cart.cy.js', [makeTest('pays')], { runId: 'b' }));
+    new ResultsWriter(b).writeRun(run('b', 'cypress', 'chrome'));
+
+    const { specs } = loadResults([a, b]);
+    expect(specs).toHaveLength(1);
+    expect(specs[0].project).toBeUndefined();
+    expect(specs[0].tests.map((t) => t.title).sort()).toEqual(['adds', 'pays']);
+    expect(specs[0].tests[0].id).toBe(makeTest('adds').id);
+  });
+
+  it('labels browsers and frameworks together in a report of everything', () => {
+    const dirs = ['chrome', 'firefox', 'jest'].map((name) => {
+      const dir = tempDir();
+      const writer = new ResultsWriter(dir);
+      writer.writeSpec(spec('cart.test.js', [makeTest('total')], { runId: name }));
+      writer.writeRun(name === 'jest' ? run(name, 'jest') : run(name, 'cypress', name));
+      return dir;
+    });
+    expect(loadResults(dirs).specs.map((s) => s.project)).toEqual(['cypress · chrome', 'cypress · firefox', 'jest']);
+  });
+
+  it('skips results written by a newer version of Lumyn, with a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dir = tempDir();
+    const writer = new ResultsWriter(dir);
+    writer.writeSpec(spec('a.cy.js', [makeTest('t')]));
+    writer.writeSpec({
+      ...spec('b.cy.js', [makeTest('t')]),
+      schemaVersion: (SCHEMA_VERSION + 1) as typeof SCHEMA_VERSION,
+    });
+    expect(loadResults(dir).specs.map((s) => s.relativePath)).toEqual(['a.cy.js']);
+    expect(warn.mock.calls.flat().join(' ')).toMatch(/Skipped 1 results file\(s\) written by a newer version/);
+    warn.mockRestore();
   });
 
   it('fails clearly when a results folder does not exist', () => {

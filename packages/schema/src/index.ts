@@ -197,7 +197,7 @@ export interface LumynStats {
   durationMs: number;
   /** Wall-clock duration of the run(s), in ms. */
   wallClockMs: number;
-  /** passed / (passed + failed), 0–100. Skipped and pending tests are excluded. */
+  /** passed / (passed + failed), 0 to 100. Skipped and pending tests are excluded. */
   passRate: number;
 }
 
@@ -211,6 +211,8 @@ export interface LumynHistoryResult {
   f?: true;
   /** Failure category of the last failed attempt. */
   c?: LumynFailureCategory;
+  /** Spec file of the test: an index into the run's `specs`. */
+  p?: number;
 }
 
 /** One past run, as kept in the history file. */
@@ -223,6 +225,11 @@ export interface LumynHistoryRun {
   branch?: string;
   commit?: string;
   buildUrl?: string;
+  /**
+   * Ids of the spec files that ran. A run can cover part of the suite (one file, one shard), so this tells a test
+   * that was deleted from a test that was simply not part of the run.
+   */
+  specs?: string[];
   /** Results by test id. */
   tests: Record<string, LumynHistoryResult>;
 }
@@ -238,11 +245,11 @@ export interface LumynTestHistory {
   /** Oldest first, current run last. `undefined` when the test did not exist in that run. */
   results: Array<LumynHistoryResult | null>;
   /**
-   * Share of runs (0–1) in which the test was unstable: passed only after a retry, or its result flipped back
-   * (passed → failed → passed). A single change — a bug introduced or fixed — does not count.
+   * Share of runs (0 to 1) in which the test was unstable: passed only after a retry, or its result flipped back
+   * (passed → failed → passed). A single change (a bug introduced or fixed) does not count.
    */
   flakyScore: number;
-  /** Compared with the previous run. */
+  /** Compared with the last run that included the test. `new-test`: no previous run had it. */
   change?: 'new-failure' | 'fixed' | 'still-failing' | 'new-test';
   /** Median duration in previous runs, when the test is now much slower. */
   slowerThan?: number;
@@ -251,9 +258,9 @@ export interface LumynTestHistory {
 /** History section of the report: trend of the runs and per-test history. */
 export interface LumynReportHistory {
   /** Previous runs + current run (last), without per-test details. */
-  runs: Array<Omit<LumynHistoryRun, 'tests'>>;
+  runs: Array<Omit<LumynHistoryRun, 'tests' | 'specs'>>;
   tests: Record<string, LumynTestHistory>;
-  /** Tests that existed in the previous run but not in this one. */
+  /** Tests that are gone from a spec file that ran again: they were in the last run of that file, not in this one. */
   removed: Array<{ id: string }>;
 }
 

@@ -50,7 +50,9 @@ export function saveHistory(path: string, history: LumynHistory): void {
 /** The current report as a history entry. `runIds`: the runs it was built from (merged runs share one entry). */
 export function historyRunFromReport(report: LumynReport, runIds: string[]): LumynHistoryRun {
   const tests: Record<string, LumynHistoryResult> = {};
+  const specs: string[] = [];
   for (const spec of report.specs) {
+    const p = specs.push(spec.id) - 1;
     for (const test of spec.tests) {
       const failed = [...test.attempts].reverse().find((a) => a.status === 'failed' && a.category);
       tests[test.id] = {
@@ -58,6 +60,7 @@ export function historyRunFromReport(report: LumynReport, runIds: string[]): Lum
         d: Math.round(test.durationMs),
         ...(test.flaky ? { f: true as const } : {}),
         ...(test.status === 'failed' && failed?.category ? { c: failed.category } : {}),
+        p,
       };
     }
   }
@@ -70,6 +73,7 @@ export function historyRunFromReport(report: LumynReport, runIds: string[]): Lum
     branch: report.environment.ci?.branch,
     commit: report.environment.ci?.commit,
     buildUrl: report.environment.ci?.buildUrl,
+    specs,
     tests,
   };
 }
@@ -96,7 +100,7 @@ function median(values: number[]): number {
 }
 
 /**
- * Flaky score: share of the runs in which the test was unstable — it passed only after a retry, or its result
+ * Flaky score: share of the runs in which the test was unstable: it passed only after a retry, or its result
  * flipped back (passed → failed → passed, or the opposite). A single change (a bug introduced, or a bug fixed) is not
  * instability. Runs where it was skipped do not count.
  */
@@ -113,16 +117,35 @@ export function flakyScore(results: Array<LumynHistoryResult | null>): number {
   return Math.round((unstable / executed.length) * 100) / 100;
 }
 
-/** Compares the current run with the previous ones. Returns nothing on the first run. */
+/**
+ * Tests that are gone from a spec file that ran again: they were in the last run of that file and are not in this one.
+ * A run of part of the suite (one file, one shard) says nothing about the files it did not run.
+ */
+function removedTests(past: LumynHistoryRun[], current: LumynHistoryRun): Array<{ id: string }> {
+  const removed: Array<{ id: string }> = [];
+  for (const specId of current.specs ?? []) {
+    const last = [...past].reverse().find((run) => run.specs?.includes(specId));
+    if (!last) continue;
+    const index = last.specs!.indexOf(specId);
+    for (const [id, result] of Object.entries(last.tests)) {
+      if (result.p === index && !(id in current.tests)) removed.push({ id });
+    }
+  }
+  return removed;
+}
+
+/**
+ * Compares the current run with the previous ones. Each test is compared with the last run that included it, so a run
+ * of part of the suite does not turn every other test into "removed" and then "new". Returns nothing on the first run.
+ */
 export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistoryRun): LumynReportHistory | undefined {
   const past = previous.filter((r) => r.id !== current.id).sort((a, b) => a.startedAt - b.startedAt);
   if (past.length === 0) return undefined;
-  const last = past[past.length - 1];
 
   const tests: Record<string, LumynTestHistory> = {};
   for (const [id, result] of Object.entries(current.tests)) {
     const results = [...past.map((run) => run.tests[id] ?? null), result];
-    const before = last.tests[id];
+    const before = [...past].reverse().find((run) => run.tests[id])?.tests[id];
     let change: LumynTestHistory['change'];
     if (!before) change = 'new-test';
     else if (result.s === 'failed')
@@ -142,11 +165,9 @@ export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistor
   }
 
   return {
-    runs: [...past, current].map(({ tests: _tests, ...run }) => run),
+    runs: [...past, current].map(({ tests: _tests, specs: _specs, ...run }) => run),
     tests,
-    removed: Object.keys(last.tests)
-      .filter((id) => !(id in current.tests))
-      .map((id) => ({ id })),
+    removed: removedTests(past, current),
   };
 }
 

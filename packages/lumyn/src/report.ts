@@ -43,6 +43,11 @@ export interface LoadedResults {
   specs: LumynSpecResult[];
 }
 
+/** Written by a newer Lumyn: the shape may be one this version does not know, so the file is left alone. */
+function isNewerSchema(data: { schemaVersion?: unknown } | undefined): boolean {
+  return typeof data?.schemaVersion === 'number' && data.schemaVersion > SCHEMA_VERSION;
+}
+
 function readJson<T>(file: string): T | undefined {
   try {
     return JSON.parse(readFileSync(file, 'utf8')) as T;
@@ -88,29 +93,57 @@ export function mergeSpecs(
 }
 
 /**
- * Reads every run/spec file in one or more results directories — e.g. one folder per CI machine,
- * or results from different frameworks — and merges them.
+ * Reads every run/spec file in one or more results directories (e.g. one folder per CI machine,
+ * or results from different frameworks) and merges them.
  */
 export function loadResults(resultsDirs: string | string[]): LoadedResults {
   const runs: LumynRunInfo[] = [];
   const specs: LumynSpecResult[] = [];
+  let newer = 0;
   for (const dir of Array.isArray(resultsDirs) ? resultsDirs : [resultsDirs]) {
     if (!existsSync(dir)) throw new Error(`Lumyn: results directory not found: ${dir}`);
     for (const file of readdirSync(dir)) {
       if (!file.endsWith('.json')) continue;
-      if (file.startsWith('run-')) {
-        const run = readJson<LumynRunInfo>(join(dir, file));
-        if (run) runs.push(run);
-      } else if (file.startsWith('spec-')) {
-        const spec = readJson<LumynSpecResult>(join(dir, file));
-        if (spec) specs.push(spec);
-      }
+      const isRun = file.startsWith('run-');
+      if (!isRun && !file.startsWith('spec-')) continue;
+      const data = readJson<LumynRunInfo | LumynSpecResult>(join(dir, file));
+      if (!data) continue;
+      if (isNewerSchema(data)) newer += 1;
+      else if (isRun) runs.push(data as LumynRunInfo);
+      else specs.push(data as LumynSpecResult);
     }
   }
+  if (newer > 0) {
+    console.warn(
+      `[lumyn] Skipped ${newer} results file(s) written by a newer version of Lumyn. ` +
+        'Update the `lumyn` package that generates the report to the version of the adapters.',
+    );
+  }
   // Specs are merged across machines of the same framework only: a Jest and a Vitest file can share a path.
-  const frameworkOf = new Map(runs.map((run) => [run.runId, run.environment.framework.name]));
-  const framework = (spec: LumynSpecResult) => frameworkOf.get(spec.runId) ?? '';
-  let merged = mergeSpecs(specs, (spec) => `${spec.id}\u0000${framework(spec)}`);
+  const runOf = new Map(runs.map((run) => [run.runId, run]));
+  const framework = (spec: LumynSpecResult) => runOf.get(spec.runId)?.environment.framework.name ?? '';
+  // The same suite run in several browsers (Cypress on Chrome and on Firefox) is not one run split across machines:
+  // each browser keeps its own results. Specs that already carry a project (Playwright) have it in their id.
+  const browser = (spec: LumynSpecResult) =>
+    spec.project ? '' : (runOf.get(spec.runId)?.environment.browser?.name ?? '');
+  let merged = mergeSpecs(specs, (spec) => [spec.id, framework(spec), browser(spec)].join('\u0000'));
+
+  // Several browsers of one framework: the browser becomes the project, so the results stay apart and can be filtered.
+  const browsersOf = new Map<string, Set<string>>();
+  for (const spec of merged) {
+    if (browser(spec))
+      browsersOf.set(framework(spec), (browsersOf.get(framework(spec)) ?? new Set()).add(browser(spec)));
+  }
+  merged = merged.map((spec) => {
+    const name = browser(spec);
+    if (!name || (browsersOf.get(framework(spec))?.size ?? 0) < 2) return spec;
+    return {
+      ...spec,
+      id: stableId(spec.id, name),
+      project: name,
+      tests: spec.tests.map((test) => ({ ...test, id: stableId(test.id, name) })),
+    };
+  });
 
   // Mixed frameworks: label each spec with its framework so same-named files stay distinguishable.
   if (new Set(merged.map(framework)).size > 1) {
@@ -253,6 +286,14 @@ function applyHistory(
 ) {
   const current = historyRunFromReport(report, runIds);
   const previous = loadHistory(options.path);
+  if (isNewerSchema(previous)) {
+    // Rewriting it in the older format would lose what the newer version stored.
+    console.warn(
+      `[lumyn] The history in ${relative(process.cwd(), options.path) || options.path} was written by a newer ` +
+        'version of Lumyn, so it was not read or updated. Update the `lumyn` package to use it.',
+    );
+    return undefined;
+  }
   const section = analyzeHistory(previous?.runs ?? [], current);
   const updated = updateHistory(previous, current, options.maxRuns);
   saveHistory(options.path, updated);
@@ -263,7 +304,7 @@ function applyHistory(
     warnedAboutCiHistory = true;
     console.warn(
       `[lumyn] History is kept in ${relative(process.cwd(), options.path) || options.path}, which is lost when this ` +
-        `CI job ends. Keep that folder between runs (e.g. a CI cache) or choose a storage — see ${HISTORY_DOCS_URL}`,
+        `CI job ends. Keep that folder between runs (e.g. a CI cache) or choose a storage. See ${HISTORY_DOCS_URL}`,
     );
   }
   return section;
@@ -301,13 +342,14 @@ export function writeReport(options: WriteReportOptions): { report: LumynReport;
   const html = templateHtml.replace(DATA_PLACEHOLDER, () => serializeForHtml(report));
   const indexFile = join(options.outDir, 'index.html');
   writeFileSync(indexFile, html);
-  writeFileSync(join(options.outDir, 'report.json'), JSON.stringify(report, null, 2));
+  // Compact: with thousands of tests an indented copy is twice the size of the report itself.
+  writeFileSync(join(options.outDir, 'report.json'), JSON.stringify(report));
   return { report, indexFile };
 }
 
 /**
  * Used by adapters at the end of a run: generates the report and prints where it is.
- * Never throws — a reporting problem must not fail the test run.
+ * Never throws: a reporting problem must not fail the test run.
  */
 export function generateReportSafely(options: WriteReportOptions): LumynReport | undefined {
   try {

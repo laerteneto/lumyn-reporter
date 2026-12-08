@@ -119,6 +119,8 @@ the demos is kept as a build artifact.
 - The [labeler](.github/labeler.yml) adds labels to pull requests based on the files they change (`cypress`,
   `playwright`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on).
 - Issue forms and the pull request template are in [.github](.github).
+- The `lumyn-history` branch holds the run history of the merged CI report (`--history-storage git`). It is data,
+  not code: don't merge or delete it.
 
 ## Releasing
 

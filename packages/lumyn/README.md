@@ -194,6 +194,8 @@ How it behaves:
 - **Your checkout is left alone.** Lumyn doesn't check out the branch or touch your files: it writes the commit with
   git's low-level commands and pushes it. Several jobs can save at the same time: each run has its own file, and a job
   that pushes second fetches the branch again and retries.
+- **The branch stays.** It lives next to your code branches for good and is never merged. Deleting it starts the
+  history over.
 - **The files are plain JSON.** Read one with `git show origin/lumyn-history:main/<file>` after a `git fetch`.
 
 | Option            | Default                                                 | What it does                                              |

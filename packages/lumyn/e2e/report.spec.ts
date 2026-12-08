@@ -205,7 +205,10 @@ test('shows why a test failed, with its screenshot loaded from the attachments f
   await expect(detail.getByText('#total').first()).toBeVisible();
   const screenshot = detail.locator('img').first();
   await expect(screenshot).toBeVisible();
-  expect(await screenshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // Visible comes before loaded: wait for the image itself (Firefox in CI was once a moment behind).
+  await expect
+    .poll(() => screenshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
   expect(errors).toEqual([]);
 });
 

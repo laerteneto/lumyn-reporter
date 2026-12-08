@@ -38,14 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # npm provenance: links each published version to this workflow run and commit.
+      # npm trusted publishing: npm checks this workflow's identity instead of a token, and adds provenance.
       id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # Trusted publishing needs npm 11.5.1 or later, which comes with Node 24.
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
@@ -53,8 +54,17 @@ jobs:
           CYPRESS_INSTALL_BINARY: '0'
       - run: pnpm build
       - run: pnpm test
-      # Publishes every public package whose version is not on npm yet. pnpm turns `workspace:^` into `^<version>`.
-      - run: pnpm -r publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+      # pnpm packs each package (turning `workspace:^` into `^<version>`) and npm publishes the file. A version that is
+      # already on npm is skipped, so the job can be run again after a partial failure.
+      - name: Publish
+        run: |
+          for dir in packages/lumyn packages/cypress packages/playwright packages/jest packages/vitest; do
+            name=$(jq -r .name "$dir/package.json")
+            version=$(jq -r .version "$dir/package.json")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm"
+              continue
+            fi
+            file=$(pnpm --dir "$dir" pack --pack-destination "$RUNNER_TEMP" | tail -n 1)
+            npm publish "$file" --access public
+          done

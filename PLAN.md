@@ -241,7 +241,7 @@ They get a phase after the launch, when real use shows which ones matter.
   and CodeQL. Issue/PR templates and a labeler per package.
 - **Done (Dec 2026):** release-please (`.github/workflows/release.yml`). It uses the Conventional Commits to keep a
   release PR with the CHANGELOG; merging it creates the tag and the GitHub Release and publishes to npm with
-  provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
+  trusted publishing (no npm token) and provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
   in their own folders but ship inside `lumyn`, and release-please assigns commits to packages by folder, so
   separate versions would miss changes to the report. First version: `0.1.0`, published quietly to get real
   installs and feedback; the public announcement comes later.

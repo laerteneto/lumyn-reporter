@@ -44,7 +44,8 @@ rules specific to Lumyn.
   reporting". release-please (`.github/workflows/release.yml`): one version for the five packages and one
   CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `lumyn` and release-please
   assigns commits by folder. First release `0.1.0`, quiet (no announcement). Publishing happens only when the user
-  merges the release PR; never merge it yourself. The npm org `lumyn` protects the `@lumyn/*` names (created by the
+  merges the release PR; never merge it yourself. npm access is trusted publishing (the `release.yml` workflow is
+  linked to each package on npmjs.com), with no `NPM_TOKEN`. The npm org `lumyn` protects the `@lumyn/*` names (created by the
   user); don't publish empty placeholder packages.
 - **JS and TS**: every adapter must work in JavaScript and TypeScript projects (publish compiled JS plus `.d.ts`).
   The demos mix both on purpose: Cypress has the support file and `login.cy.ts` in TS and the rest in JS; Playwright

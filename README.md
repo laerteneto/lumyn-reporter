@@ -128,10 +128,13 @@ The five published packages (`lumyn` and the four adapters) always share the sam
    the minor one. While the version is below 1.0.0, a breaking change also bumps only the minor version.
    `docs`, `ci` and `chore` commits don't make a release.
 2. Merging that pull request creates the tag and the GitHub release, then builds, tests and publishes the five
-   packages to npm, with provenance. Nothing is published before the merge.
+   packages to npm with npm's trusted publishing: npm checks that the package comes from this repository's release
+   workflow, so there is no npm token to keep, and each version gets provenance. Nothing is published before the
+   merge.
 
 The release pull request is opened by GitHub Actions, so the CI checks don't run on it (GitHub's rule for pull
 requests opened with the workflow token). They run on `main` after the merge, as for any other commit.
 
-One-time setup on GitHub: in Settings › Actions › General, allow GitHub Actions to create pull requests, and add a
-granular npm access token with read and write permission as the `NPM_TOKEN` repository secret.
+One-time setup: in the repository's Settings › Actions › General, allow GitHub Actions to create pull requests. On
+npmjs.com, in the settings of each of the five packages, add a trusted publisher for GitHub Actions with the
+repository `laerteneto/lumyn-reporter` and the workflow `release.yml`, and allow it to publish.

@@ -9,3 +9,6 @@ playwright-report/
 packages/report/dev/sample-report.json
 examples/cypress-demo/cypress/screenshots/
 examples/cypress-demo/cypress/videos/
+# Written by release-please on every release.
+CHANGELOG.md
+.release-please-manifest.json

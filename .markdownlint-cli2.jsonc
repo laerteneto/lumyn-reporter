@@ -17,5 +17,6 @@
     "examples/merged-report/**",
     "**/test-results/**",
     "**/playwright-report/**",
+    "CHANGELOG.md", // written by release-please on every release
   ],
 }

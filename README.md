@@ -101,6 +101,8 @@ the demos is kept as a build artifact.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example
   `feat(cypress): add cy.lumynStep` or `fix(report): keep filters on reload`. Suggested scopes: `lumyn`, `cypress`,
   `playwright`, `report`, `schema`, `demo`, `ci`, `deps`, `release`.
+- Pull requests are squash-merged and their branch is deleted after the merge. A pull request with several commits
+  becomes one commit named after the pull request, so give it a Conventional Commits title too.
 - `pnpm install` sets up the Git hooks (Husky). Before each commit the staged files are linted and formatted
   (lint-staged), the commit message is validated (commitlint), and `pnpm typecheck` and `pnpm test` run before each
   push.

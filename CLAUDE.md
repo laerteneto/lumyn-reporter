@@ -12,6 +12,9 @@ rules specific to Lumyn.
 
 - Commit messages follow **Conventional Commits** (`feat(scope): …`, `fix:`, `docs:`, `ci:`, `chore:`…), checked by
   the `commit-msg` hook and by CI. Suggested scopes: lumyn, cypress, playwright, report, schema, demo, ci, deps.
+- Pull requests are always merged with **squash**, and the branch is deleted afterwards
+  (`gh pr merge <n> --squash --delete-branch`). The repository only allows squash merges and deletes merged
+  branches on its own.
 - Before handing over any change, run `pnpm check` (types, ESLint, Prettier, Markdown, tests).
 - **A user-facing feature is only done when it is documented** (the README of the affected package and, for CI
   setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the

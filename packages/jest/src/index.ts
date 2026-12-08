@@ -25,6 +25,7 @@ import {
   stripAnsi,
   toPosix,
   type LumynAttempt,
+  type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynError,
   type LumynRuntimeEvent,
@@ -52,6 +53,12 @@ export interface LumynJestOptions {
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
    */
   history?: LumynHistoryOptions | false;
+  /**
+   * Rules of the traffic light shown at the top of the report (ready for release, release with care, not ready):
+   * health score thresholds and the severities whose failure blocks a release. `false` hides the traffic light.
+   * Use `npx lumyn gate` in CI to fail the build when it is red.
+   */
+  gates?: LumynGateOptions | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -249,6 +256,7 @@ export default class LumynJestReporter {
       title: this.options.reportTitle,
       generator: { name: 'jest-lumyn-reporter', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.rootDir),
+      gates: this.options.gates,
     });
   }
 

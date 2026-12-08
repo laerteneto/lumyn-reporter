@@ -33,6 +33,23 @@ const en = {
   testBody: 'Test body',
   hook: 'hook',
   overviewTitle: 'Failures at a glance',
+  gateStatus: { green: 'Ready for release', yellow: 'Release with care', red: 'Not ready for release' } as Record<
+    string,
+    string
+  >,
+  gateReasons: {
+    blocking: (n: number, severities: string[]) =>
+      `${n === 1 ? '1 test' : `${n} tests`} with a blocking severity (${severities.join(', ')}) failed`,
+    specErrors: (n: number) => (n === 1 ? '1 spec file could not run' : `${n} spec files could not run`),
+    score: (score: number, min: number) => `Health score ${score} is below ${min}`,
+    failures: (n: number) => (n === 1 ? '1 other test failed' : `${n} other tests failed`),
+    noTests: 'No test ran',
+  },
+  featuresWithFailures: 'Features with failures',
+  healthScore: 'Health score',
+  healthScoreExplain:
+    'The pass rate where each severity counts twice as much as the one below it, and a flaky test counts half.',
+  howCalculated: 'How is it calculated?',
   overviewEmpty: 'Nothing failed. Select a test on the left to see its steps.',
   specsTitle: 'Specs',
   selectHint: 'Tip: press / to search, j / k to move between tests.',
@@ -179,6 +196,21 @@ const pt: Dict = {
   testBody: 'Corpo do teste',
   hook: 'hook',
   overviewTitle: 'Falhas em resumo',
+  gateStatus: { green: 'Pronto para liberar', yellow: 'Liberar com cuidado', red: 'Não está pronto para liberar' },
+  gateReasons: {
+    blocking: (n: number, severities: string[]) =>
+      `${n === 1 ? '1 teste' : `${n} testes`} com severidade que bloqueia (${severities.join(', ')}) ${n === 1 ? 'falhou' : 'falharam'}`,
+    specErrors: (n: number) =>
+      n === 1 ? '1 arquivo de spec não conseguiu executar' : `${n} arquivos de spec não conseguiram executar`,
+    score: (score: number, min: number) => `Índice de saúde ${score} está abaixo de ${min}`,
+    failures: (n: number) => (n === 1 ? '1 outro teste falhou' : `${n} outros testes falharam`),
+    noTests: 'Nenhum teste executou',
+  },
+  featuresWithFailures: 'Funcionalidades com falhas',
+  healthScore: 'Índice de saúde',
+  healthScoreExplain:
+    'A taxa de sucesso em que cada severidade vale o dobro da anterior, e um teste flaky vale metade.',
+  howCalculated: 'Como é calculado?',
   overviewEmpty: 'Nada falhou. Selecione um teste à esquerda para ver os passos.',
   specsTitle: 'Specs',
   selectHint: 'Dica: pressione / para buscar e j / k para navegar entre testes.',

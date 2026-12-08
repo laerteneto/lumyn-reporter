@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import {
   SCHEMA_VERSION,
   type LumynEnvironment,
+  type LumynGateOptions,
   type LumynHistory,
   type LumynHistoryRun,
   type LumynReport,
@@ -24,6 +25,7 @@ import {
 } from './history.js';
 import { detectCi } from './writer.js';
 import { stableId } from './ids.js';
+import { evaluateQuality } from './quality.js';
 import { computeStats } from './stats.js';
 
 export const DATA_PLACEHOLDER = '__LUMYN_DATA__';
@@ -171,6 +173,8 @@ export function loadResults(resultsDirs: string | string[]): LoadedResults {
 export interface BuildReportOptions {
   title?: string;
   generator?: { name: string; version: string };
+  /** Rules of the traffic light (health score thresholds, blocking severities); `false` leaves it out. */
+  gates?: LumynGateOptions | false;
 }
 
 /** Custom environment values from several runs; a key with different values lists them all. */
@@ -238,7 +242,7 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     return { ...spec, tests, stats: computeStats(tests, spec.durationMs) };
   });
 
-  return {
+  const report: LumynReport = {
     schemaVersion: SCHEMA_VERSION,
     generator: options.generator ?? { name: 'lumyn', version: lumynVersion() },
     title: options.title ?? runs.find((r) => r.title)?.title ?? 'Lumyn Test Report',
@@ -255,6 +259,8 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     specs: reportSpecs,
     failureGroups: groupFailures(reportSpecs),
   };
+  report.quality = evaluateQuality(report, options.gates);
+  return report;
 }
 
 /** Serializes data so it can live inside a `<script type="application/json">` tag. */

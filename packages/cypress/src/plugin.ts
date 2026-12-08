@@ -28,6 +28,7 @@ import {
   stableId,
   toPosix,
   type LumynAttachment,
+  type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynAttempt,
   type LumynRunInfo,
@@ -56,6 +57,12 @@ export interface LumynOptions {
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
    */
   history?: LumynHistoryOptions | false;
+  /**
+   * Rules of the traffic light shown at the top of the report (ready for release, release with care, not ready):
+   * health score thresholds and the severities whose failure blocks a release. `false` hides the traffic light.
+   * Use `npx lumyn gate` in CI to fail the build when it is red.
+   */
+  gates?: LumynGateOptions | false;
 }
 
 type PluginOn = Cypress.PluginEvents;
@@ -354,6 +361,7 @@ export default async function lumyn(
       title: options.reportTitle,
       generator: { name: 'cypress-lumyn-reporter', version: generatorVersion },
       history: resolveHistoryOptions(options.history, projectRoot),
+      gates: options.gates,
     });
   });
 

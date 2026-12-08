@@ -151,6 +151,21 @@ test('opens from disk and shows the run', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('says at the top whether the run is ready for release, and why', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const summary = page.getByTestId('executive-summary');
+  // One failed test, one passed and one flaky: (0 + 1 + 0.5) / 3 = 50.
+  await expect(summary).toContainText('Not ready for release');
+  await expect(summary).toContainText('Health score 50 is below 80');
+  await expect(summary).toContainText('1 other test failed');
+  await expect(summary.getByRole('link', { name: 'How is it calculated?' })).toHaveAttribute(
+    'href',
+    /README\.md#health-score-and-quality-gates$/,
+  );
+  expect(errors).toEqual([]);
+});
+
 test('compares the run with an older one picked by the reader', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(report.url);

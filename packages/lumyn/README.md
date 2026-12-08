@@ -26,6 +26,7 @@ npx lumyn generate --results lumyn-results --output lumyn-report --title "Nightl
 npx lumyn generate -r lumyn-results --history .lumyn/history.json   # compare with previous runs
 npx lumyn generate -r lumyn-results --history-storage git           # same, with the history kept in git
 npx lumyn open lumyn-report
+npx lumyn gate lumyn-report                                          # exits with 1 when the traffic light is red
 ```
 
 If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
@@ -35,6 +36,84 @@ browser, so a failure on Firefox is never hidden by a pass on Chrome.
 
 ```bash
 npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r playwright/lumyn-results
+```
+
+## Health score and quality gates
+
+The top of the report answers the question people outside the test team ask first: can we release? It shows a
+traffic light, the reasons behind it, a health score from 0 to 100 and the features that have failures.
+
+### How the health score is calculated
+
+The health score is the pass rate of the run, with two adjustments:
+
+- Tests count by their severity. Each level counts twice as much as the one below it, so a failed blocker test hurts
+  the score as much as four failed normal tests.
+- A flaky test (failed, then passed on a retry) counts half. It passed, but you can't fully trust it.
+
+| Severity           | Weight |
+| ------------------ | ------ |
+| `blocker`          | 4      |
+| `critical`         | 2      |
+| `normal` (or none) | 1      |
+| `minor`            | 0.5    |
+| `trivial`          | 0.25   |
+
+```text
+score = 100 × (weight of passed tests + half the weight of flaky tests) / (weight of all tests that ran)
+```
+
+Skipped tests don't count, since they didn't run. The result is rounded down, so a run with a failure never shows 100.
+If no test sets a severity, the score is simply the pass rate with flaky tests counting half.
+
+An example with 100 tests: 94 passed, 4 were flaky and 2 failed. If all of them are `normal`, the score is
+(94 + 4 × 0.5) / 100 = 96. If one of the failed tests is a `blocker`, that test weighs 4 instead of 1, and the score
+drops to (94 + 2) / (99 + 4) = 93.
+
+You set the severity of a test with the adapter's metadata: `cy.lumyn({ severity: 'blocker' })` in Cypress, an
+annotation in Playwright and `lumyn.meta({ severity: 'blocker' })` in Jest and Vitest (see each adapter's README).
+
+### The traffic light
+
+| Light                    | When                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------- |
+| 🔴 Not ready for release | A `blocker` or `critical` test failed, a spec file could not run, or the health score is below 80 |
+| 🟡 Release with care     | Another test failed, the health score is below 95, or no test ran                                 |
+| 🟢 Ready for release     | Nothing failed and the health score is 95 or more                                                 |
+
+The report lists every rule that kept the run from green. You can change the limits with the `gates` option of any
+adapter, or with flags of the CLI:
+
+| Option               | CLI flag                       | Default                   | What it does                                      |
+| -------------------- | ------------------------------ | ------------------------- | ------------------------------------------------- |
+| `greenScore`         | `--green-score <n>`            | `95`                      | Lowest health score for green                     |
+| `yellowScore`        | `--yellow-score <n>`           | `80`                      | Lowest health score for yellow, below it is red   |
+| `blockingSeverities` | `--blocking-severities <list>` | `['blocker', 'critical']` | A failed test with one of these severities is red |
+| `gates: false`       | `--no-gates`                   |                           | Leaves the traffic light out, keeps the score     |
+
+```js
+// in any adapter's options
+gates: { greenScore: 90, blockingSeverities: ['blocker'] },
+```
+
+### Failing the build on red
+
+Your test framework already fails the CI job when any test fails. To make the traffic light the rule instead, let
+the test step go on after failures and add `lumyn gate` after it. It reads the generated report, prints the reasons
+and exits with 1 when the light is red (`--fail-on yellow` fails on yellow too):
+
+```yaml
+# GitHub Actions
+- run: npx cypress run
+  continue-on-error: true
+- run: npx lumyn gate lumyn-report
+```
+
+```text
+RED: not ready for release · health score 37
+  ✗ 2 tests with a blocking severity (blocker, critical) failed
+  ✗ health score 37 is below 80
+  ! 1 other test failed
 ```
 
 ## History

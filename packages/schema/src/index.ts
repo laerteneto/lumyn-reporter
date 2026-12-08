@@ -314,6 +314,42 @@ export interface LumynFailureGroup {
   tests: string[];
 }
 
+/** Traffic light of the run: ready for release, release with care, not ready. */
+export type LumynGateStatus = 'green' | 'yellow' | 'red';
+
+/** Rules of the traffic light (the `gates` option). Every field is optional. */
+export interface LumynGateOptions {
+  /** Lowest health score for green. Default 95. */
+  greenScore?: number;
+  /** Lowest health score for yellow: below it the run is red. Default 80. */
+  yellowScore?: number;
+  /** A failed test with one of these severities makes the run red. Default `['blocker', 'critical']`. */
+  blockingSeverities?: LumynSeverity[];
+}
+
+/** One rule that kept the run from green. */
+export type LumynGateReason =
+  | { rule: 'blocking-failures'; status: 'red'; tests: string[] }
+  | { rule: 'spec-errors'; status: 'red'; specs: string[] }
+  | { rule: 'score'; status: 'red' | 'yellow'; score: number; min: number }
+  | { rule: 'failures'; status: 'yellow'; count: number }
+  | { rule: 'no-tests'; status: 'yellow' };
+
+/** Health score and traffic light of the run (the Executive View). */
+export interface LumynQuality {
+  /**
+   * 0 to 100, rounded down: the pass rate where each severity counts twice as much as the one below it (trivial 0.25,
+   * minor 0.5, normal 1, critical 2, blocker 4) and a flaky test counts half. Absent when no test ran.
+   */
+  score?: number;
+  /** Absent when the gates are turned off (`gates: false`). */
+  status?: LumynGateStatus;
+  /** Why the run is not green, red reasons first. */
+  reasons: LumynGateReason[];
+  /** The rules that were applied, defaults included. */
+  gates?: Required<LumynGateOptions>;
+}
+
 /** Aggregated model consumed by the report UI. */
 export interface LumynReport {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -329,4 +365,6 @@ export interface LumynReport {
   history?: LumynReportHistory;
   /** Groups of failed tests with the same cause (only groups of two or more). */
   failureGroups?: LumynFailureGroup[];
+  /** Health score and traffic light. */
+  quality?: LumynQuality;
 }

@@ -14,6 +14,7 @@ export * from './grouping.js';
 export * from './history.js';
 export * from './history-git.js';
 export * from './ids.js';
+export * from './quality.js';
 export * from './stats.js';
 export * from './report.js';
 export * from './runtime.js';

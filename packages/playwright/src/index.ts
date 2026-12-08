@@ -32,6 +32,7 @@ import {
   stableId,
   toPosix,
   type LumynAttachment,
+  type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynAttempt,
   type LumynConsoleEntry,
@@ -60,6 +61,12 @@ export interface LumynPlaywrightOptions {
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
    */
   history?: LumynHistoryOptions | false;
+  /**
+   * Rules of the traffic light shown at the top of the report (ready for release, release with care, not ready):
+   * health score thresholds and the severities whose failure blocks a release. `false` hides the traffic light.
+   * Use `npx lumyn gate` in CI to fail the build when it is red.
+   */
+  gates?: LumynGateOptions | false;
 }
 
 /** Attachment written by the optional `playwright-lumyn-reporter/fixture` with the browser console. */
@@ -376,6 +383,7 @@ export default class LumynReporter implements Reporter {
       title: this.options.reportTitle,
       generator: { name: 'playwright-lumyn-reporter', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.baseDir),
+      gates: this.options.gates,
     });
   }
 }

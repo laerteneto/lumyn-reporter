@@ -31,11 +31,11 @@ rules specific to Lumyn.
 - **Browsers to cover**: Chrome, Edge, Firefox, WebKit (Safari) and Electron, in both Cypress and Playwright.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `jest-lumyn-reporter` and `vitest-lumyn-reporter`.
-- **Images in the README**: the user wants screenshots/GIFs of the interface in the README. Agreed to do it close to
-  launch (Phase 3), once the interface is stable, since earlier images would go out of date.
+- **Images in the README**: the user wants screenshots/GIFs of the interface in the README. Moved to the last phase
+  (Phase 7, after all the others), since earlier images would go out of date. Remind the user when Phase 6 is done.
 - **Comparison table in the README**: the user wants a very simple table with Lumyn's main advantages over
   competitors (Allure, Mochawesome, the Playwright HTML report, Cypress Cloud, ReportPortal…). Do it together with
-  the images (Phase 3): list only what is already done, and check each competitor feature against official sources
+  the images (Phase 7): list only what is already done, and check each competitor feature against official sources
   before publishing.
 - **GitHub bots** (see PLAN.md › Repository automation): done before Phase 3. Dependabot (`.github/dependabot.yml`,
   groups, `chore(deps): …` commits, no auto-merge) instead of Renovate; CodeQL (`.github/workflows/codeql.yml`), a
@@ -55,7 +55,7 @@ rules specific to Lumyn.
 
 ## Current state
 
-- **Phases 0, 1 and 2 done; Phase 3 in progress.** PLAN.md is the source of truth: each of the 23 features there
+- **Phases 0 to 3 done; next is the launch, then Phase 4.** PLAN.md is the source of truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
@@ -64,11 +64,13 @@ rules specific to Lumyn.
     error, and `k`, an error key without the failing line), the link from each run to its CI build, and the `git`
     storage (`history-git.ts`, CLI `--history-storage git`), and the "Compared with" menu (the change of each test
     comes from `testChange` in `@lumyn/schema`, shared by the core and the UI; `removedSince` holds the removed tests
-    per older run).
-  - **Left in Phase 3, in this order:** Executive View with quality gates, README with images and comparison
-    table. The CI push examples in the README were only checked against a local
-    repository: try them on the real providers before the launch. Right before the launch: measure the collection
-    overhead and set up release-please.
+    per older run), and the Executive View with quality gates (`quality.ts`: `healthScore`, `evaluateQuality`,
+    stored as `report.quality`; `ExecutiveSummary.tsx` at the top of the overview; the `gates` option in all 4
+    adapters, CLI flags and `lumyn gate`, which exits with 1 on red). The health score formula is documented in the
+    `lumyn` README and must stay in sync with `SEVERITY_WEIGHTS`.
+  - **Before the launch:** the CI push examples in the README were only checked against a local repository: try
+    them on the real providers. Then measure the collection overhead and set up release-please. README images and
+    the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
     for the user, heavier repository, more code); ask before bringing it back.
@@ -81,10 +83,10 @@ rules specific to Lumyn.
   - **After the launch:** Phase 4 has the replay (Cypress first), the network timeline, the bad practice detector,
     the failure pre-analysis (likely root cause and suggested fix, from static rules, no AI) and the hand-off to the
     user's own AI (a "Copy for AI" button and a `failures.md` file next to the report). Phase 5 is team features,
-    Phase 6 more adapters.
+    Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 82 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 92 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,

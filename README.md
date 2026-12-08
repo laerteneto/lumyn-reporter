@@ -13,6 +13,9 @@ no server needed.
 
 - A summary anyone can read: pass rate, how many tests failed, were flaky or skipped, how long the run took, and the
   failures at a glance.
+- A release answer at the top: a traffic light (ready, release with care, not ready) with its reasons and a health
+  score where blocker and critical tests count more. The rules are yours to set, and `lumyn gate` can fail the CI
+  build on red.
 - The reason behind each failure in plain words (assertion, element not found, application error, network,
   timeout). Failures with the same cause are grouped, so one bug that breaks ten tests shows up once.
 - Detail for debugging: each command or action as a step (grouped by hook), the code around the failing line,

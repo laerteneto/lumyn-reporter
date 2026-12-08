@@ -142,11 +142,15 @@ wanted, but not on the way to the launch.
 
 ### Non-technical readers
 
-12. Executive View: a "Ready for release" traffic light, a 0 to 100 health score, failures by business feature. The
-    formula of the health score is defined when this item starts. _Phase 3._
-13. Configurable quality gates. The traffic light of the Executive View is the result of these rules, and they also
-    set the CI exit code. The list of rules (for example a minimum pass rate, no new failure, no failed blocker
-    test) and the way the exit code is set are defined when this item starts. _Phase 3, with the Executive View._
+12. Executive View: a "Ready for release" traffic light with its reasons, a 0 to 100 health score and the features
+    with failures, at the top of the overview. The health score is the pass rate where each severity counts twice as
+    much as the one below it (trivial 0.25 to blocker 4) and a flaky test counts half, rounded down. The formula is
+    explained in the `lumyn` README and linked from the report. _Done._
+13. Configurable quality gates. Red: a blocker or critical test failed, a spec file could not run, or the score is
+    below 80. Yellow: another test failed, the score is below 95, or no test ran. The limits and the blocking
+    severities are set with the `gates` option (4 adapters) or CLI flags. The adapters don't change the exit code of
+    the tests: `lumyn gate` reads the report and exits with 1 on red (`--fail-on yellow` too), the same on every
+    framework. _Done._
 14. Export to PDF / summary. _No date._
 15. Interface in pt-BR and en, light and dark theme. _Done._
 
@@ -201,22 +205,27 @@ examples/
 
 ## Roadmap
 
-| Phase                             | Delivery                                                                                                                                                                                                                              | Goal                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **0. Foundation**                 | `lumyn` core, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                                                       | End to end working                             |
-| **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                                                               | Nothing basic missing, no regressions          |
-| **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                                                                                               | Cover unit/integration tests too, in JS and TS |
-| **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates, README with interface images/GIFs and a competitor comparison table | What the launch needs                          |
-| **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md`                                     | The "wow" after the launch                     |
-| **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                                                         | Daily use on CI                                |
-| **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                                                          | Scale                                          |
+| Phase                             | Delivery                                                                                                                                                                                          | Goal                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **0. Foundation**                 | `lumyn` core, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                   | End to end working                             |
+| **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                           | Nothing basic missing, no regressions          |
+| **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                                                           | Cover unit/integration tests too, in JS and TS |
+| **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                  | What the launch needs                          |
+| **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
+| **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                     | Daily use on CI                                |
+| **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                      | Scale                                          |
+| **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                               | Show what Lumyn does, with the final interface |
 
 Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2026 review): it is the biggest and
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
-Order of what is left in Phase 3: Executive View with quality gates, README with images and the comparison table. Two tasks come right before the launch: measuring
-the collection overhead (see Risks) and setting up release-please.
+Phase 3 is done. Before the launch: try the CI push examples of the `git` history storage on the real providers,
+measure the collection overhead (see Risks) and set up release-please.
+
+Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
+other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
+without them.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
 the ranking of the most expensive tests (9), export to PDF (14), `npx lumyn init` (22) and the integrations (23).

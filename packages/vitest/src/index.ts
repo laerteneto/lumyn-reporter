@@ -28,6 +28,7 @@ import {
   toPosix,
   type LumynAttachment,
   type LumynAttempt,
+  type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynConsoleEntry,
   type LumynError,
@@ -55,6 +56,12 @@ export interface LumynVitestOptions {
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
    */
   history?: LumynHistoryOptions | false;
+  /**
+   * Rules of the traffic light shown at the top of the report (ready for release, release with care, not ready):
+   * health score thresholds and the severities whose failure blocks a release. `false` hides the traffic light.
+   * Use `npx lumyn gate` in CI to fail the build when it is red.
+   */
+  gates?: LumynGateOptions | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -277,6 +284,7 @@ export default class LumynVitestReporter implements Reporter {
       title: this.options.reportTitle,
       generator: { name: 'vitest-lumyn-reporter', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.root),
+      gates: this.options.gates,
     });
   }
 }

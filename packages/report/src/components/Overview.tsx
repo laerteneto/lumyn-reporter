@@ -20,6 +20,7 @@ import {
 import { useI18n } from '../i18n';
 import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration, type Changes } from '../utils';
 import { EnvironmentPanel } from './EnvironmentPanel';
+import { ExecutiveSummary } from './ExecutiveSummary';
 import { FailureGroups } from './FailureGroups';
 import { HistoryOverview } from './HistoryOverview';
 import { groupResults, ResultBars } from './ResultBars';
@@ -138,6 +139,8 @@ export function Overview({
 
   return (
     <div className="space-y-8">
+      <ExecutiveSummary report={report} features={featureGroups} onSelect={onSelect} onFeature={onFeature} />
+
       <HistoryOverview
         report={report}
         baseline={baseline}

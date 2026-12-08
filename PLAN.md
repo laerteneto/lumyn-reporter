@@ -1,186 +1,190 @@
-# Lumyn Reporter — Plano do produto
+# Lumyn Reporter: product plan
 
-> Marca: **Lumyn** ("ilumina por que o teste falhou") · Pacotes npm: `lumyn` (núcleo),
-> `cypress-lumyn-reporter` e `playwright-lumyn-reporter` (adaptadores)
+> Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `lumyn` (core), `cypress-lumyn-reporter`,
+> `playwright-lumyn-reporter`, `jest-lumyn-reporter` and `vitest-lumyn-reporter` (adapters)
 
-## Posicionamento
+## Positioning
 
-O Allure é forte por ser agnóstico de framework — e essa é a fraqueza: trata o Cypress como "mais um adapter".
-O Allure 3 (TypeScript) já removeu Java e trouxe arquivo de histórico, então competir só em "instalar fácil" não basta.
+Allure's strength is being framework-agnostic, and that is also its weakness: it treats Cypress as "just another
+adapter". Allure 3 (TypeScript) already dropped Java and added a history file, so competing on "easy to install"
+alone is not enough.
 
-**Lumyn = o reporter que entende cada framework por dentro e que qualquer pessoa do time consegue ler.**
+**Lumyn is the reporter that understands each framework from the inside and that anyone on the team can read.**
 
-Arquitetura igual à do Allure: **um núcleo compartilhado** (formato, relatório, interface, CLI) e **um adaptador
-fino por framework**. Diferente do Allure, o adaptador já gera o relatório no fim da execução (sem passo extra).
+The architecture is the same as Allure's: **one shared core** (format, report, interface, CLI) and **one thin adapter
+per framework**. Unlike Allure, the adapter generates the report at the end of the run (no extra step).
 
-| Ponto fraco do Allure                       | Resposta do Lumyn                                                                               |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Na falha: stack trace, print e talvez vídeo | **Replay da falha** (DOM navegável por comando, tipo Test Replay do Cypress Cloud — que é pago) |
-| Flaky = "passou no retry"                   | **Motor de flakiness**: score, tendência, causa provável, quarentena                            |
-| Erros iguais espalhados em vários testes    | **Agrupamento de falhas** por assinatura de erro                                                |
-| Interface para técnicos                     | **Dois modos**: Visão Executiva e Visão Debug                                                   |
-| Comparar execuções é trabalhoso             | **Diff entre execuções**: novas falhas, corrigidas, persistentes, mais lentas                   |
-| Rede/console fora ou como anexo solto       | **Rede, console e erros do app** sincronizados na linha do tempo                                |
-| Pouca ajuda no "por que é flaky?"           | **Detector de más práticas** (`cy.wait(ms)`, seletores frágeis, asserts no limite do timeout)   |
+| Allure's weak spot                                   | Lumyn's answer                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| On failure: a stack trace, a screenshot, maybe video | **Failure replay** (DOM you can browse command by command, like Cypress Cloud's Test Replay, which is paid) |
+| Flaky = "passed on retry"                            | **Flakiness engine**: score, trend, likely cause, quarantine                                                |
+| The same error scattered across many tests           | **Failure groups** by error signature                                                                       |
+| An interface for technical people                    | **Two modes**: Executive View and Debug View                                                                |
+| Comparing runs takes work                            | **Run diff**: new failures, fixed, still failing, slower                                                    |
+| Network/console missing or as loose attachments      | **Network, console and app errors** in sync on the timeline                                                 |
+| Little help with "why is it flaky?"                  | **Bad practice detector** (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)                  |
 
-## Funcionalidades diferenciais
+## Differentiating features
 
-### Debug profundo
+### Deep debugging
 
-1. Time-travel replay (rrweb no AUT, padrão: guarda só nas falhas)
-2. Linha do tempo unificada: comandos, rede, console, exceções, screenshots, vídeo
-3. "Por que falhou?" automático por heurísticas (sem IA)
-4. Análise com IA opcional (chave do usuário, desligada por padrão)
-5. Diff de assert legível (estrutural para objetos/JSON)
+1. Time-travel replay (rrweb in the AUT; by default it is kept only for failures)
+2. Unified timeline: commands, network, console, exceptions, screenshots, video
+3. Automatic "Why did it fail?" from heuristics (no AI)
+4. Optional AI analysis (the user's own key, off by default)
+5. Readable assertion diff (structural for objects/JSON)
 
 ### Flaky tests
 
-6. Flaky score por teste baseado em histórico
-7. Classificação da causa provável (timing, ordem, dado compartilhado, rede, ambiente)
-8. Quarentena via `lumyn.quarantine.json`
-9. Ranking "Top 10 que mais custam" (tempo de CI desperdiçado)
+6. Per-test flaky score based on history
+7. Likely cause classification (timing, order, shared data, network, environment)
+8. Quarantine through `lumyn.quarantine.json`
+9. "Top 10 most expensive" ranking (wasted CI time)
 
-### Histórico sem dor
+### Painless history
 
-10. Histórico de longo prazo **sem infraestrutura própria**: um arquivo JSON (formato aberto), e o time escolhe onde
-    guardá-lo. **Decisão (dez/2026)**, substitui "só local + cache":
-    - **`storage: 'local'` (padrão, sem configuração):** `.lumyn/history.json` na pasta do projeto — funciona na hora.
-      No CI pode ser mantido com o cache do CI, mas o cache expira (GitHub: 7 dias sem uso): opção rápida, não de longo
-      prazo.
-    - **`storage: 'git'` (recomendado para times / longo prazo):** o histórico fica numa branch do próprio repositório
-      (padrão `lumyn-history`, nome configurável), um arquivo por branch de código. Permanente, grátis, funciona em
-      qualquer provedor git (GitHub, GitLab, Bitbucket, Azure Repos…) e qualquer CI (GitHub Actions, Jenkins, GitLab
-      CI, Bitbucket Pipelines…), desde que o CI possa fazer push. Mais execuções por padrão (100–200 por branch),
-      limpeza de branches sem execução há N dias (configurável), nova tentativa em conflito de push e nunca derrubar a
-      execução dos testes se a gravação falhar (só avisar). Bônus: com `branch: 'gh-pages'` + GitHub Pages (ou GitLab
-      Pages), o relatório fica publicado num link fixo.
-    - **Armazenamento próprio (S3, Azure Blob, servidor de arquivos…):** sem integração no código — receita na
-      documentação: baixar o arquivo antes dos testes e enviar depois (`history.path`).
-    - **Documentação:** permissão de push no CI com exemplo por provedor (GitHub, GitLab, Bitbucket, Jenkins),
-      publicação opcional no Pages e receitas de armazenamento próprio.
-    - **Aviso no CI:** se o Lumyn detectar um CI sem armazenamento configurado, avisa que o histórico não vai
-      sobreviver entre execuções e aponta a documentação.
-    - **Documentação obrigatória na entrega:** seção "History" no README do `lumyn` (padrão, `history.storage`,
-      exemplos de cache em GitHub Actions, GitLab, CircleCI, Azure DevOps e Jenkins, limitações do cache) e a opção na
-      tabela de cada adaptador.
-11. Tendências: taxa de sucesso, regressão de duração, testes novos/removidos
+10. Long-term history **without infrastructure of our own**: one JSON file (open format), and the team chooses where
+    to keep it. **Decision (Dec 2026)**, replacing "local + cache only":
+    - **`storage: 'local'` (default, no setup):** `.lumyn/history.json` in the project folder, works right away. On
+      CI it can be kept with the CI cache, but caches expire (GitHub: 7 days without use), so it is a quick option,
+      not a long-term one.
+    - **`storage: 'git'` (recommended for teams and long-term history):** history lives in a branch of the project's
+      own repository (`lumyn-history` by default, name configurable), one file per code branch. It is permanent,
+      free, and works with any git host (GitHub, GitLab, Bitbucket, Azure Repos…) and any CI (GitHub Actions,
+      Jenkins, GitLab CI, Bitbucket Pipelines…), as long as the CI can push. More runs by default (100 to 200 per
+      branch), cleanup of branches with no run in N days (configurable), a retry on push conflicts, and a failed
+      write never breaks the test run (it only warns). Bonus: with `branch: 'gh-pages'` plus GitHub Pages (or GitLab
+      Pages), the report is published at a fixed link.
+    - **Custom storage (S3, Azure Blob, a file server…):** no integration in the code. The docs give a recipe:
+      download the file before the tests and upload it afterwards (`history.path`).
+    - **Documentation:** push permission on CI with an example per provider (GitHub, GitLab, Bitbucket, Jenkins),
+      optional publishing to Pages, and recipes for custom storage.
+    - **CI warning:** if Lumyn detects a CI with no storage configured, it warns that history won't survive between
+      runs and points to the documentation.
+    - **Documentation required on delivery:** a "History" section in the `lumyn` README (default, `history.storage`,
+      cache examples for GitHub Actions, GitLab, CircleCI, Azure DevOps and Jenkins, cache limitations) and the
+      option in each adapter's table.
+11. Trends: pass rate, duration regressions, new and removed tests
 
-### Não técnicos
+### Non-technical readers
 
-12. Visão Executiva: semáforo "Pronto para release", health score 0–100, falhas por funcionalidade de negócio
-13. Quality gates configuráveis (também definem o exit code no CI)
-14. Exportar PDF / resumo
-15. Interface pt-BR / en, tema claro/escuro
+12. Executive View: a "Ready for release" traffic light, a 0 to 100 health score, failures by business feature
+13. Configurable quality gates (they also set the CI exit code)
+14. Export to PDF / summary
+15. Interface in pt-BR and en, light and dark theme
 
-### Colaboração
+### Collaboration
 
-16. Comentário automático no PR (GitHub/GitLab)
-17. Notificações Slack / Teams / Discord
-18. Triagem de falhas (produto / teste / ambiente) + link para Jira/GitHub
-19. Deep links para teste, passo e momento do replay
+16. Automatic PR comment (GitHub/GitLab)
+17. Slack / Teams / Discord notifications
+18. Failure triage (product / test / environment) plus a link to Jira/GitHub
+19. Deep links to a test, a step and a moment in the replay
 
-### Experiência
+### Experience
 
-20. Um único HTML autocontido (abre com duplo clique, `file://`)
-21. Busca e atalhos de teclado (`/`, `j`/`k`, `f`)
-22. `npx lumyn init` configura tudo
-23. Integrações: cypress-axe, cucumber/Gherkin, visual testing
+20. A single self-contained HTML file (opens with a double click, `file://`)
+21. Search and keyboard shortcuts (`/`, `j`/`k`, `f`)
+22. `npx lumyn init` sets everything up
+23. Integrations: cypress-axe, cucumber/Gherkin, visual testing
 
-## Arquitetura
+## Architecture
 
 ```text
 packages/
-  lumyn/       lumyn                      Núcleo publicado: API (ResultsWriter, writeReport…), tipos, interface HTML, CLI `lumyn`
-  cypress/     cypress-lumyn-reporter     Adaptador Cypress 16+: plugin (Node) + support (browser)
-  playwright/  playwright-lumyn-reporter  Adaptador Playwright: Reporter API
-  schema/      @lumyn/schema (privado)    Tipos do formato de resultados, embutidos no `lumyn`
-  report/      @lumyn/report (privado)    UI React + Vite → um único index.html, embutido no `lumyn`
+  lumyn/       lumyn                      Published core: API (ResultsWriter, writeReport…), types, HTML interface, `lumyn` CLI
+  cypress/     cypress-lumyn-reporter     Cypress 16+ adapter: plugin (Node) + support (browser)
+  playwright/  playwright-lumyn-reporter  Playwright adapter: Reporter API
+  jest/        jest-lumyn-reporter        Jest adapter: reporter + optional runtime API
+  vitest/      vitest-lumyn-reporter      Vitest adapter: reporter + optional runtime API
+  schema/      @lumyn/schema (private)    Types for the results format, bundled into `lumyn`
+  report/      @lumyn/report (private)    React + Vite UI built into a single index.html, bundled into `lumyn`
 examples/
-  shop-app/          App de demonstração compartilhado
-  cypress-demo/      Demo Cypress
-  playwright-demo/   Demo Playwright (Chromium, Firefox, WebKit)
+  shop-app/          Shared demo app
+  cypress-demo/      Cypress demo
+  playwright-demo/   Playwright demo (Chromium, Firefox, WebKit)
+  unit-shop/         Shared code for the unit test demos
+  jest-demo/         Jest demo
+  vitest-demo/       Vitest demo
 ```
 
-- **Formato único em disco** (`spec-*.json`, `run-*.json`, `attachments/`) para todos os adaptadores, gravado
-  pelo `ResultsWriter` do núcleo. Execuções paralelas e de frameworks diferentes podem ser mescladas.
-- **Cypress — browser** (support file): Command Log (`log:added`/`log:changed`), `test:before:run`/`test:after:run`,
-  `console.error`/`warn` do AUT, `uncaught:exception`; envia ao Node via servidor HTTP local do plugin
-  (o canal do `cy.task` é fechado no Cypress 16).
-- **Cypress — Node** (plugin): associa screenshots (`after:screenshot`), grava um JSON por spec em `after:spec`
-  e gera o relatório em `after:run`.
-- **Playwright** (reporter): `onTestEnd` por tentativa (passos com hooks e `test.step`, erro com code frame,
-  screenshots, vídeo, trace); `onEnd` agrupa por arquivo + projeto e gera o relatório.
-- **Novos frameworks** (Jest, Vitest, WebdriverIO…): só um adaptador fino usando a API do `lumyn`.
-- **Jest / Vitest** (testes de unidade): reporter nativo de cada framework (`reporters: [...]`); sem browser, então
-  sem screenshots/vídeos — a interface já esconde seções vazias. Passos opcionais via uma API `lumyn.step('…')`.
+- **A single on-disk format** (`spec-*.json`, `run-*.json`, `attachments/`) for every adapter, written by the core's
+  `ResultsWriter`. Parallel runs and runs from different frameworks can be merged.
+- **Cypress, browser side** (support file): Command Log (`log:added`/`log:changed`), `test:before:run`/
+  `test:after:run`, the AUT's `console.error`/`warn`, `uncaught:exception`. It sends data to Node through the
+  plugin's local HTTP server (the `cy.task` channel is closed in Cypress 16).
+- **Cypress, Node side** (plugin): matches screenshots (`after:screenshot`), writes one JSON per spec in `after:spec`
+  and generates the report in `after:run`.
+- **Playwright** (reporter): `onTestEnd` per attempt (steps with hooks and `test.step`, error with code frame,
+  screenshots, video, trace); `onEnd` groups by file and project and generates the report.
+- **New frameworks** (WebdriverIO…): only a thin adapter on top of the `lumyn` API.
+- **Jest / Vitest** (unit tests): each framework's native reporter (`reporters: [...]`). There is no browser, so no
+  screenshots or videos; the interface already hides empty sections. Optional steps through a `lumyn.step('…')` API.
 
 ## Roadmap
 
-| Fase                                 | Entrega                                                                                                                                                                  | Objetivo                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| **0. Fundação**                      | Núcleo `lumyn`, adaptadores Cypress e Playwright, HTML único com testes, status, erro, passos, screenshots, vídeos, traces                                               | Ponta a ponta funcionando                    |
-| **1. Base sólida + paridade Allure** | CI com matriz de browsers, testes automatizados, Cypress no WebKit, anexos, tags, filtros, gráficos, merge de execuções paralelas                                        | Nada básico faltando, sem regressões         |
-| **2. Testes de unidade**             | Adaptadores `jest-lumyn-reporter` e `vitest-lumyn-reporter`, API opcional `lumyn.step()`                                                                                 | Cobrir também unidade/integração, em JS e TS |
-| **3. Diferenciais**                  | Replay rrweb, timeline com rede/console, histórico, flaky score, clustering, Visão Executiva, README com imagens/GIFs da interface e tabela comparativa com concorrentes | O "uau" do lançamento                        |
-| **4. Time**                          | Comentário no PR, notificações, quality gates, triagem, quarentena                                                                                                       | Uso diário no CI                             |
-| **5. Plataforma**                    | Mais adaptadores (WebdriverIO…)                                                                                                                                          | Escala                                       |
+| Phase                             | Delivery                                                                                                                                                           | Goal                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| **0. Foundation**                 | `lumyn` core, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                    | End to end working                             |
+| **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                            | Nothing basic missing, no regressions          |
+| **2. Unit tests**                 | `jest-lumyn-reporter` and `vitest-lumyn-reporter` adapters, optional `lumyn.step()` API                                                                            | Cover unit/integration tests too, in JS and TS |
+| **3. Differentiators**            | rrweb replay, timeline with network/console, history, flaky score, clustering, Executive View, README with interface images/GIFs and a competitor comparison table | The launch "wow"                               |
+| **4. Team**                       | PR comment, notifications, quality gates, triage, quarantine                                                                                                       | Daily use on CI                                |
+| **5. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                       | Scale                                          |
 
-Lançamento público recomendado ao fim da Fase 3.
+Recommended public launch: at the end of Phase 3.
 
-### Automação do repositório (bots do GitHub)
+### Repository automation (GitHub bots)
 
-- **Feito (antes da Fase 3):** Dependabot para atualizar dependências (escolhido no lugar do Renovate por ser mais
-  simples: nativo do GitHub, um arquivo só, sem app para instalar) — PRs semanais validados pelo CI, grupos
-  (Playwright, lint, minor/patch, actions) e correções de segurança na hora. Sem auto-merge: o merge é um clique. A
-  tag da imagem Docker do Playwright no `ci.yml` é atualizada à mão (o CI falha se ficar para trás). Alertas de
-  segurança (Dependabot alerts) e CodeQL. Templates de issue/PR e labeler por pacote.
-- **No lançamento (fim da Fase 3):** release-please — usa os Conventional Commits para manter um PR de release com
-  CHANGELOG e versões por pacote; ao aprovar, cria tag, GitHub Release e publica no npm.
+- **Done (before Phase 3):** Dependabot to update dependencies. It was chosen over Renovate because it is simpler:
+  built into GitHub, a single file, no app to install. It opens weekly PRs checked by CI, with groups (Playwright,
+  lint, minor/patch, actions) and immediate security fixes. No auto-merge: merging is one click. The Playwright
+  Docker image tag in `ci.yml` is updated by hand (CI fails if it falls behind). Security alerts (Dependabot alerts)
+  and CodeQL. Issue/PR templates and a labeler per package.
+- **At launch (end of Phase 3):** release-please. It uses the Conventional Commits to keep a release PR with the
+  CHANGELOG and per-package versions; once approved, it creates the tag and the GitHub Release and publishes to npm.
 
-### Progresso
+### Progress
 
-- **Fase 0 — concluída.**
-- **Fase 1 — concluída.** Feito: testes automatizados (Vitest), CI com matriz de browsers + verificação dos
-  relatórios + relatório mesclado, Cypress no WebKit, `composeOn` (vários listeners por evento no Cypress),
-  metadados (severidade, responsável, descrição, links de issue/TMS), anexos customizados, console do browser no
-  Playwright (fixture), categorias de falha ("Por que falhou"), filtros (tag, severidade, browser, motivo),
-  gráficos (motivos, mais lentos, por tag, duração por spec), mescla de várias pastas/frameworks, quality gates
-  (ESLint, Prettier, markdownlint, TypeScript em testes e demos, Husky, lint-staged, Conventional Commits) e demos
-  misturando JavaScript e TypeScript.
-  CI verde no GitHub, parâmetros de testes data-driven, épico › funcionalidade › história (como o "Behaviors" do
-  Allure) com resultados e filtro por funcionalidade, passos customizados no Cypress (`cy.lumynStep`, também
-  agrupados no Command Log), informações de ambiente customizadas, detecção de 8 provedores de CI e guia de uso
-  por provedor (incluindo a restrição de CSP do Jenkins).
-- **Fase 2 — concluída.** Adaptadores `jest-lumyn-reporter` (Jest 29+) e `vitest-lumyn-reporter` (Vitest 5+) com
-  tentativas/retries e flaky, erros com trecho de código gerado a partir do arquivo-fonte, diff colorido, console
-  (Vitest), API opcional `lumyn.meta / step / attach` comum aos dois, demos em JS e TS, testes e jobs no CI. O núcleo
-  ganhou `codeFrameFromSource`, `createRuntimeApi` e a separação de specs de frameworks diferentes ao mesclar.
-- **Fase 3 — em andamento.** Feito: histórico entre execuções com armazenamento local padrão (`.lumyn/history.json`,
-  20 execuções), "desde a última execução" (falhas novas, corrigidos, continuam falhando, novos, removidos), tendência
-  da taxa de sucesso, flaky score (retentativa ou resultado que vai e volta; uma correção ou regressão isolada não
-  conta), testes que ficaram mais lentos, filtro por mudança, aviso no CI e documentação (incluindo cache no CI).
-  Agrupamento de falhas com a mesma causa (tipo de falha + mensagem normalizada + linha do código), com seção no
-  resumo e filtro. Falta: armazenamento `git` do histórico (e receitas de armazenamento próprio), replay, Visão
-  Executiva, README com imagens e tabela comparativa.
-- **Fora do roadmap (dez/2026): Lumyn Server.** O projeto fica sem infraestrutura própria: relatório estático +
-  histórico em arquivo de formato aberto. Um painel de vários projetos pode ser construído no futuro sobre esses
-  arquivos, se houver demanda real.
+- **Phase 0: done.**
+- **Phase 1: done.** Automated tests (Vitest), CI with a browser matrix plus report verification and a merged
+  report, Cypress on WebKit, `composeOn` (several listeners per event in Cypress), metadata (severity, owner,
+  description, issue/TMS links), custom attachments, browser console in Playwright (fixture), failure categories
+  ("Why did it fail"), filters (tag, severity, browser, reason), charts (reasons, slowest, by tag, duration per
+  spec), merging several folders and frameworks, quality gates (ESLint, Prettier, markdownlint, TypeScript in tests
+  and demos, Husky, lint-staged, Conventional Commits) and demos that mix JavaScript and TypeScript.
+  Green CI on GitHub, parameters for data-driven tests, epic › feature › story (like Allure's "Behaviors") with
+  results and a filter by feature, custom steps in Cypress (`cy.lumynStep`, also grouped in the Command Log), custom
+  environment info, detection of 8 CI providers and a usage guide per provider (including Jenkins' CSP restriction).
+- **Phase 2: done.** `jest-lumyn-reporter` (Jest 29+) and `vitest-lumyn-reporter` (Vitest 5+) adapters with
+  attempts/retries and flaky detection, errors with a code snippet built from the source file, colored diff, console
+  (Vitest), an optional `lumyn.meta / step / attach` API shared by both, JS and TS demos, tests and CI jobs. The core
+  gained `codeFrameFromSource`, `createRuntimeApi` and keeping specs from different frameworks apart when merging.
+- **Phase 3: in progress.** Done: history across runs with local storage by default (`.lumyn/history.json`, 20 runs),
+  "since the last run" (new failures, fixed, still failing, new, removed), pass rate trend, flaky score (a retry, or
+  a result that flips and flips back; a single fix or regression doesn't count), tests that got slower, a filter by
+  change, the CI warning and documentation (including the CI cache). Failure groups for failures with the same cause
+  (failure type + normalized message + code line), with a section in the summary and a filter. Still to do: `git`
+  storage for history (and recipes for custom storage), replay, Executive View, README with images and a comparison
+  table.
+- **Off the roadmap (Dec 2026): Lumyn Server.** The project stays without infrastructure of its own: a static report
+  plus history in an open-format file. A multi-project dashboard could be built on top of those files in the future,
+  if there is real demand.
 
-## Compatibilidade
+## Compatibility
 
-- **Cypress:** somente a partir da **versão 16** (não há suporte a versões anteriores).
-- **Browsers (matriz de testes no CI):** Chrome, Edge, Firefox e **WebKit** (motor do Safari, via
-  `experimentalWebKitSupport` do Cypress + `playwright-webkit`). Electron (padrão do Cypress) também é coberto.
-- **Frameworks:** Cypress 16+, Playwright 1.40+; Jest e Vitest na Fase 2.
-- **JavaScript e TypeScript:** os adaptadores são publicados compilados (JS) com tipos (`.d.ts`). Quem transpila
-  os testes `.ts` é o próprio framework, então o relatório é o mesmo nos dois casos.
+- **Cypress:** **version 16** and later only (earlier versions are not supported).
+- **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
+  `experimentalWebKitSupport` plus `playwright-webkit`). Electron (Cypress' default) is covered too.
+- **Frameworks:** Cypress 16+, Playwright 1.40+, Jest 29+, Vitest 5+.
+- **JavaScript and TypeScript:** the adapters are published compiled (JS) with types (`.d.ts`). The framework itself
+  transpiles `.ts` tests, so the report is the same either way.
 - **Node:** 18+.
 
-## Riscos
+## Risks
 
-- Tamanho do relatório (replay/vídeo) → "grava sempre, guarda só nas falhas" + compressão
-- Overhead da coleta < ~5% do tempo de execução — medir desde a Fase 0
-- WebKit no Cypress ainda é experimental: tratar diferenças sem quebrar o relatório (confirmado: sem code frame e
-  sem stack com source map nos erros; o resto do relatório funciona)
-- Cypress aceita um só handler por evento em `setupNodeEvents` → documentar e oferecer composição
-- Playwright: o reporter não vê o console do browser → fixture opcional para capturá-lo
+- Report size (replay/video): record always, keep only failures, and compress.
+- Collection overhead under about 5% of run time: measure it from Phase 0 on.
+- WebKit in Cypress is still experimental: handle the differences without breaking the report (confirmed: no code
+  frame and no source-mapped stack in errors; the rest of the report works).
+- Cypress accepts only one handler per event in `setupNodeEvents`: document it and offer composition.
+- Playwright: the reporter can't see the browser console, so an optional fixture captures it.

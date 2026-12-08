@@ -6,15 +6,11 @@ vision, differentiators and roadmap: [PLAN.md](PLAN.md). Usage and development: 
 
 ## How to work on this project
 
-The user's general preferences (conversation language, English for everything produced, commits only when asked,
-simple solutions, writing that doesn't sound like AI) live in their `~/.claude/CLAUDE.md`. This file only holds the
-rules specific to Lumyn.
+The user's general preferences (language, Git, Conventional Commits, pull requests, npm publishing, writing) live
+in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
-- Commit messages follow **Conventional Commits** (`feat(scope): …`, `fix:`, `docs:`, `ci:`, `chore:`…), checked by
-  the `commit-msg` hook and by CI. Suggested scopes: lumyn, cypress, playwright, report, schema, demo, ci, deps.
-- Pull requests are always merged with **squash**, and the branch is deleted afterwards
-  (`gh pr merge <n> --squash --delete-branch`). The repository only allows squash merges and deletes merged
-  branches on its own.
+- commitlint checks commit messages (the `commit-msg` hook and CI). Suggested scopes: lumyn, cypress, playwright,
+  report, schema, demo, ci, deps, release.
 - Before handing over any change, run `pnpm check` (types, ESLint, Prettier, Markdown, tests).
 - **A user-facing feature is only done when it is documented** (the README of the affected package and, for CI
   setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the
@@ -51,9 +47,9 @@ rules specific to Lumyn.
   with `@playwright/test`. On GitHub: Dependabot alerts and security updates, and "Private vulnerability
   reporting". release-please (`.github/workflows/release.yml`): one version for the five packages and one
   CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `@lumyn/core` and release-please
-  assigns commits by folder. First release `0.1.0`, quiet (no announcement). Publishing happens only when the user
-  merges the release PR; never merge it yourself. npm access is trusted publishing (the `release.yml` workflow is
-  linked to each package on npmjs.com), with no `NPM_TOKEN`. The npm org `lumyn` protects the `@lumyn/*` names (created by the
+  assigns commits by folder. First release `0.1.0`, quiet (no announcement). Merging the release PR publishes to
+  npm, so it counts as a release. npm access is trusted publishing (the `release.yml` workflow is linked to each
+  package on npmjs.com). The npm org `lumyn` protects the `@lumyn/*` names (created by the
   user); don't publish empty placeholder packages. State on 2026-12-08: the five `@lumyn/*` packages are on npm at
   `0.1.0`, published by the user from their machine (trusted publishing can only be set up on a package that
   exists, so this first version has no provenance). The trusted publishers are set up on all five and wait for

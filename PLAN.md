@@ -96,7 +96,7 @@ wanted, but not on the way to the launch.
     - **`storage: 'git'` (recommended for teams and long-term history):** the history lives in a branch of the
       project's own repository (`lumyn-history` by default, name configurable). It is permanent, free, and works
       with any git host (GitHub, GitLab, Bitbucket, Azure Repos…) and any CI (GitHub Actions, Jenkins, GitLab CI,
-      Bitbucket Pipelines…), as long as the CI can push. _Phase 3, next item._
+      Bitbucket Pipelines…), as long as the CI can push. _Done._
       - **One small file per run**, in a folder per code branch (`<code branch>/<start time>-<run id>.json`), instead
         of one file per branch rewritten on every run. Measured in Dec 2026: 5,000 tests with 200 runs in a single
         file is 32 MB, and git would store a new copy of it on each run. With a file per run, two pipelines never
@@ -112,13 +112,14 @@ wanted, but not on the way to the launch.
       - **The CLI gets the same option**, for the step that merges the results of several machines. Today it only
         has `--history <file>`.
     - **Custom storage (S3, Azure Blob, a file server…):** no integration in the code. The docs give a recipe:
-      download the file before the tests and upload it afterwards (`history.path`). _Phase 3, with the docs below._
+      download the file before the tests and upload it afterwards (`history.path`). _Done: a recipe in the README._
     - **Rules for any storage.** A run of part of the suite (one file, one shard) doesn't confuse the history: each
       test is compared with the last run that included it, and with shards the history is kept by the step that
       merges the machines. History written by a newer version of Lumyn is left alone. _Done._
     - **Documentation required when the `git` storage is delivered:** the option in the "History" section of the
       `lumyn` README and in each adapter's table, push permission on CI with an example per provider (GitHub,
-      GitLab, Bitbucket, Jenkins), and the recipes for custom storage and for publishing the report.
+      GitLab, Bitbucket, Jenkins), and the recipes for custom storage and for publishing the report. _Done. The
+      examples were checked against a local repository, not yet on each real CI provider (see Risks)._
 11. **What the report shows from the history.** The comparison happens inside the report of the current run: people
     open one report and see how each test behaved in the last runs, without opening older reports and comparing by
     hand.
@@ -130,10 +131,10 @@ wanted, but not on the way to the launch.
       the same error as the run before, or a different one. For this, the history keeps a short error message and an
       error key for failed and flaky tests. The key ignores numbers, ids and the failing line. _Done._
     - The report embeds the 30 most recent runs of each test, whatever the storage keeps. With 200 runs embedded,
-      the HTML of a 5,000-test suite grows from 16 MB to 37 MB. _Phase 3, with the `git` storage._
+      the HTML of a 5,000-test suite grows from 16 MB to 37 MB. _Done._
     - Publishing the latest report (GitHub Pages, GitLab Pages) is a recipe in the docs, not an option in the code.
       Reports carry screenshots, videos and traces, and committing them to a branch makes the repository grow fast.
-      Pages can be deployed from a CI artifact, without a branch. _Phase 3, with the `git` storage docs._
+      Pages can be deployed from a CI artifact, without a branch. _Done._
     - Not planned for now: publishing the last N full reports in a branch, each with its own link. It would cost a
       second option for the user, a heavier repository and more code to maintain. It can be added later without
       redoing anything, if real use shows that the timeline is not enough.
@@ -213,8 +214,8 @@ Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
-Order of what is left in Phase 3: `git` storage for the history, choosing the run to compare with, Executive View
-with quality gates, README with images and the comparison table. Two tasks come right before the launch: measuring
+Order of what is left in Phase 3: choosing the run to compare with, Executive View with quality gates, README with
+images and the comparison table. Two tasks come right before the launch: measuring
 the collection overhead (see Risks) and setting up release-please.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
@@ -253,7 +254,10 @@ They get a phase after the launch, when real use shows which ones matter.
   change, the CI warning and documentation (including the CI cache). Failure groups for failures with the same cause
   (failure type + normalized message + code line), with a section in the summary and a filter. The per-test
   timeline of the last runs (result, duration and the error of each failure, marked as new, same or different) and
-  the link from each run to its CI build. What is left is listed, in order, under the roadmap table.
+  the link from each run to its CI build. The `git` storage for the history (a `lumyn-history` branch, one file per
+  run, saved from CI only, cleanup, retry on push conflicts, also in the CLI), the 30-run limit in the report, and
+  the recipes for custom storage and for publishing the report. What is left is listed, in order, under the roadmap
+  table.
 - **Review before continuing Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
   most recent result of each test (now each browser keeps its results and becomes a filter); a run of part of the
   suite marked every other test as removed and then as new (each test is now compared with the last run that
@@ -287,7 +291,9 @@ They get a phase after the launch, when real use shows which ones matter.
 - Collection overhead under about 5% of run time. It has not been measured yet: do it before the launch, and again
   when replay is added.
 - `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
-  permissions, protected branches). The docs need a tested example per provider, and a refused push must only warn.
+  permissions, protected branches). A refused push only warns. The README has an example per provider, checked
+  against a local repository only: try each one on the real provider before the launch, starting with GitHub
+  Actions on this repository.
 - Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the
   same as in the real page. Check it on real applications before promising it.
 - WebKit in Cypress is still experimental, and its behavior can change between versions. Today errors come without

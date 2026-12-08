@@ -233,6 +233,37 @@ describe('history in writeReport', () => {
     expect(JSON.parse(readFileSync(join(out, 'history.json'), 'utf8')).runs).toHaveLength(2);
   });
 
+  it('embeds only the 30 most recent runs in the report, whatever the storage keeps', () => {
+    delete process.env.CI;
+    delete process.env.GITHUB_ACTIONS;
+    const root = mkdtempSync(join(tmpdir(), 'lumyn-history-limit-'));
+    const historyPath = join(root, 'h.json');
+    const old = Array.from({ length: 40 }, (_, i) => run(`old-${i}`, i + 1, { x: r('passed') }));
+    writeFileSync(historyPath, JSON.stringify({ schemaVersion: SCHEMA_VERSION, runs: old }));
+    const { report } = writeReport({
+      resultsDir: (() => {
+        const dir = join(root, 'r');
+        const writer = new ResultsWriter(dir);
+        writer.prepare();
+        writer.writeSpec(spec('cart.cy.js', [makeTest('total')], { runId: 'now' }));
+        writer.writeRun({
+          schemaVersion: SCHEMA_VERSION,
+          runId: 'now',
+          startedAt: 9_000,
+          finishedAt: 9_500,
+          environment: { framework: { name: 'cypress' } },
+        });
+        return dir;
+      })(),
+      outDir: join(root, 'report'),
+      templateHtml: '__LUMYN_DATA__',
+      history: { path: historyPath, maxRuns: 100 },
+    });
+    expect(report.history?.runs).toHaveLength(30);
+    expect(report.history?.runs[0].id).toBe('old-11');
+    expect(loadHistory(historyPath)?.runs).toHaveLength(41); // the file itself keeps what `maxRuns` allows
+  });
+
   it('leaves alone a history file written by a newer version of Lumyn', () => {
     delete process.env.CI;
     delete process.env.GITHUB_ACTIONS;
@@ -256,9 +287,13 @@ describe('history in writeReport', () => {
   });
 
   it('resolves the default history file from the project root', () => {
-    expect(resolveHistoryOptions(undefined, '/project')).toEqual({ path: '/project/.lumyn/history.json' });
+    expect(resolveHistoryOptions(undefined, '/project')).toEqual({
+      path: '/project/.lumyn/history.json',
+      root: '/project',
+    });
     expect(resolveHistoryOptions({ path: 'custom/h.json', maxRuns: 5 }, '/project')).toEqual({
       path: '/project/custom/h.json',
+      root: '/project',
       maxRuns: 5,
     });
     expect(resolveHistoryOptions(false, '/project')).toBe(false);

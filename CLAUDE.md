@@ -61,9 +61,11 @@ rules specific to Lumyn.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
     the `history` option in all 4 adapters; CLI `--history`), failure groups (`grouping.ts`: signature = category +
     normalized message + `file:line`), the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short
-    error, and `k`, an error key without the failing line) and the link from each run to its CI build.
-  - **Left in Phase 3, in this order:** `git` storage for history, choosing the run to compare with, Executive View
-    with quality gates, README with images and comparison table. Right before the launch: measure the collection
+    error, and `k`, an error key without the failing line), the link from each run to its CI build, and the `git`
+    storage (`history-git.ts`, CLI `--history-storage git`).
+  - **Left in Phase 3, in this order:** choosing the run to compare with, Executive View with quality gates, README
+    with images and comparison table. The CI push examples in the README were only checked against a local
+    repository: try them on the real providers before the launch. Right before the launch: measure the collection
     overhead and set up release-please.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
@@ -80,7 +82,7 @@ rules specific to Lumyn.
     Phase 6 more adapters.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 69 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 77 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
@@ -131,6 +133,13 @@ rules specific to Lumyn.
 - **History and partial runs**: each test is compared with the last run that included it, and a test is "removed"
   only when its spec file ran again without it (history runs store `specs` and, per test, the index `p`). Never go
   back to comparing only with the previous run: a run of one file would mark the rest of the suite as removed.
+- **`git` history storage** (`history-git.ts`): plumbing only, in the project's own repository. A temporary
+  `GIT_INDEX_FILE` builds the commit (`read-tree`, `hash-object`, `update-index`, `write-tree`, `commit-tree`), so the
+  user's index and working tree are never touched. `fetch` uses `--refmap=` (only FETCH_HEAD) and `--depth=1` only
+  when the clone is already shallow (it would turn a full clone shallow). A push still updates
+  `refs/remotes/origin/lumyn-history`, like any push. Every git call sets `GIT_TERMINAL_PROMPT=0` so nothing waits
+  for a password. Tests use a local bare repository as the remote (`history-git.test.ts`) and clear
+  `GITHUB_BASE_REF` / `CI_DEFAULT_BRANCH`, which feed the base branch.
 - Results and history with a `schemaVersion` newer than the core's are skipped with a warning, and a newer history
   file is never rewritten.
 - **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not

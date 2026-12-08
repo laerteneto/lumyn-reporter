@@ -1,16 +1,20 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import {
   SCHEMA_VERSION,
   type LumynEnvironment,
+  type LumynHistory,
+  type LumynHistoryRun,
   type LumynReport,
   type LumynRunInfo,
   type LumynSpecResult,
 } from '@lumyn/schema';
 import { categorizeFailure } from './categories.js';
 import { groupFailures } from './grouping.js';
+import { readGitHistory, saveGitHistory } from './history-git.js';
 import {
   HISTORY_DOCS_URL,
+  REPORT_HISTORY_RUNS,
   analyzeHistory,
   historyRunFromReport,
   loadHistory,
@@ -270,21 +274,20 @@ export interface WriteReportOptions extends BuildReportOptions {
   templateHtml?: string;
   /**
    * History between runs: trends, flaky score, "since last run". Adapters turn it on by default with a local file
-   * (`.lumyn/history.json` in the project); `false` turns it off. `path` is required here.
+   * (`.lumyn/history.json` in the project); `false` turns it off. `root` is the project folder: relative paths and
+   * git commands start there (default: the current folder).
    */
-  history?: (LumynHistoryOptions & { path: string }) | false;
+  history?: (LumynHistoryOptions & { path?: string; root?: string }) | false;
 }
 
 let warnedAboutCiHistory = false;
 
-/** Reads, compares and updates the history; returns the history section of the report. */
-function applyHistory(
-  report: LumynReport,
-  runIds: string[],
-  options: LumynHistoryOptions & { path: string },
-  outDir: string,
-) {
-  const current = historyRunFromReport(report, runIds);
+const warnAll = (warnings: string[]) => {
+  for (const warning of warnings) console.warn(`[lumyn] History: ${warning}`);
+};
+
+/** Previous runs from the local history file, and how to save the current one. */
+function localHistory(options: LumynHistoryOptions & { path: string }) {
   const previous = loadHistory(options.path);
   if (isNewerSchema(previous)) {
     // Rewriting it in the older format would lose what the newer version stored.
@@ -294,19 +297,68 @@ function applyHistory(
     );
     return undefined;
   }
-  const section = analyzeHistory(previous?.runs ?? [], current);
-  const updated = updateHistory(previous, current, options.maxRuns);
-  saveHistory(options.path, updated);
-  // A copy next to the report, so publishing the report folder also publishes its history.
-  writeFileSync(join(outDir, 'history.json'), JSON.stringify(updated));
+  return {
+    runs: previous?.runs ?? [],
+    save: (current: LumynHistoryRun) => {
+      const updated = updateHistory(previous, current, options.maxRuns);
+      saveHistory(options.path, updated);
+      if (!options.storage && detectCi() && !warnedAboutCiHistory) {
+        warnedAboutCiHistory = true;
+        console.warn(
+          `[lumyn] History is kept in ${relative(process.cwd(), options.path) || options.path}, which is lost when ` +
+            `this CI job ends. Keep that folder between runs (e.g. a CI cache) or choose a storage. See ${HISTORY_DOCS_URL}`,
+        );
+      }
+    },
+  };
+}
 
-  if (!options.storage && detectCi() && !warnedAboutCiHistory) {
-    warnedAboutCiHistory = true;
-    console.warn(
-      `[lumyn] History is kept in ${relative(process.cwd(), options.path) || options.path}, which is lost when this ` +
-        `CI job ends. Keep that folder between runs (e.g. a CI cache) or choose a storage. See ${HISTORY_DOCS_URL}`,
-    );
-  }
+/** Previous runs from the history branch, and how to save the current one (in CI only, unless `push` says so). */
+function gitHistory(options: LumynHistoryOptions & { root?: string }, current: LumynHistoryRun) {
+  const read = readGitHistory(
+    { ...options, root: options.root ?? process.cwd() },
+    current.branch,
+    REPORT_HISTORY_RUNS - 1,
+  );
+  warnAll(read.warnings);
+  const push = options.push ?? !!detectCi();
+  return {
+    runs: read.runs,
+    save: (run: LumynHistoryRun) => {
+      if (!push || !read.session?.folder) return;
+      const saved = saveGitHistory(read.session, run, { baseBranch: options.baseBranch });
+      warnAll(saved.warnings);
+      if (saved.saved)
+        console.log(`  ✦ Lumyn history: saved in the branch ${read.session.options.branch} (${saved.path})`);
+    },
+  };
+}
+
+/** Reads, compares and updates the history; returns the history section of the report. */
+function applyHistory(
+  report: LumynReport,
+  runIds: string[],
+  options: LumynHistoryOptions & { path?: string; root?: string },
+  outDir: string,
+) {
+  const current = historyRunFromReport(report, runIds);
+  const store =
+    options.storage === 'git'
+      ? gitHistory(options, current)
+      : localHistory({
+          ...options,
+          path: options.path ?? resolve(options.root ?? process.cwd(), '.lumyn/history.json'),
+        });
+  if (!store) return undefined;
+  // Whatever the storage keeps, the report embeds only the most recent runs.
+  const past = store.runs.filter((run) => run.id !== current.id).slice(-(REPORT_HISTORY_RUNS - 1));
+  const section = analyzeHistory(past, current);
+  store.save(current);
+  // A copy next to the report, so publishing the report folder also publishes the history it was built from.
+  writeFileSync(
+    join(outDir, 'history.json'),
+    JSON.stringify({ schemaVersion: SCHEMA_VERSION, runs: [...past, current] } satisfies LumynHistory),
+  );
   return section;
 }
 

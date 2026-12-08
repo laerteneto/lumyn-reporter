@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { lumynVersion, templatePath, writeReport } from './report.js';
+import { lumynVersion, templatePath, writeReport, type WriteReportOptions } from './report.js';
 
 const HELP = `
   ✦ lumyn: test report for Cypress, Playwright, Jest and Vitest
@@ -15,6 +15,10 @@ const HELP = `
     -o, --output <dir>    Report directory    (default: lumyn-report)
     -t, --title <text>    Report title
         --history <file>  Compare with previous runs and update this history file (e.g. .lumyn/history.json)
+        --history-storage git
+                          Keep the history in a branch of this repository instead (saved in CI only)
+        --history-branch <name>
+                          Branch for --history-storage git (default: lumyn-history)
         --open            Open the report after generating it
     -h, --help            Show this help
     -v, --version         Show the version
@@ -40,6 +44,18 @@ function parseArgs(argv: string[]) {
     }
   }
   return { positional, flags, results };
+}
+
+function historyOption(flags: Record<string, string | boolean>): WriteReportOptions['history'] {
+  const storage = flags['history-storage'];
+  if (storage === 'git') {
+    const branch = typeof flags['history-branch'] === 'string' ? flags['history-branch'] : undefined;
+    return { storage: 'git', root: process.cwd(), ...(branch ? { branch } : {}) };
+  }
+  if (storage !== undefined && storage !== 'local') throw new Error(`Unknown history storage: ${String(storage)}`);
+  return typeof flags.history === 'string' && flags.history
+    ? { storage: 'local', path: resolve(flags.history) }
+    : false;
 }
 
 function openInBrowser(file: string): void {
@@ -72,8 +88,7 @@ function main(): number {
       resultsDir,
       outDir,
       title: typeof flags.title === 'string' ? flags.title : undefined,
-      history:
-        typeof flags.history === 'string' && flags.history ? { storage: 'local', path: resolve(flags.history) } : false,
+      history: historyOption(flags),
     });
     const s = report.stats;
     console.log(

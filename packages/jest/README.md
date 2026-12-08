@@ -65,15 +65,15 @@ the start of every attempt, which is how steps get split per retry.
 
 ## Options
 
-| Option           | Default                           | What it does                                                                                                |
-| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`                   | Where raw results go (one JSON per test file, plus attachments)                                             |
-| `reportDir`      | `lumyn-report`                    | Where the HTML report is written                                                                            |
-| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                   |
-| `cleanResults`   | `true`                            | Deletes previous results when the run starts                                                                |
-| `generateReport` | `true`                            | Builds the HTML report when the run ends                                                                    |
-| `environment`    |                                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                         |
-| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score). `false` turns it off. See [History](../lumyn/README.md#history) |
+| Option           | Default                           | What it does                                                                                                                                                  |
+| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                   | Where raw results go (one JSON per test file, plus attachments)                                                                                               |
+| `reportDir`      | `lumyn-report`                    | Where the HTML report is written                                                                                                                              |
+| `reportTitle`    | `Lumyn Test Report`               | Title shown in the report                                                                                                                                     |
+| `cleanResults`   | `true`                            | Deletes previous results when the run starts                                                                                                                  |
+| `generateReport` | `true`                            | Builds the HTML report when the run ends                                                                                                                      |
+| `environment`    |                                   | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                           |
+| `history`        | `{ path: '.lumyn/history.json' }` | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history) |
 
 ## Notes
 

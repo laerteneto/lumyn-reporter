@@ -12,6 +12,7 @@ export * from './categories.js';
 export * from './codeframe.js';
 export * from './grouping.js';
 export * from './history.js';
+export * from './history-git.js';
 export * from './ids.js';
 export * from './stats.js';
 export * from './report.js';

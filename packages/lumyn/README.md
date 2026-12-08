@@ -24,6 +24,7 @@ traces. To share a report, send or publish the whole folder.
 ```bash
 npx lumyn generate --results lumyn-results --output lumyn-report --title "Nightly" --open
 npx lumyn generate -r lumyn-results --history .lumyn/history.json   # compare with previous runs
+npx lumyn generate -r lumyn-results --history-storage git           # same, with the history kept in git
 npx lumyn open lumyn-report
 ```
 
@@ -53,25 +54,117 @@ reports and compare them by hand. The report shows:
 - tests that got much slower than their usual (median) duration.
 
 History is on by default. It is kept in `.lumyn/history.json` inside your project, with the last 20 runs, so it works
-right away on your machine. For each test and run it stores the result, the duration and, for failures, a short error
-message (up to 200 characters). Screenshots, videos and steps of older runs are not kept. Add `.lumyn/` to your `.gitignore`. A copy named `history.json` is also written next to
-the report.
+right away on your machine. Add `.lumyn/` to your `.gitignore`. For each test and run the history stores the result,
+the duration and, for failures, a short error message (up to 200 characters). Screenshots, videos and steps of older
+runs are not kept. The report shows the last 30 runs, and a copy of them named `history.json` is written next to it.
 
 ```js
 // in any adapter (cypress-lumyn-reporter, playwright-lumyn-reporter, jest-lumyn-reporter, vitest-lumyn-reporter)
 history: {
-  storage: 'local', // where history is kept: the only option for now (setting it also silences the CI warning)
-  path: '.lumyn/history.json', // default
-  maxRuns: 20, // default
+  storage: 'local', // or 'git', see below. Setting it also silences the CI warning
+  path: '.lumyn/history.json', // default, for 'local'
+  maxRuns: 20, // default for 'local'; 100 per branch for 'git'
 },
 // or `history: false` to turn it off
 ```
 
 ### History in CI
 
-A CI job starts on a clean machine, so the history file has to be kept from one run to the next. If Lumyn runs in CI
-and `history.storage` is not set, it prints a warning with a link to this section. Keep the `.lumyn` folder in your CI
-cache and set `history: { storage: 'local' }`:
+A CI job starts on a clean machine, so the history has to be kept somewhere from one run to the next. If Lumyn runs in
+CI and `history.storage` is not set, it prints a warning with a link to this section. There are two ways:
+
+- **In your repository** (`storage: 'git'`, recommended): permanent, free, the same on every CI. The CI needs
+  permission to push to the repository.
+- **In the CI cache** (`storage: 'local'`): nothing to set up besides the cache, but caches expire, so the history
+  starts over from time to time.
+
+### Keeping the history in your repository
+
+```js
+// in any adapter's options
+history: { storage: 'git' },
+```
+
+Each CI run is saved as a small JSON file in a branch of your own repository, `lumyn-history`, in a folder per code
+branch:
+
+```text
+lumyn-history
+├── main/
+│   ├── 2026-12-08T10-40-35Z-1a2b3c4d5e6f.json
+│   └── 2026-12-08T11-02-10Z-9e8d7c6b5a4f.json
+└── feature_login-3f2a1b/
+    └── 2026-12-08T11-15-42Z-0a1b2c3d4e5f.json
+```
+
+How it behaves:
+
+- **Only CI saves runs.** When you run the tests on your machine, Lumyn reads the history of your branch to compare
+  with, and pushes nothing. Your local experiments don't end up in the team's history.
+- **Each branch has its own history.** A new branch starts from the history of the default branch: its first report
+  is compared with `main`, and from then on with its own runs.
+- **It cleans up after itself.** The last 100 runs of each branch are kept, and the history of a branch with no run
+  for 90 days is removed. The default branch is never removed.
+- **It never breaks your tests.** If git is missing, the push is refused or the network fails, Lumyn prints a warning
+  and the report is generated without the update.
+- **Your checkout is left alone.** Lumyn doesn't check out the branch or touch your files: it writes the commit with
+  git's low-level commands and pushes it. Several jobs can save at the same time: each run has its own file, and a job
+  that pushes second fetches the branch again and retries.
+- **The files are plain JSON.** Read one with `git show origin/lumyn-history:main/<file>` after a `git fetch`.
+
+| Option            | Default                                                 | What it does                                              |
+| ----------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| `branch`          | `lumyn-history`                                         | Branch that holds the history                             |
+| `remote`          | `origin`                                                | Remote to read from and push to                           |
+| `baseBranch`      | the default branch (`main` or `master` if not detected) | Branch whose history a new branch starts from             |
+| `maxRuns`         | `100`                                                   | Runs kept per branch                                      |
+| `removeAfterDays` | `90`                                                    | Days without a run before a branch's history is removed   |
+| `push`            | `true` in CI, `false` elsewhere                         | Save this run. Set `false` to only compare on some CI job |
+
+The commits are made by "Lumyn" and their message ends with `[skip ci]`. The branch has no CI configuration file, so
+pushing to it doesn't start a pipeline.
+
+#### Letting the CI push
+
+**GitHub Actions.** Give the job write access to the repository contents. `actions/checkout` keeps its credentials
+for later git commands by default, so nothing else is needed:
+
+```yaml
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: npx playwright test
+```
+
+Pull requests from forks get a read-only token: those runs are compared with the history and not saved, with a
+warning. Pushes made with the default `GITHUB_TOKEN` don't start other workflows.
+
+**GitLab CI.** The job token can't push by default. Create a project access token with the `write_repository` scope,
+save it as a masked CI/CD variable (here `LUMYN_PUSH_TOKEN`) and point `origin` to it before the tests:
+
+```yaml
+e2e:
+  before_script:
+    - git remote set-url origin "https://lumyn:${LUMYN_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+  script: npx playwright test
+```
+
+**Bitbucket Pipelines** can push to the repository it runs in, so `storage: 'git'` works without extra setup unless a
+branch restriction blocks it.
+
+**Jenkins.** Use the credentials the job already uses to check out the code, and make sure the remote `origin`
+accepts pushes with them (for example with an SSH agent or an HTTPS URL that carries the credentials).
+
+If a branch protection rule matches every branch (`*`), allow the CI to push to `lumyn-history`, or choose another
+`branch` that the rule doesn't cover.
+
+### Keeping the history in the CI cache
+
+Keep the `.lumyn` folder in your CI cache and set `history: { storage: 'local' }`:
 
 ```yaml
 # GitHub Actions: restore the latest history of the branch (a new branch starts from main's), then save the new one
@@ -123,10 +216,25 @@ On Jenkins the workspace usually stays between builds of the same job, so the lo
 CI caches can expire (on GitHub, after 7 days without use). When that happens the history starts over and the report
 keeps working.
 
+### Keeping it somewhere else
+
+Lumyn has no integration with S3, Azure Blob or a file server, and doesn't need one: the history is a single file.
+Download it before the tests and upload it after them, with `storage: 'local'`:
+
+```bash
+aws s3 cp s3://my-bucket/lumyn/history.json .lumyn/history.json || true   # the first run has no file yet
+npx playwright test
+aws s3 cp .lumyn/history.json s3://my-bucket/lumyn/history.json
+```
+
+Use one file per branch (for example `lumyn/history-$BRANCH.json`) if you want each branch to have its own history.
+
 ### Per branch or for the whole project?
 
-Lumyn doesn't look at branches. It compares the run with whatever is in the history file it finds, so the scope of
-the history depends on where that file is kept.
+With `storage: 'git'` each branch has its own history, as described above.
+
+With `storage: 'local'` Lumyn doesn't look at branches. It compares the run with whatever is in the history file it
+finds, so the scope of the history depends on where that file is kept.
 
 On your machine there is one history for the project folder, whatever branch you are on. If you switch branches and
 run the tests, the results go into the same history, and "since the last run" may show differences that come from the
@@ -150,7 +258,13 @@ as removed only when its file ran again and the test is no longer in it.
 A run of part of the suite is still one entry in the trend, with fewer tests. That matters when the suite is split
 across CI machines or shards: by default each machine would add its own entry. In that setup, turn history off in
 the adapters (`history: false`) and let the step that merges the machines keep it:
-`npx lumyn generate -r … --history .lumyn/history.json`.
+
+```bash
+npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results --history-storage git
+npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results --history .lumyn/history.json   # or a local file
+```
+
+`--history-branch <name>` changes the branch used by `--history-storage git`.
 
 ## Using it in CI
 
@@ -191,6 +305,51 @@ every archived file.
 
 With parallel machines or shards, upload the `lumyn-results/` folder of each machine and merge them in a final job
 with `npx lumyn generate -r results-1 -r results-2 …` (see the CLI section).
+
+### Publishing the latest report
+
+To open the report of the default branch at a fixed link, publish the `lumyn-report/` folder with GitHub Pages or
+GitLab Pages. Pages sites are often public: check who can see them before publishing screenshots of your application.
+
+```yaml
+# GitHub Actions. In Settings › Pages, choose "GitHub Actions" as the source.
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # history in git
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npx playwright test
+      - uses: actions/upload-pages-artifact@v4
+        if: always() && github.ref == 'refs/heads/main'
+        with:
+          path: lumyn-report
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        if: always() && github.ref == 'refs/heads/main'
+```
+
+```yaml
+# GitLab CI. `e2e` is the job that runs the tests and keeps `lumyn-report/` as an artifact.
+pages:
+  stage: deploy
+  needs: [e2e]
+  script: mv lumyn-report public
+  artifacts:
+    paths: [public]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always
+```
+
+Only the latest report is online. Older ones stay with their CI builds, and each run in the report's trend links to
+its build.
 
 ## Why it failed
 

@@ -13,19 +13,35 @@ import { errorKey, errorSummary } from './grouping.js';
 import { stableId } from './ids.js';
 
 export const DEFAULT_HISTORY_RUNS = 20;
+/** Runs of history embedded in a report (current run included), whatever the storage keeps. */
+export const REPORT_HISTORY_RUNS = 30;
 export const HISTORY_DOCS_URL =
   'https://github.com/laerteneto/lumyn-reporter/blob/main/packages/lumyn/README.md#history';
 
-/** Where the history lives. `local` (default): a JSON file kept between runs (in CI, cache its folder). */
-export type LumynHistoryStorage = 'local';
+/**
+ * Where the history lives.
+ * - `local` (default): a JSON file in the project, kept between runs (in CI, cache its folder).
+ * - `git`: a branch of the project's own repository, one small file per run. CI saves runs, other runs only read.
+ */
+export type LumynHistoryStorage = 'local' | 'git';
 
 export interface LumynHistoryOptions {
   /** Where history is kept. Default: `local`. Setting it explicitly also silences the CI warning. */
   storage?: LumynHistoryStorage;
   /** History file for the `local` storage. Default: `.lumyn/history.json` in the project. */
   path?: string;
-  /** How many runs to keep. Default: 20. */
+  /** How many runs to keep. Default: 20 with `local`, 100 per code branch with `git`. */
   maxRuns?: number;
+  /** `git` storage: branch that holds the history. Default: `lumyn-history`. */
+  branch?: string;
+  /** `git` storage: remote to read from and push to. Default: `origin`. */
+  remote?: string;
+  /** `git` storage: code branch whose history a new branch starts from. Default: the repository's default branch. */
+  baseBranch?: string;
+  /** `git` storage: save this run in the history branch. Default: `true` in CI, `false` elsewhere. */
+  push?: boolean;
+  /** `git` storage: remove the history of a code branch with no run for this many days. Default: 90. */
+  removeAfterDays?: number;
 }
 
 /**
@@ -188,11 +204,14 @@ export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistor
   };
 }
 
+/** History options as `writeReport` uses them: `root` is the project folder (git commands and relative paths). */
+export type ResolvedHistoryOptions = LumynHistoryOptions & { path: string; root: string };
+
 /** Adapters: turns the `history` option into what `writeReport` needs (paths resolved from the project root). */
 export function resolveHistoryOptions(
   option: LumynHistoryOptions | false | undefined,
   root: string,
-): (LumynHistoryOptions & { path: string }) | false {
+): ResolvedHistoryOptions | false {
   if (option === false) return false;
-  return { ...option, path: resolve(root, option?.path ?? '.lumyn/history.json') };
+  return { ...option, path: resolve(root, option?.path ?? '.lumyn/history.json'), root };
 }

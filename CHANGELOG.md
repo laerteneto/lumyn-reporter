@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.1.0...v0.2.0) (2026-12-08)
+
+
+### Features
+
+* **lumyn:** hand failures to the user's AI with failures.md and Copy for AI ([2f39978](https://github.com/laerteneto/lumyn-reporter/commit/2f3997895580db415287042c38cc52d722a7998e))
+
 ## 0.1.0 (2026-12-08)
 
 

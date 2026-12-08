@@ -57,17 +57,35 @@ rules specific to Lumyn.
 
 - **Phases 0, 1 and 2 done; Phase 3 in progress** (details in PLAN.md › Progress). Local history is done
   (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`; the `history` option in all 4
-  adapters; CLI `--history`). **Storage decision (PLAN.md › History):** `local` (default) + `git` (recommended: a
-  `lumyn-history` branch in the project's own repo, works with any git host or CI; `branch: 'gh-pages'` publishes to
-  Pages) + recipes for custom storage. The option is called `git`, never `gh-pages`. Lumyn Server is off the
-  roadmap: the user wants simple infrastructure, and long-term history is a priority.
-  Failure groups are done (`grouping.ts`: signature = category + normalized message + `file:line`).
-  Still to do: `git` storage for history, replay, Executive View, README with images and comparison table.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 56 tests).
+  adapters; CLI `--history`). Failure groups are done (`grouping.ts`: signature = category + normalized message +
+  `file:line`).
+  **Storage decision (PLAN.md › Painless history):** `local` (default) + `git` (recommended: a `lumyn-history` branch
+  in the project's own repo, works with any git host or CI, **one small file per run** in a folder per code branch) +
+  recipes for custom storage. The report embeds only the most recent runs of each test (about 30). Publishing the
+  report on Pages is a docs recipe, not a storage option (no `branch: 'gh-pages'`). Lumyn Server is off the roadmap:
+  the user wants simple infrastructure, and long-term history is a priority.
+  **What the user wants from history (decided Dec 2026):** the comparison happens inside the report of the current
+  run, with no need to open older reports. Per test, a timeline of the last runs with result, duration and the error
+  of each failure (new error or same as before), so the history keeps a short error message and the failure
+  signature of failed tests. The reader can choose which past run to compare with, and each run in the trend links to
+  its CI build. Publishing the last N full reports in a branch was considered and left out for now (more options for
+  the user, heavier repository, more code); ask before bringing it back.
+  **Roadmap after the Dec 2026 review:** Phase 3 = what the launch needs (history with `git` storage, Executive View
+  with quality gates, README with images and comparison table). Replay (Cypress first), the network timeline and the
+  bad practice detector moved to Phase 4, after the launch. Team features are Phase 5, more adapters Phase 6.
+  Still to do in Phase 3: `git` storage for history, the per-test timeline with past errors, choosing the run to
+  compare with, the link from each run to its CI build, Executive View with quality gates, README with images and
+  comparison table.
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 63 tests) and `pnpm test:ui`
+    (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
+    `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
     Chrome, Edge, Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
-  - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos and a
-    merged report of all frameworks as an artifact.
+  - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
+    on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
+    of all frameworks as an artifact.
+  - Supported versions: Node 22+, Cypress 16+, Playwright 1.42+, Jest 29+, Vitest 5+. Change the `engines` and
+    `peerDependencies` only together with what CI runs.
 
 ## Technical pitfalls found so far
 
@@ -103,6 +121,14 @@ rules specific to Lumyn.
   timestamps are whole milliseconds, so attempts in the same millisecond put the console on the last one.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.
+  The same goes for one framework in several browsers (Cypress on Chrome and Firefox): the spec id has no browser,
+  so `loadResults` keeps them apart by the run's browser and uses it as `project`. Machines that split one run in
+  the same browser are still merged.
+- **History and partial runs**: each test is compared with the last run that included it, and a test is "removed"
+  only when its spec file ran again without it (history runs store `specs` and, per test, the index `p`). Never go
+  back to comparing only with the previous run: a run of one file would mark the rest of the suite as removed.
+- Results and history with a `schemaVersion` newer than the core's are skipped with a warning, and a newer history
+  file is never rewritten.
 - **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not
   contain that string (it detects data with `startsWith('{')`).
 
@@ -118,6 +144,8 @@ rules specific to Lumyn.
   the runner once took 20 minutes on slow mirrors. When updating Playwright, change these together:
   `@playwright/test`, `playwright-webkit` and the image tag in `ci.yml`.
 - Vitest resolves workspace packages from source (the `source` condition in `lumyn`'s `exports`).
+- Old Playwright versions (tried 1.42 and 1.50) hang on this machine's Node 24 before running any test, so the
+  oldest supported Playwright can't be checked locally by swapping the version in the demo.
 - `.claude/launch.json` has servers for the demo reports (4173 Cypress, 4174 Playwright, 4175 merged, 4176 Jest,
   4177 Vitest) and the UI in dev mode (5173). The Python server caches files: after regenerating, reload the page
   without cache.
@@ -127,6 +155,8 @@ rules specific to Lumyn.
 ```bash
 pnpm install && pnpm build
 pnpm check               # types + ESLint + Prettier + Markdown + tests
+pnpm test:ui             # opens a generated report from disk in three browser engines (after pnpm build)
+pnpm bench:report        # report for a synthetic suite of 5,000 tests (sizes, and a file to open)
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
 pnpm demo:merged         # examples/merged-report/index.html

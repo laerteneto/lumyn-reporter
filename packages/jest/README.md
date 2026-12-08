@@ -77,6 +77,6 @@ the start of every attempt, which is how steps get split per retry.
 
 ## Notes
 
-- Requires Jest 29 or later (tested with Jest 30). Console output is not captured yet, because Jest only reports it
-  per file.
+- Requires Jest 29 or later (CI runs the demo on Jest 29 and on Jest 30). Console output is not captured yet,
+  because Jest only reports it per file.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.

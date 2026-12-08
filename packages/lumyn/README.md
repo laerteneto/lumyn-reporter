@@ -6,14 +6,18 @@ teammates who don't write tests. The report is a single HTML file you open with 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
 
-| Framework   | Adapter                                                |
-| ----------- | ------------------------------------------------------ |
-| Cypress 16+ | [`cypress-lumyn-reporter`](../cypress/README.md)       |
-| Playwright  | [`playwright-lumyn-reporter`](../playwright/README.md) |
-| Jest 29+    | [`jest-lumyn-reporter`](../jest/README.md)             |
-| Vitest 5+   | [`vitest-lumyn-reporter`](../vitest/README.md)         |
+| Framework        | Adapter                                                |
+| ---------------- | ------------------------------------------------------ |
+| Cypress 16+      | [`cypress-lumyn-reporter`](../cypress/README.md)       |
+| Playwright 1.42+ | [`playwright-lumyn-reporter`](../playwright/README.md) |
+| Jest 29+         | [`jest-lumyn-reporter`](../jest/README.md)             |
+| Vitest 5+        | [`vitest-lumyn-reporter`](../vitest/README.md)         |
 
-The adapters already depend on `lumyn` and build the report on their own when the run ends.
+The adapters already depend on `lumyn` and build the report on their own when the run ends. Lumyn needs Node.js 22
+or later.
+
+The report folder holds `index.html` and, next to it, an `attachments` folder with the screenshots, videos and
+traces. To share a report, send or publish the whole folder.
 
 ## CLI
 
@@ -24,7 +28,9 @@ npx lumyn open lumyn-report
 ```
 
 If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
-single report. Specs split across shards are put back together, and attachment names never clash.
+single report. Specs split across shards are put back together, and attachment names never clash. When the same
+Cypress suite ran in several browsers, each browser keeps its own results and the test list can be filtered by
+browser, so a failure on Firefox is never hidden by a pass on Chrome.
 
 ```bash
 npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r playwright/lumyn-results
@@ -129,8 +135,16 @@ For a single history shared by all branches, use a key without the branch (for e
 can only read caches from itself and from the default branch, so a history shared by every branch isn't fully
 possible there. Other providers have their own rules.
 
-If you merge machines with the CLI, turn history off in the adapters (`history: false`) and let the merge step keep
-it: `npx lumyn generate -r … --history .lumyn/history.json`.
+### Running part of the suite
+
+You can run one file, or a few tests, without confusing the history. Each test is compared with the last run that
+included it, so the tests you left out don't show up as removed now and as new in the next full run. A test counts
+as removed only when its file ran again and the test is no longer in it.
+
+A run of part of the suite is still one entry in the trend, with fewer tests. That matters when the suite is split
+across CI machines or shards: by default each machine would add its own entry. In that setup, turn history off in
+the adapters (`history: false`) and let the step that merges the machines keep it:
+`npx lumyn generate -r … --history .lumyn/history.json`.
 
 ## Using it in CI
 
@@ -201,6 +215,9 @@ writeReport({ resultsDir: 'lumyn-results', outDir: 'lumyn-report' });
 ```
 
 All the types (`LumynSpecResult`, `LumynTest`, `LumynAttempt`, `LumynStep` and the rest) are exported from `lumyn`.
+
+Every file carries a `schemaVersion`. Results or history written by a newer version of Lumyn than the one generating
+the report are left alone, with a warning, instead of being read in a format this version doesn't know.
 
 A few helpers are there for adapters as well. `codeFrameFromSource(file, line, column)` builds the code snippet around
 a line from the source file. `locationInStack(stack, file)` finds the failing line of a test file in a stack trace.

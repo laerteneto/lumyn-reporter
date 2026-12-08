@@ -135,7 +135,8 @@ npx lumyn open lumyn-report
 ```
 
 If your specs run in parallel on several CI machines, pass the `lumyn-results` folder of each machine to
-`lumyn generate` (`-r machine-1/lumyn-results -r machine-2/lumyn-results`) and you get one report.
+`lumyn generate` (`-r machine-1/lumyn-results -r machine-2/lumyn-results`) and you get one report. The same works for
+runs in different browsers: each browser keeps its own results in the merged report, with a filter by browser.
 
 ## Notes
 

@@ -90,4 +90,6 @@ too).
 
 ## Notes
 
+- Requires Playwright 1.42 or later, the first version with `tag` and `annotation` in the test details. CI runs the
+  latest version; older ones use the same reporter API but are not part of the CI runs.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the [`lumyn`](../lumyn/README.md) core package.

@@ -34,15 +34,15 @@ no server needed.
 Lumyn works like Allure: a shared core plus a small adapter for each framework. End-to-end or unit tests, every
 adapter produces the same report.
 
-| Framework   | Package                     | Docs                                                 |
-| ----------- | --------------------------- | ---------------------------------------------------- |
-| Cypress 16+ | `cypress-lumyn-reporter`    | [packages/cypress](packages/cypress/README.md)       |
-| Playwright  | `playwright-lumyn-reporter` | [packages/playwright](packages/playwright/README.md) |
-| Jest 29+    | `jest-lumyn-reporter`       | [packages/jest](packages/jest/README.md)             |
-| Vitest 5+   | `vitest-lumyn-reporter`     | [packages/vitest](packages/vitest/README.md)         |
+| Framework        | Package                     | Docs                                                 |
+| ---------------- | --------------------------- | ---------------------------------------------------- |
+| Cypress 16+      | `cypress-lumyn-reporter`    | [packages/cypress](packages/cypress/README.md)       |
+| Playwright 1.42+ | `playwright-lumyn-reporter` | [packages/playwright](packages/playwright/README.md) |
+| Jest 29+         | `jest-lumyn-reporter`       | [packages/jest](packages/jest/README.md)             |
+| Vitest 5+        | `vitest-lumyn-reporter`     | [packages/vitest](packages/vitest/README.md)         |
 
 Supported browsers are Chrome, Edge, Firefox, WebKit (Safari's engine) and Electron. Your tests can be written in
-JavaScript or TypeScript. The core package, [`lumyn`](packages/lumyn/README.md), contains the report generator and
+JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`lumyn`](packages/lumyn/README.md), contains the report generator and
 the `lumyn` CLI.
 
 ## Repository layout
@@ -69,6 +69,7 @@ the `lumyn` CLI.
 pnpm install
 pnpm build              # report UI, then lumyn, then the adapters
 pnpm test               # unit tests (Vitest) for the core and the four adapters
+pnpm test:ui            # opens a generated report from disk in Chromium, Firefox and WebKit (after pnpm build)
 pnpm typecheck          # TypeScript in every package and demo, JavaScript demo files included
 pnpm lint               # ESLint
 pnpm format             # Prettier (CI runs format:check)
@@ -80,13 +81,15 @@ pnpm demo:jest          # writes examples/jest-demo/lumyn-report/index.html
 pnpm demo:vitest        # writes examples/vitest-demo/lumyn-report/index.html
 pnpm demo:merged        # all demos in one report: examples/merged-report/index.html
 pnpm verify:demos       # checks each demo report against its lumyn.expected.json
+pnpm bench:report       # report for a synthetic suite of 5,000 tests: prints sizes and where to open it
 pnpm dev:report         # report UI with hot reload, using packages/report/dev/sample-report.json
 ```
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) first runs the checks above and validates the commit
 messages. Then it runs the Cypress demo on Electron, Chrome, Edge, Firefox and WebKit, the Playwright demo on
-Chromium, Firefox and WebKit, and the Jest and Vitest demos. Each report is verified, and a merged report of all of
-them is kept as a build artifact.
+Chromium, Firefox and WebKit, and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
+report is verified, a generated report is opened from disk in the three browser engines, and a merged report of all
+the demos is kept as a build artifact.
 
 ## Contributing
 

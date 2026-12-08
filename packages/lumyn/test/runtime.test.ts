@@ -135,6 +135,9 @@ describe('code frames', () => {
     const stack = `Error: boom\n    at helper (/app/src/cart.js:3:9)\n    at Object.<anonymous> (${file}:4:17)`;
     expect(locationInStack(stack, file)).toEqual({ line: 4, column: 17 });
     expect(locationInStack(stack, '/other.ts')).toBeUndefined();
+    expect(locationInStack(`    at ${file}:7:3`, file)).toEqual({ line: 7, column: 3 });
+    expect(locationInStack(`    at file://${file}:8:1`, file)).toEqual({ line: 8, column: 1 });
+    expect(locationInStack('    at native', file)).toBeUndefined();
     expect(stripAnsi('\u001b[31mred\u001b[39m')).toBe('red');
   });
 });

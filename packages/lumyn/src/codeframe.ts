@@ -51,16 +51,31 @@ export function codeFrameFromSource(
   };
 }
 
+/** Reads `path:line:column` from a stack frame such as `at fn (/a/b.ts:4:17)` or `at /a/b.ts:4:17` (no regex). */
+function parseStackFrame(frame: string): { path: string; line: number; column: number } | undefined {
+  let text = frame.trim();
+  if (text.endsWith(')') && text.includes('(')) text = text.slice(text.lastIndexOf('(') + 1, -1);
+  else if (text.startsWith('at ')) text = text.slice(3).trim();
+  const lastColon = text.lastIndexOf(':');
+  const previousColon = text.lastIndexOf(':', lastColon - 1);
+  if (previousColon <= 0) return undefined;
+  const line = Number(text.slice(previousColon + 1, lastColon));
+  const column = Number(text.slice(lastColon + 1));
+  if (!Number.isInteger(line) || !Number.isInteger(column)) return undefined;
+  const path = text.slice(0, previousColon);
+  return { path: path.startsWith('file://') ? path.slice('file://'.length) : path, line, column };
+}
+
 /** Finds the first `file:line:column` of a stack trace that points to `file` (e.g. the test file). */
 export function locationInStack(stack: string | undefined, file: string): { line: number; column: number } | undefined {
   if (!stack) return undefined;
   const target = toPosix(file);
   for (const raw of stack.split('\n')) {
-    const match = /\(?((?:file:\/\/)?[^\s()]+):(\d+):(\d+)\)?\s*$/.exec(raw.trim());
-    if (!match) continue;
-    const path = toPosix(match[1].replace(/^file:\/\//, ''));
+    const frame = parseStackFrame(raw);
+    if (!frame) continue;
+    const path = toPosix(frame.path);
     if (path === target || path.endsWith(`/${target}`) || target.endsWith(path)) {
-      return { line: Number(match[2]), column: Number(match[3]) };
+      return { line: frame.line, column: frame.column };
     }
   }
   return undefined;

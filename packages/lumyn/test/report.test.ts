@@ -217,7 +217,8 @@ describe('writeReport', () => {
 
     const html = readFileSync(indexFile, 'utf8');
     expect(html).not.toContain(DATA_PLACEHOLDER);
-    const embedded = JSON.parse(/<script[^>]*>(.*)<\/script>/s.exec(html)![1]) as LumynReport;
+    const open = html.indexOf('>', html.indexOf('<script id="lumyn-data"')) + 1;
+    const embedded = JSON.parse(html.slice(open, html.indexOf('</script>', open))) as LumynReport;
     expect(embedded.stats.total).toBe(2);
     expect(report.stats.total).toBe(2);
     for (const s of embedded.specs) {

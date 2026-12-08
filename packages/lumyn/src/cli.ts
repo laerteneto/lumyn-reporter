@@ -42,9 +42,9 @@ function parseArgs(argv: string[]) {
 }
 
 function openInBrowser(file: string): void {
-  const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
-  const args = process.platform === 'win32' ? ['/c', 'start', '""', file] : [file];
-  spawn(command, args, { stdio: 'ignore', detached: true }).unref();
+  // No shell involved: the path is passed as a single argument, so special characters in it cannot run commands.
+  const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer.exe' : 'xdg-open';
+  spawn(command, [file], { stdio: 'ignore', detached: true }).unref();
 }
 
 function main(): number {

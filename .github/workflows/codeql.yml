@@ -28,6 +28,10 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-and-quality
+          # The demos contain bugs on purpose (they exist to produce failing reports).
+          config: |
+            paths-ignore:
+              - examples/**
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}

@@ -2,9 +2,8 @@ import type { LumynHistoryResult, LumynReport, LumynTest } from '@lumyn/schema';
 import { ArrowDownRight, CheckCircle2, History, Snail, Sparkles, Trash2, TrendingUp, XCircle, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { cx, formatDate, formatDuration, httpUrl } from '../utils';
+import { CHANGE_ORDER, cx, formatDate, formatDuration, httpUrl, removedSince, type Changes } from '../utils';
 
-const CHANGE_ORDER = ['new-failure', 'fixed', 'still-failing', 'new-test'] as const;
 const CHANGE_STYLE: Record<string, { icon: ReactNode; tone: string }> = {
   'new-failure': {
     icon: <XCircle className="size-4" />,
@@ -40,10 +39,17 @@ export function HistoryDot({ result, title }: { result: LumynHistoryResult | nul
 
 export function HistoryOverview({
   report,
+  baseline,
+  onBaseline,
+  changes,
   onChange,
   onSelect,
 }: {
   report: LumynReport;
+  /** Index in `history.runs` of the past run to compare with. */
+  baseline: number;
+  onBaseline: (baseline: number) => void;
+  changes: Changes;
   onChange: (change: string) => void;
   onSelect: (id: string) => void;
 }) {
@@ -62,7 +68,9 @@ export function HistoryOverview({
   for (const spec of report.specs) for (const test of spec.tests) byId.set(test.id, test);
   const entries = Object.entries(history.tests);
   const counts = new Map<string, number>();
-  for (const [, item] of entries) if (item.change) counts.set(item.change, (counts.get(item.change) ?? 0) + 1);
+  for (const change of Object.values(changes)) if (change) counts.set(change, (counts.get(change) ?? 0) + 1);
+  const removed = removedSince(history, baseline);
+  const past = history.runs.slice(0, -1);
 
   const unstable = entries
     .filter(([, item]) => item.flakyScore > 0)
@@ -74,10 +82,37 @@ export function HistoryOverview({
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <History className="size-4 text-slate-400" />
-          {t.sinceLastRun}
-        </h3>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <History className="size-4 text-slate-400" />
+            {past.length > 1 ? t.compareWith : t.sinceLastRun}
+          </h3>
+          {/* Any past run in the report can be the reference, e.g. the last release or the last green run. */}
+          {past.length > 1 && (
+            <select
+              value={baseline}
+              onChange={(e) => onBaseline(Number(e.target.value))}
+              aria-label={t.compareWith}
+              data-testid="compare-with"
+              className="max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none transition focus:ring-2 focus:ring-violet-400/30 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+            >
+              {past
+                .map((run, index) => (
+                  <option key={run.id} value={index}>
+                    {[
+                      index === past.length - 1 ? t.lastRun : undefined,
+                      formatDate(run.startedAt, locale),
+                      `${run.stats.passRate}%`,
+                      run.branch,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </option>
+                ))
+                .reverse()}
+            </select>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
           {CHANGE_ORDER.map((change) => (
             <button
@@ -101,7 +136,7 @@ export function HistoryOverview({
             </span>
             <span>
               <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
-                {history.removed.length}
+                {removed.length}
               </span>
               <span className="text-xs text-slate-500">{t.removedTests}</span>
             </span>
@@ -119,11 +154,13 @@ export function HistoryOverview({
             const { passed, failed, flaky, total } = run.stats;
             const height = (total / maxTotal) * 100;
             const current = i === history.runs.length - 1;
+            const compared = i === baseline;
             const build = current ? undefined : httpUrl(run.buildUrl);
-            const title = `${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}`;
+            const title = `${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}${compared ? ` · ${t.comparedRun}` : ''}`;
             const className = cx(
               'flex max-w-8 min-w-1.5 flex-1 flex-col-reverse overflow-hidden rounded-sm',
               current && 'ring-2 ring-violet-400 ring-offset-1 dark:ring-offset-slate-900',
+              compared && 'outline-2 outline-offset-2 outline-slate-500 outline-dashed dark:outline-slate-300',
               build && 'transition hover:opacity-75',
             );
             const style = { height: `${Math.max(height, 4)}%` };

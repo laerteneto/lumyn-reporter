@@ -124,7 +124,8 @@ wanted, but not on the way to the launch.
     open one report and see how each test behaved in the last runs, without opening older reports and comparing by
     hand.
     - Per run, what changed since the last one: new failures, fixed, still failing, new and removed tests, and the
-      tests that got slower. _Done._ Choosing which past run to compare with, not only the last one. _Phase 3._
+      tests that got slower. _Done._ Choosing which past run to compare with, not only the last one: a "Compared with"
+      menu in the report, among the runs it embeds. _Done._
     - The pass rate trend of the last runs. Each run made in CI links to its build, where the full report of that
       day is kept as an artifact. That covers the rare need for screenshots, videos or steps of an old run. _Done._
     - Per test, a timeline of the last runs: result, duration and, for failures, the error, marked as a new error,
@@ -214,8 +215,7 @@ Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
 after the launch.
 
-Order of what is left in Phase 3: choosing the run to compare with, Executive View with quality gates, README with
-images and the comparison table. Two tasks come right before the launch: measuring
+Order of what is left in Phase 3: Executive View with quality gates, README with images and the comparison table. Two tasks come right before the launch: measuring
 the collection overhead (see Risks) and setting up release-please.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),

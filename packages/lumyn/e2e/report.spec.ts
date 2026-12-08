@@ -147,7 +147,32 @@ test('opens from disk and shows the run', async ({ page }) => {
   await expect(page).toHaveTitle('Shop E2E · Lumyn');
   await expect(page.getByText('cart.cy.js').first()).toBeVisible();
   await expect(page.getByText('calculates the cart total').first()).toBeVisible();
-  await expect(page.getByText('Since the last run')).toBeVisible();
+  await expect(page.getByTestId('compare-with')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('compares the run with an older one picked by the reader', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const compareWith = page.getByTestId('compare-with');
+  const list = page.getByRole('complementary'); // the test list
+  const newFailures = page.getByRole('button', { name: /New failures/ });
+  const stillFailing = page.getByRole('button', { name: /Still failing/ });
+
+  // By default, the last run: the cart test was already failing there.
+  await expect(compareWith.locator('option:checked')).toContainText('Last run');
+  await expect(stillFailing).toContainText('1');
+  await expect(newFailures).toBeDisabled();
+  await expect(list.getByText('new failure', { exact: true })).toHaveCount(0);
+
+  // The first run, when the cart test still passed: now it is a new failure, in the overview and in the test list.
+  await compareWith.selectOption({ index: 1 });
+  await expect(newFailures).toContainText('1');
+  await expect(stillFailing).toBeDisabled();
+  await expect(list.getByText('new failure', { exact: true })).toHaveCount(1);
+  await newFailures.click();
+  await expect(list.getByRole('button', { name: /calculates the cart total/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /signs in/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

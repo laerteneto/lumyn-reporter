@@ -42,7 +42,9 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r play
 Each run is compared with the previous ones, inside the report of the current run. You don't have to open older
 reports and compare them by hand. The report shows:
 
-- what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests;
+- what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests. The
+  "Compared with" menu picks another run of the report instead, for example the last release or the last run where
+  everything passed. The counts, the badges in the test list and the change filter follow that choice;
 - the pass-rate trend of the last runs. A run made in CI is a link to its build, where the report of that run is
   kept as an artifact;
 - for each test, its last runs: result, duration and, when it failed, the error. A failure is marked as a new error,
@@ -252,7 +254,8 @@ finds, so the scope of the history depends on where that file is kept.
 
 On your machine there is one history for the project folder, whatever branch you are on. If you switch branches and
 run the tests, the results go into the same history, and "since the last run" may show differences that come from the
-branch switch. Each run stores its branch and commit (in CI), which you can see by hovering over the trend bars.
+branch switch. Each run stores its branch and commit (in CI), which you can see by hovering over the trend bars. The
+"Compared with" menu shows the branch of each run too, so you can pick a run of the branch you care about.
 
 In CI the scope comes from the cache key. The examples above include the branch, so each branch gets its own history.
 That's what we recommend: "new failure" and "fixed" then compare runs of the same line of work, and an experimental

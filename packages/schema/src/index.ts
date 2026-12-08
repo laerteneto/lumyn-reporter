@@ -260,7 +260,7 @@ export interface LumynTestHistory {
    */
   flakyScore: number;
   /** Compared with the last run that included the test. `new-test`: no previous run had it. */
-  change?: 'new-failure' | 'fixed' | 'still-failing' | 'new-test';
+  change?: LumynTestChange;
   /** Median duration in previous runs, when the test is now much slower. */
   slowerThan?: number;
 }
@@ -272,6 +272,33 @@ export interface LumynReportHistory {
   tests: Record<string, LumynTestHistory>;
   /** Tests that are gone from a spec file that ran again: they were in the last run of that file, not in this one. */
   removed: Array<{ id: string }>;
+  /**
+   * The same, compared with an older run (the report lets people pick the run to compare with), by run id. Only runs
+   * with removed tests are listed, and the last past run is left out: that is `removed`.
+   */
+  removedSince?: Record<string, Array<{ id: string }>>;
+}
+
+/** How a test changed compared with a past run. */
+export type LumynTestChange = 'new-failure' | 'fixed' | 'still-failing' | 'new-test';
+
+/**
+ * How a test changed compared with a past run. `results` is {@link LumynTestHistory.results} (current run last) and
+ * `baseline` the index of the past run to compare with. The test is compared with the last run up to that one that
+ * included it, so a run of part of the suite does not make the other tests look new. Shared by the core and the
+ * report, so both give the same answer.
+ */
+export function testChange(results: Array<LumynHistoryResult | null>, baseline: number): LumynTestChange | undefined {
+  const result = results[results.length - 1];
+  if (!result) return undefined;
+  let before: LumynHistoryResult | null = null;
+  for (let i = Math.min(baseline, results.length - 2); i >= 0 && !before; i--) before = results[i];
+  if (!before) return 'new-test';
+  if (result.s === 'failed') {
+    if (before.s === 'failed') return 'still-failing';
+    return before.s === 'passed' ? 'new-failure' : undefined;
+  }
+  return result.s === 'passed' && before.s === 'failed' ? 'fixed' : undefined;
 }
 
 /** Failed tests that share a cause: same kind of failure, same message template, same failing line. */

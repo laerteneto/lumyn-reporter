@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { LumynReportHistory, LumynTest } from '@lumyn/schema';
+import type { LumynTest } from '@lumyn/schema';
 import { ChevronRight, FileCode2, Search, X } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { cx, formatDuration, type Facets, type Filter, type ReportSpec, type facetOptions } from '../utils';
+import {
+  cx,
+  formatDuration,
+  type Changes,
+  type Facets,
+  type Filter,
+  type ReportSpec,
+  type facetOptions,
+} from '../utils';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
 export interface VisibleSpec {
@@ -22,7 +30,8 @@ interface Props {
   facets: Facets;
   onFacets: (facets: Facets) => void;
   options: ReturnType<typeof facetOptions>;
-  history?: LumynReportHistory;
+  /** Change of each test compared with the chosen past run (badges). */
+  changes: Changes;
 }
 
 function FacetSelect({
@@ -70,7 +79,7 @@ export function TestList({
   facets,
   onFacets,
   options,
-  history,
+  changes,
 }: Props) {
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -262,16 +271,16 @@ export function TestList({
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm text-slate-800 dark:text-slate-200">{test.title}</span>
-                              {history?.tests[test.id]?.change && t.changeBadge[history.tests[test.id].change!] && (
+                              {changes[test.id] && t.changeBadge[changes[test.id]!] && (
                                 <span
                                   className={cx(
                                     'shrink-0 rounded px-1 text-[10px] font-medium',
-                                    history.tests[test.id].change === 'fixed'
+                                    changes[test.id] === 'fixed'
                                       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                                       : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
                                   )}
                                 >
-                                  {t.changeBadge[history.tests[test.id].change!]}
+                                  {t.changeBadge[changes[test.id]!]}
                                 </span>
                               )}
                             </span>

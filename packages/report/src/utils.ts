@@ -6,7 +6,9 @@ import type {
   LumynReportHistory,
   LumynStatus,
   LumynTest,
+  LumynTestChange,
 } from '@lumyn/schema';
+import { testChange } from '@lumyn/schema';
 
 export type ReportSpec = LumynReport['specs'][number];
 export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
@@ -124,7 +126,7 @@ export function failureCategory(test: LumynTest): LumynFailureCategory | undefin
 export interface Facets {
   /** Group of failures with the same cause (`report.failureGroups`). */
   group?: string;
-  /** Change since the last run (`new-failure`, `fixed`…), from the history. */
+  /** Change compared with the chosen past run (`new-failure`, `fixed`…), from {@link changesSince}. */
   change?: string;
   tag?: string;
   feature?: string;
@@ -137,10 +139,10 @@ export function matchesFacets(
   test: LumynTest,
   spec: ReportSpec,
   facets: Facets,
-  history?: LumynReportHistory,
+  changes: Changes,
   groups?: LumynFailureGroup[],
 ): boolean {
-  if (facets.change && history?.tests[test.id]?.change !== facets.change) return false;
+  if (facets.change && changes[test.id] !== facets.change) return false;
   if (facets.group && !groups?.find((g) => g.id === facets.group)?.tests.includes(test.id)) return false;
   if (facets.tag && !test.tags.includes(facets.tag)) return false;
   if (facets.feature && test.feature !== facets.feature) return false;
@@ -150,7 +152,7 @@ export function matchesFacets(
   return true;
 }
 
-export function facetOptions(report: LumynReport) {
+export function facetOptions(report: LumynReport, changes: Changes) {
   const tags = new Set<string>();
   const features = new Set<string>();
   const severities = new Set<string>();
@@ -177,9 +179,7 @@ export function facetOptions(report: LumynReport) {
       id: g.id,
       label: `${g.tests.length}× ${g.message.length > 60 ? `${g.message.slice(0, 60)}…` : g.message}${g.location ? ` (${g.location})` : ''}`,
     })),
-    changes: ['new-failure', 'fixed', 'still-failing', 'new-test'].filter((change) =>
-      Object.values(report.history?.tests ?? {}).some((h) => h.change === change),
-    ),
+    changes: CHANGE_ORDER.filter((change) => Object.values(changes).includes(change)),
   };
 }
 
@@ -218,4 +218,29 @@ export function errorTrend(results: Array<LumynHistoryResult | null>, index: num
     }
   }
   return undefined;
+}
+
+export const CHANGE_ORDER: LumynTestChange[] = ['new-failure', 'fixed', 'still-failing', 'new-test'];
+
+/** Change of each test (by id) compared with a past run. */
+export type Changes = Record<string, LumynTestChange | undefined>;
+
+/** The past run compared with by default: the last one before this run. */
+export function lastPastRun(history: LumynReportHistory | undefined): number {
+  return history ? history.runs.length - 2 : -1;
+}
+
+/** How each test changed compared with the past run at `baseline` (an index into `history.runs`). */
+export function changesSince(history: LumynReportHistory | undefined, baseline: number): Changes {
+  const changes: Changes = {};
+  if (!history || baseline < 0) return changes;
+  for (const [id, item] of Object.entries(history.tests)) changes[id] = testChange(item.results, baseline);
+  return changes;
+}
+
+/** Tests removed compared with the past run at `baseline`. */
+export function removedSince(history: LumynReportHistory | undefined, baseline: number): Array<{ id: string }> {
+  if (!history || baseline < 0) return [];
+  if (baseline === lastPastRun(history)) return history.removed;
+  return history.removedSince?.[history.runs[baseline].id] ?? [];
 }

@@ -11,6 +11,7 @@ import {
   flakyScore,
   loadHistory,
   resolveHistoryOptions,
+  testChange,
   updateHistory,
   writeReport,
   type LumynHistoryResult,
@@ -109,6 +110,17 @@ describe('analyzeHistory', () => {
     expect(history.runs[0]).not.toHaveProperty('specs');
   });
 
+  it('lists the removed tests compared with each older run, for the run picked in the report', () => {
+    const first = run('first', 1, { bySpec: { cart: { total: r('passed'), coupon: r('passed'), old: r('passed') } } });
+    const second = run('second', 2, { bySpec: { cart: { total: r('passed'), coupon: r('passed') } } });
+    const now = run('now', 3, { bySpec: { cart: { total: r('passed') } } });
+    const history = analyzeHistory([first, second], now)!;
+    expect(history.removed).toEqual([{ id: 'coupon' }]);
+    expect(history.removedSince).toEqual({ first: [{ id: 'coupon' }, { id: 'old' }] });
+    // Nothing removed compared with older runs: the field is left out.
+    expect(analyzeHistory([second], now)!.removedSince).toBeUndefined();
+  });
+
   it('reports no removed tests when older history has no spec information', () => {
     const { specs: _specs, ...old } = run('old', 1, { a: r('passed'), gone: r('passed') });
     expect(analyzeHistory([old], run('now', 2, { a: r('passed') }))!.removed).toEqual([]);
@@ -125,6 +137,19 @@ describe('analyzeHistory', () => {
   it('ignores the current run if it is already in the history (report regenerated)', () => {
     const now = run('same', 2, { a: r('passed') });
     expect(analyzeHistory([now], now)).toBeUndefined();
+  });
+});
+
+describe('testChange', () => {
+  it('compares with the chosen past run, or the last run before it that had the test', () => {
+    const results = [r('passed'), r('failed'), null, r('failed')];
+    expect(testChange(results, 2)).toBe('still-failing'); // run 2 did not have it: compared with run 1
+    expect(testChange(results, 1)).toBe('still-failing');
+    expect(testChange(results, 0)).toBe('new-failure');
+    expect(testChange([null, r('passed'), r('passed')], 0)).toBe('new-test');
+    expect(testChange([r('failed'), r('passed')], 0)).toBe('fixed');
+    expect(testChange([r('skipped'), r('failed')], 0)).toBeUndefined();
+    expect(testChange([r('passed'), r('passed')], 0)).toBeUndefined();
   });
 });
 

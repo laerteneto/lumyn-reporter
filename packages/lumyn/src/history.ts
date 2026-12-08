@@ -8,6 +8,7 @@ import {
   type LumynReport,
   type LumynReportHistory,
   type LumynTestHistory,
+  testChange,
 } from '@lumyn/schema';
 import { errorKey, errorSummary } from './grouping.js';
 import { stableId } from './ids.js';
@@ -151,17 +152,31 @@ export function flakyScore(results: Array<LumynHistoryResult | null>): number {
 }
 
 /**
- * Tests that are gone from a spec file that ran again: they were in the last run of that file and are not in this one.
- * A run of part of the suite (one file, one shard) says nothing about the files it did not run.
+ * Tests that are gone from a spec file that ran again: they were in the last run of that file up to `past[baseline]`
+ * and are not in this one. A run of part of the suite (one file, one shard) says nothing about the files it did not run.
+ * `specIndexes` holds, per past run, the index of each of its spec files.
  */
-function removedTests(past: LumynHistoryRun[], current: LumynHistoryRun): Array<{ id: string }> {
-  const removed: Array<{ id: string }> = [];
+function removedTests(
+  past: LumynHistoryRun[],
+  specIndexes: Array<Map<string, number>>,
+  baseline: number,
+  current: LumynHistoryRun,
+): Array<{ id: string }> {
+  // Spec indexes to look at, grouped by the run that last ran each file.
+  const byRun = new Map<number, Set<number>>();
   for (const specId of current.specs ?? []) {
-    const last = [...past].reverse().find((run) => run.specs?.includes(specId));
-    if (!last) continue;
-    const index = last.specs!.indexOf(specId);
-    for (const [id, result] of Object.entries(last.tests)) {
-      if (result.p === index && !(id in current.tests)) removed.push({ id });
+    for (let i = baseline; i >= 0; i--) {
+      const index = specIndexes[i].get(specId);
+      if (index === undefined) continue;
+      if (!byRun.has(i)) byRun.set(i, new Set());
+      byRun.get(i)!.add(index);
+      break;
+    }
+  }
+  const removed: Array<{ id: string }> = [];
+  for (const [i, indexes] of byRun) {
+    for (const [id, result] of Object.entries(past[i].tests)) {
+      if (result.p !== undefined && indexes.has(result.p) && !(id in current.tests)) removed.push({ id });
     }
   }
   return removed;
@@ -174,17 +189,11 @@ function removedTests(past: LumynHistoryRun[], current: LumynHistoryRun): Array<
 export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistoryRun): LumynReportHistory | undefined {
   const past = previous.filter((r) => r.id !== current.id).sort((a, b) => a.startedAt - b.startedAt);
   if (past.length === 0) return undefined;
+  const last = past.length - 1;
 
   const tests: Record<string, LumynTestHistory> = {};
   for (const [id, result] of Object.entries(current.tests)) {
     const results = [...past.map((run) => run.tests[id] ?? null), result];
-    const before = [...past].reverse().find((run) => run.tests[id])?.tests[id];
-    let change: LumynTestHistory['change'];
-    if (!before) change = 'new-test';
-    else if (result.s === 'failed')
-      change = before.s === 'failed' ? 'still-failing' : before.s === 'passed' ? 'new-failure' : undefined;
-    else if (result.s === 'passed' && before.s === 'failed') change = 'fixed';
-
     const durations = past
       .map((run) => run.tests[id])
       .filter((r) => r?.s === 'passed' && r.d > 0)
@@ -194,13 +203,22 @@ export function analyzeHistory(previous: LumynHistoryRun[], current: LumynHistor
       const usual = median(durations);
       if (result.d > Math.max(usual * SLOWER_RATIO, usual + SLOWER_MIN_MS)) slowerThan = Math.round(usual);
     }
-    tests[id] = { results, flakyScore: flakyScore(results), change, slowerThan };
+    tests[id] = { results, flakyScore: flakyScore(results), change: testChange(results, last), slowerThan };
+  }
+
+  // Removed tests compared with every past run, because the report lets people choose the run to compare with.
+  const specIndexes = past.map((run) => new Map((run.specs ?? []).map((spec, index) => [spec, index])));
+  const removedSince: Record<string, Array<{ id: string }>> = {};
+  for (let i = 0; i < last; i++) {
+    const removed = removedTests(past, specIndexes, i, current);
+    if (removed.length > 0) removedSince[past[i].id] = removed;
   }
 
   return {
     runs: [...past, current].map(({ tests: _tests, specs: _specs, ...run }) => run),
     tests,
-    removed: removedTests(past, current),
+    removed: removedTests(past, specIndexes, last, current),
+    ...(Object.keys(removedSince).length > 0 ? { removedSince } : {}),
   };
 }
 

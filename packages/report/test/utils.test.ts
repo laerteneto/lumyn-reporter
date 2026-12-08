@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LumynHistoryResult } from '@lumyn/schema';
-import { errorTrend, httpUrl } from '../src/utils';
+import type { LumynHistoryResult, LumynReportHistory } from '@lumyn/schema';
+import { changesSince, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
 
 const passed: LumynHistoryResult = { s: 'passed', d: 100 };
 const failed = (k?: string): LumynHistoryResult => ({ s: 'failed', d: 100, ...(k ? { k, e: 'boom' } : {}) });
@@ -33,5 +33,41 @@ describe('httpUrl', () => {
     expect(httpUrl('javascript:alert(1)')).toBeUndefined();
     expect(httpUrl('file:///etc/passwd')).toBeUndefined();
     expect(httpUrl(undefined)).toBeUndefined();
+  });
+});
+
+describe('changesSince', () => {
+  const run = (id: string) => ({
+    id,
+    startedAt: 0,
+    durationMs: 0,
+    stats: { total: 1, passed: 1, failed: 0, flaky: 0, skipped: 0, pending: 0, passRate: 100 },
+  });
+  const history: LumynReportHistory = {
+    runs: [run('r1'), run('r2'), run('r3'), run('now')],
+    tests: {
+      cart: { results: [passed, failed('a'), failed('a'), failed('a')], flakyScore: 0, change: 'still-failing' },
+      login: { results: [null, null, passed, passed], flakyScore: 0 },
+    },
+    removed: [],
+    removedSince: { r1: [{ id: 'old' }] },
+  };
+
+  it('compares with the last run by default, like the core does', () => {
+    expect(lastPastRun(history)).toBe(2);
+    expect(changesSince(history, 2)).toEqual({ cart: 'still-failing', login: undefined });
+    expect(removedSince(history, 2)).toEqual([]);
+  });
+
+  it('compares with an older run when the reader picks one', () => {
+    expect(changesSince(history, 0)).toEqual({ cart: 'new-failure', login: 'new-test' });
+    expect(removedSince(history, 0)).toEqual([{ id: 'old' }]);
+    expect(removedSince(history, 1)).toEqual([]);
+  });
+
+  it('has nothing to compare without history', () => {
+    expect(lastPastRun(undefined)).toBe(-1);
+    expect(changesSince(undefined, -1)).toEqual({});
+    expect(removedSince(undefined, -1)).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration } from '../utils';
+import { CATEGORY_ORDER, cx, errorSummary, failureCategory, formatDuration, type Changes } from '../utils';
 import { EnvironmentPanel } from './EnvironmentPanel';
 import { FailureGroups } from './FailureGroups';
 import { HistoryOverview } from './HistoryOverview';
@@ -36,6 +36,9 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export function Overview({
   report,
+  baseline,
+  onBaseline,
+  changes,
   onSelect,
   onCategory,
   onTag,
@@ -44,6 +47,9 @@ export function Overview({
   onGroup,
 }: {
   report: LumynReport;
+  baseline: number;
+  onBaseline: (baseline: number) => void;
+  changes: Changes;
   onSelect: (id: string) => void;
   onCategory: (category: string) => void;
   onTag: (tag: string) => void;
@@ -132,7 +138,14 @@ export function Overview({
 
   return (
     <div className="space-y-8">
-      <HistoryOverview report={report} onChange={onChange} onSelect={onSelect} />
+      <HistoryOverview
+        report={report}
+        baseline={baseline}
+        onBaseline={onBaseline}
+        changes={changes}
+        onChange={onChange}
+        onSelect={onSelect}
+      />
 
       {specErrors.map((spec) => (
         <div

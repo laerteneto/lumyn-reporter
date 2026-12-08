@@ -19,7 +19,8 @@ no server needed.
   screenshots of every attempt, videos, Playwright traces, the browser console and uncaught exceptions.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
-  slower. It works locally out of the box and can be kept in CI.
+  slower, compared with the last run or any older one you pick in the report. It works locally out of the box and
+  can be kept in CI.
 - Test metadata: severity, owner, description, links to issues and test cases, parameters of data-driven tests,
   epic, feature and story, custom steps, attachments and your own environment values.
 - Search and filters (status, tag, feature, severity, browser, failure reason), plus charts for the slowest tests

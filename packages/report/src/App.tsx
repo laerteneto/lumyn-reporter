@@ -5,7 +5,16 @@ import { Overview } from './components/Overview';
 import { Summary } from './components/Summary';
 import { TestDetail } from './components/TestDetail';
 import { TestList, type VisibleSpec } from './components/TestList';
-import { facetOptions, matchesFacets, matchesFilter, matchesQuery, type Facets, type Filter } from './utils';
+import {
+  changesSince,
+  facetOptions,
+  lastPastRun,
+  matchesFacets,
+  matchesFilter,
+  matchesQuery,
+  type Facets,
+  type Filter,
+} from './utils';
 
 function readHash(): string | undefined {
   const match = /^#\/test\/([\w-]+)/.exec(location.hash);
@@ -21,7 +30,10 @@ export function App({ report }: { report: LumynReport }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [facets, setFacets] = useState<Facets>({});
-  const options = useMemo(() => facetOptions(report), [report]);
+  // The past run the changes (new failures, fixed…) are counted against: the last one, unless the reader picks another.
+  const [baseline, setBaseline] = useState(() => lastPastRun(report.history));
+  const changes = useMemo(() => changesSince(report.history, baseline), [report, baseline]);
+  const options = useMemo(() => facetOptions(report, changes), [report, changes]);
   const [selectedId, setSelectedId] = useState<string | undefined>(readHash);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -65,12 +77,12 @@ export function App({ report }: { report: LumynReport }) {
           tests: spec.tests.filter(
             (test) =>
               matchesFilter(test, filter) &&
-              matchesFacets(test, spec, facets, report.history, report.failureGroups) &&
+              matchesFacets(test, spec, facets, changes, report.failureGroups) &&
               matchesQuery(test, spec, query.trim()),
           ),
         }))
         .filter((group) => group.tests.length > 0),
-    [report, filter, query, facets],
+    [report, filter, query, facets, changes],
   );
 
   const flatVisible = useMemo(() => visible.flatMap((g) => g.tests.map((t) => t.id)), [visible]);
@@ -127,7 +139,7 @@ export function App({ report }: { report: LumynReport }) {
               facets={facets}
               onFacets={setFacets}
               options={options}
-              history={report.history}
+              changes={changes}
             />
           </div>
           <main
@@ -145,6 +157,9 @@ export function App({ report }: { report: LumynReport }) {
             ) : (
               <Overview
                 report={report}
+                baseline={baseline}
+                onBaseline={setBaseline}
+                changes={changes}
                 onSelect={select}
                 onCategory={(category) => {
                   setFilter('all');

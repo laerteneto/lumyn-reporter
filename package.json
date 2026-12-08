@@ -7,6 +7,7 @@
     "build": "pnpm --filter @lumyn/report build && pnpm --filter lumyn build && pnpm --filter cypress-lumyn-reporter --filter playwright-lumyn-reporter --filter jest-lumyn-reporter --filter vitest-lumyn-reporter build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:ui": "pnpm --filter lumyn test:ui",
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

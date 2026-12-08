@@ -36,9 +36,11 @@
   },
   "scripts": {
     "build": "tsup && node scripts/copy-template.mjs",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test:ui": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@lumyn/schema": "workspace:*",
     "tsup": "^9.0.0"
   }

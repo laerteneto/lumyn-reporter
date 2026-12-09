@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.7.0...v0.8.0) (2026-12-09)
+
+
+### Features
+
+* **playwright:** replay failed tests inside the report ([5a69c61](https://github.com/laerteneto/lumyn-reporter/commit/5a69c6138b54ccf3a1e42ad1f47f1f6030aff505))
+
+
+### Bug Fixes
+
+* **cypress:** keep replay times right when a test replaces the clock ([d154635](https://github.com/laerteneto/lumyn-reporter/commit/d15463501b9834dda71bdf5bb8e707eb81a150fc))
+
 ## [0.7.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.6.0...v0.7.0) (2026-12-09)
 
 

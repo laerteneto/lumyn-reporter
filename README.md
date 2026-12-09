@@ -25,8 +25,8 @@ no server needed.
 - Detail for debugging: one timeline per test with each command or action as a step (grouped by hook), the
   requests the application made, the browser console, uncaught exceptions and screenshots in the order they
   happened, plus the code around the failing line, videos and Playwright traces.
-- A replay of each failed Cypress test: the page as it was, played back inside the report step by step. It is a
-  recording of the HTML, not a video, so it is small and stays on your machine.
+- A replay of each failed Cypress or Playwright test: the page as it was, played back inside the report step by
+  step. It is a recording of the HTML, not a video, so it is small and stays on your machine.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
   slower, compared with the last run or any older one you pick in the report. It works locally out of the box and

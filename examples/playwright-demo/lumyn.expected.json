@@ -66,5 +66,6 @@
       "status": "pending"
     }
   ],
-  "environmentKeys": ["App version", "Test server"]
+  "environmentKeys": ["App version", "Test server"],
+  "replay": "on-failure"
 }

@@ -15,7 +15,8 @@ What you get:
 - the reason behind each failure in plain words (assertion, element not found, timeout…);
 - severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
   with `testInfo.attach()`;
-- an optional fixture that records the browser console, page errors and the requests of the application.
+- an optional fixture that records the browser console, page errors, the requests of the application and a replay
+  of each failed test, played back inside the report.
 
 ## Install
 
@@ -64,11 +65,11 @@ test(
 );
 ```
 
-## Browser console and requests (optional)
+## Browser console, requests and replay (optional)
 
 A Playwright reporter has no access to the browser. If you import `test` from the Lumyn fixture instead of
 `@playwright/test`, the console errors and warnings, the uncaught page errors and the requests of the application
-show up in the timeline of each test:
+show up in the timeline of each test, and a failed test gets a replay of its page:
 
 ```ts
 import { test, expect } from '@lumyn/playwright/fixture';
@@ -81,18 +82,31 @@ For requests, the fixture keeps the method, the URL, the status and the time of 
 any other request (a page, a script, an image) that failed. It never stores headers or bodies. See
 [the timeline of a test](../lumyn/README.md#the-timeline-of-a-test) for how they are shown.
 
+For the replay, the fixture records the page of the test (its HTML and every change to it) and the report plays it
+back step by step, in sync with the timeline. Every test is recorded, and only the attempts that failed keep their
+recording; the `replay` option below changes that. [Replay](../lumyn/README.md#replay) explains what a recording
+holds and what it leaves out. Three things are specific to Playwright:
+
+- The replay shows the pages of the `context` fixture, the one `page` comes from. A context you create yourself
+  with `browser.newContext()` is not recorded.
+- A recording follows one page at a time. If the test opens a second tab or a popup, the replay stays on the first
+  one, and moves to another only after the first closes.
+- The trace is still there. The replay is for a quick look inside the report, without installing anything; the
+  trace has more (network bodies, the console, the source) and opens with `npx playwright show-trace`.
+
 ## Options
 
-| Option           | Default                               | What it does                                                                                                                                                   |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec file and project, plus attachments)                                                                                    |
-| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                               |
-| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                      |
-| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                   |
-| `generateReport` | `true`                                | Builds the HTML report when the run ends                                                                                                                       |
-| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                            |
-| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)  |
-| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates) |
+| Option           | Default                               | What it does                                                                                                                                                                                 |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec file and project, plus attachments)                                                                                                                  |
+| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                                                             |
+| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                                                    |
+| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                                                 |
+| `generateReport` | `true`                                | Builds the HTML report when the run ends                                                                                                                                                     |
+| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                                          |
+| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                                |
+| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                               |
+| `replay`         | `'on-failure'`                        | Replay of the page, recorded by the fixture: `'on-failure'` keeps the attempts that failed, `'always'` keeps every attempt, `false` records nothing. See [Replay](../lumyn/README.md#replay) |
 
 ## Notes
 

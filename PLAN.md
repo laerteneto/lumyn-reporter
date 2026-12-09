@@ -37,9 +37,10 @@ wanted, but not on the way to the launch.
    _Done for Cypress (Dec 2026): the support file injects rrweb's recorder into the page, the plugin stores the
    recording of each failed attempt as a gzipped script file (`writeReplay` in the core), and the report plays it
    with rrweb's replayer (`replay-player.js`, copied next to the report only when there is a recording), in sync
-   with the timeline. The `replay` option: `on-failure` (default), `always`, `false`. Phase 4, next: the same replay
-   for Playwright, recorded by the optional fixture (the user asked for it in Dec 2026: the trace opens outside the
-   report and needs a command line, which leaves non-technical readers out)._
+   with the timeline. The `replay` option: `on-failure` (default), `always`, `false`. Done for Playwright too (Dec
+   2026; the user asked for it because the trace opens outside the report and needs a command line, which leaves
+   non-technical readers out): the optional fixture adds the same recorder to the pages of the test, the events
+   reach the reporter as an attachment, and the file format, the writer and the player are the ones of Cypress._
 2. Unified timeline: commands, network, console, exceptions, screenshots, video. _Done (Dec 2026). The steps, the
    requests, the console, the uncaught exceptions and the screenshots of an attempt are one timeline in the test
    detail, in the order they happened, with a filter per kind (`buildTimeline` in
@@ -225,16 +226,16 @@ examples/
 
 ## Roadmap
 
-| Phase                             | Delivery                                                                                                                                                                                          | Goal                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **0. Foundation**                 | `@lumyn/core`, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                  | End to end working                             |
-| **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                           | Nothing basic missing, no regressions          |
-| **2. Unit tests**                 | `@lumyn/jest` and `@lumyn/vitest` adapters, optional `lumyn.step()` API                                                                                                                           | Cover unit/integration tests too, in JS and TS |
-| **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                  | What the launch needs                          |
-| **4. Deep debugging**             | Failure replay for Cypress (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
-| **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                     | Daily use on CI                                |
-| **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                      | Scale                                          |
-| **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                               | Show what Lumyn does, with the final interface |
+| Phase                             | Delivery                                                                                                                                                                                                         | Goal                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **0. Foundation**                 | `@lumyn/core`, Cypress and Playwright adapters, a single HTML file with tests, status, error, steps, screenshots, videos, traces                                                                                 | End to end working                             |
+| **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                                          | Nothing basic missing, no regressions          |
+| **2. Unit tests**                 | `@lumyn/jest` and `@lumyn/vitest` adapters, optional `lumyn.step()` API                                                                                                                                          | Cover unit/integration tests too, in JS and TS |
+| **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                                 | What the launch needs                          |
+| **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
+| **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                                    | Daily use on CI                                |
+| **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                                     | Scale                                          |
+| **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 
 Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2026 review): it is the biggest and
 riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
@@ -247,8 +248,9 @@ the real providers.
 Order inside Phase 4 (Dec 2026), from the smallest and surest to the biggest and riskiest, so each step ships on
 its own: the "Copy for AI" button and `failures.md` (item 4), the failure pre-analysis by rules (item 3, which then
 also goes into `failures.md`), the bad practice detector (item 7), the unified timeline (item 2) and, last, the
-Cypress replay (item 1) with links to a step and to a moment of the replay (item 19). All of these are done. What
-is left in Phase 4 is the replay for Playwright, which reuses the file format, the writer and the player.
+Cypress replay (item 1) with links to a step and to a moment of the replay (item 19), followed by the same replay
+for Playwright, which reuses the file format, the writer and the player. All of these are done, so Phase 4 is
+complete.
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
@@ -339,7 +341,10 @@ They get a phase after the launch, when real use shows which ones matter.
   Playwright within the noise (-2.6%). The demos make one request, so a suite with heavy API traffic is still to be
   measured. Measured again with the Cypress replay recording every test (same month, 3 runs each way): +0.9% on the
   demo and +1.1% with 50 more tests. The demo page is tiny, so an application with a large, busy page is still to
-  be measured. Measure again when the Playwright replay is added.
+  be measured. Measured again with the Playwright replay (same month): the recording alone adds 3.1% to the demo,
+  which runs in three browsers (5 runs each way), and reporter plus recording add 2.6% with 50 more tests per
+  browser (3 runs each way, 21 s runs). The benchmark now turns the recording off on the "without" side, because
+  the demo tests import the fixture either way.
 - `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
   permissions, protected branches). A refused push only warns. The README has an example per provider, checked
   against a local repository only: try each one on the real provider before the launch, starting with GitHub

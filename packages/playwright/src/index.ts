@@ -37,12 +37,14 @@ import {
   type LumynAttempt,
   type LumynConsoleEntry,
   type LumynRequest,
+  type LumynReplay,
   type LumynError,
   type LumynSpecResult,
   type LumynStatus,
   type LumynStep,
   type LumynTest,
 } from '@lumyn/core';
+import { REPLAY_ATTACHMENT, REPLAY_ENV, replayModeOf, unpackRecording } from './recording';
 
 export interface LumynPlaywrightOptions {
   /** Where raw results are written, relative to the config file. Default: `lumyn-results`. */
@@ -68,12 +70,20 @@ export interface LumynPlaywrightOptions {
    * Use `npx lumyn gate` in CI to fail the build when it is red.
    */
   gates?: LumynGateOptions | false;
+  /**
+   * Replay: a recording of the page that plays back inside the report, step by step. It needs the optional fixture
+   * (`@lumyn/playwright/fixture`), which is what records the page. `on-failure` (default) keeps the recording of the
+   * attempts that failed, `always` keeps every attempt, `false` records nothing.
+   */
+  replay?: 'on-failure' | 'always' | false;
 }
 
 /** Attachment written by the optional `@lumyn/playwright/fixture` with the browser console. */
 export const CONSOLE_ATTACHMENT = 'lumyn-console';
 /** Attachment written by the same fixture with the requests of the application. */
 export const NETWORK_ATTACHMENT = 'lumyn-network';
+/** Attachment written by the same fixture with the recording of the page, and how the fixture learns the option. */
+export { REPLAY_ATTACHMENT, REPLAY_ENV };
 
 type Annotation = { type: string; description?: string };
 
@@ -204,6 +214,9 @@ export default class LumynReporter implements Reporter {
 
   constructor(options: LumynPlaywrightOptions = {}) {
     this.options = options;
+    // The fixture runs in the workers, which start after this and inherit the environment. Without the option,
+    // a value set by the user stays (it is the way to choose when this reporter only merges reports of shards).
+    if (options.replay !== undefined) process.env[REPLAY_ENV] = replayModeOf(options.replay);
   }
 
   printsToStdio(): boolean {
@@ -247,6 +260,7 @@ export default class LumynReporter implements Reporter {
     const attachments: LumynAttachment[] = [];
     let browserConsole: LumynConsoleEntry[] | undefined;
     let requests: LumynRequest[] | undefined;
+    let replay: LumynReplay | undefined;
     // What the fixture recorded comes as JSON attachments: they become data of the attempt, not files.
     const readJson = <T>(attachment: (typeof result.attachments)[number]): T[] => {
       try {
@@ -264,6 +278,10 @@ export default class LumynReporter implements Reporter {
       }
       if (attachment.name === NETWORK_ATTACHMENT) {
         requests = readJson<LumynRequest>(attachment);
+        continue;
+      }
+      if (attachment.name === REPLAY_ATTACHMENT) {
+        if (this.options.replay !== false) replay = this.storeReplay(attachment, key);
         continue;
       }
       const stored = attachment.path
@@ -293,9 +311,23 @@ export default class LumynReporter implements Reporter {
       attachments: attachments.length > 0 ? attachments : undefined,
       console: browserConsole,
       requests,
+      replay,
     });
     const runtime = (result as TestResult & { annotations?: Annotation[] }).annotations;
     if (runtime) entry.annotations = runtime;
+  }
+
+  /** Writes the recording of an attempt as a replay file. A recording that cannot be read is left out. */
+  private storeReplay(attachment: TestResult['attachments'][number], scope: string): LumynReplay | undefined {
+    try {
+      const body = attachment.body ?? (attachment.path ? readFileSync(attachment.path) : undefined);
+      if (!body) return undefined;
+      const { events, truncated } = unpackRecording(body);
+      return this.writer.writeReplay(events, scope, truncated);
+    } catch (error) {
+      console.warn('[lumyn] Could not save a replay:', error);
+      return undefined;
+    }
   }
 
   private finalStatus(test: TestCase, attempts: LumynAttempt[]): LumynStatus {

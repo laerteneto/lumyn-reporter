@@ -393,6 +393,11 @@ test('opens a link to a moment of the replay and a link to a step', async ({ pag
   await expect(player.frameLocator('iframe').locator('#total')).toHaveText('Total: 27.1');
   await expect(page.getByTestId('replay-time')).toHaveText('200 ms / 300 ms');
 
+  // The last moment shows the last change of the recording, which happened right there.
+  await page.goto(`${report.url}#/test/${report.failedId}?attempt=1&t=300`);
+  await expect(player.frameLocator('iframe').locator('#total')).toHaveText('Total: 27.1 (final)');
+  await expect(page.getByTestId('replay-time')).toHaveText('300 ms / 300 ms');
+
   // A step: the timeline shows it outlined. The replay stays unloaded.
   await page.goto(`${report.url}#/test/${report.failedId}?attempt=1&step=1`);
   await expect(page.getByTestId('attempt-timeline').locator('li[data-linked]')).toContainText('#total');

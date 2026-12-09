@@ -66,7 +66,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 ## Current state
 
-- **Phases 0 to 3 done; Phase 4 in progress.** PLAN.md is the source of truth: each of the 23 features there
+- **Phases 0 to 4 done.** PLAN.md is the source of truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
@@ -91,16 +91,17 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     `attempt.requests` holds method, URL, status and times, never headers or bodies), the Cypress replay (done:
     `attempt.replay` points to a gzipped script file written by `ResultsWriter.writeReplay`; `ReplayPlayer.tsx`
     plays it with rrweb's replayer and stays in sync with the timeline; links to a step and to a moment of the
-    replay), and the Playwright replay (still to do: the user asked for it right after Cypress, recorded by the
-    optional fixture and reusing the file format, the writer and the player). The rule
+    replay), and the Playwright replay (done: the optional fixture records the page, `recording.ts` in the adapter
+    holds what the fixture and the reporter share, and the file format, the writer and the player are the ones of
+    Cypress). Every Phase 4 item is done: ask the user what comes next (Phase 5 is team features). The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
   - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
     try them on the real providers (the user wants this left for the very end, after everything else is done).
     Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
-    PLAN.md › Risks) and is under 5%, the Cypress replay included (about 1%): measure it again with
-    `pnpm bench:overhead` when the Playwright replay is added. README images and
+    PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
+    recording off on the "without" side, since the demo tests import the fixture either way. README images and
     the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
@@ -118,7 +119,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 158 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 172 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
@@ -158,11 +159,25 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   The player is rrweb's replayer UMD plus its styles, built into `dist/replay-player.js` by
   `packages/lumyn/scripts/copy-template.mjs` and copied next to a report only when it has a recording: the two
   parts appended to it need a `;` between them. rrweb's npm packages don't ship the license text, so
-  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment. rrweb stamps events with
-  the clock of the page, and `cy.clock()` before `cy.visit()` replaces it (every event at 0, or at the fake date):
-  `pushReplayEvent` stamps each event with the support window's `Date.now()` instead, which `cy.clock()` leaves
-  alone. With a clock, rrweb's mouse moves wait on the page's `setTimeout` until a `cy.tick()`, so a test that
-  never ticks records none (clicks and typing are still there).
+  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment. The esbuild plugin and the
+  header live in `scripts/rrweb-recorder.mjs`, shared by the Cypress and Playwright tsup configs. Paused at a
+  moment, rrweb's replayer shows what happened before it, not at it: `ReplayPlayer` pauses one millisecond later.
+  rrweb stamps events with the clock of the page, and `cy.clock()` before `cy.visit()` replaces it (every event at
+  0, or at the fake date): `pushReplayEvent` stamps each event with the support window's `Date.now()` instead,
+  which `cy.clock()` leaves alone. With a clock, rrweb's mouse moves wait on the page's `setTimeout` until a
+  `cy.tick()`, so a test that never ticks records none (clicks and typing are still there).
+- **Playwright replay** (`packages/playwright/src/recording.ts`). The fixture adds the recorder with
+  `context.addInitScript` (evaluated against a private object, so the page gets no global) and receives each event
+  through `context.exposeBinding('__lumynRecord')`. Events are stamped with the worker's clock on arrival, not the
+  page's (a test may replace the clock, a browser may run on another machine). The reporter's `replay` option
+  reaches the workers through the `LUMYN_PLAYWRIGHT_REPLAY` variable, set in the reporter's constructor. A new tab
+  starts as an empty page that is already loaded (`readyState` is not `loading`, the body is empty): the recorder
+  is not even evaluated there, and a `MutationObserver` starts it if content is written in (`page.setContent`, a
+  script of the test). Don't tell that page by its address: Firefox reports an empty one. `page.setContent` on a
+  page being recorded rewrites the document and removes the recorder's listeners (a `MutationObserver` on the
+  document survives): the script starts the recorder again when a new root element shows up after a snapshot. One
+  page at a time: another tab is recorded only after the first closes. On WebKit rrweb leaves a hidden `rr-block`
+  frame in its snapshots, which is harmless.
 - Cypress screenshots are attached to the next `test:end` message (the failure screenshot is taken before the
   attempt ends).
 - Hook name for each step: `Cypress.state('runnable')` with `type === 'hook'` at the time of `log:added`.

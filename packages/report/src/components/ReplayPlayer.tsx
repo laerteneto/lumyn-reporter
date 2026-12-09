@@ -53,7 +53,9 @@ export function ReplayPlayer({
       if (!player) return;
       const at = clamp(offset);
       if (keepPlaying) player.play(at);
-      else player.pause(at);
+      // Paused, the player shows what happened before the moment it is given, not at it. One more millisecond
+      // includes the change a step ended with, and the last change of the recording when the jump is to its end.
+      else player.pause(at + 1);
       setPlaying(keepPlaying);
       setTime(at);
       onTime?.(at);
@@ -78,7 +80,8 @@ export function ReplayPlayer({
         setTime(length);
       });
       const start = Math.min(Math.max(0, wantedRef.current ?? 0), length);
-      player.pause(start);
+      // A jump asked before the recording was loaded: same extra millisecond as in `show`.
+      player.pause(start > 0 ? start + 1 : 0);
       setTime(start);
       onTime?.(start);
       setState('ready');

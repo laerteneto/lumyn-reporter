@@ -1,6 +1,7 @@
 /**
- * Optional fixture that records the browser console (errors and warnings), uncaught page errors and the requests
- * of the application, so they show up in the Lumyn report. Use it instead of `@playwright/test`:
+ * Optional fixture that records the browser console (errors and warnings), uncaught page errors, the requests of
+ * the application and the page itself (the replay), so they show up in the Lumyn report. Use it instead of
+ * `@playwright/test`:
  *
  *   import { test, expect } from '@lumyn/playwright/fixture';
  *
@@ -10,11 +11,21 @@ import {
   test as base,
   type BrowserContext,
   type Fixtures,
+  type Page,
   type PlaywrightTestArgs,
   type Request,
   type TestInfo,
 } from '@playwright/test';
 import type { LumynConsoleEntry, LumynRequest } from '@lumyn/core';
+import recorderSource from 'virtual:rrweb-record';
+import {
+  REPLAY_ATTACHMENT,
+  REPLAY_BINDING,
+  REPLAY_CONTENT_TYPE,
+  Recording,
+  recorderScript,
+  replayMode,
+} from './recording';
 
 /** Must match `CONSOLE_ATTACHMENT` in the reporter. */
 const CONSOLE_ATTACHMENT = 'lumyn-console';
@@ -113,8 +124,27 @@ function record(context: BrowserContext, entries: LumynConsoleEntry[]) {
   });
 }
 
+/**
+ * Records the page for the replay: rrweb's recorder runs inside every page of the context and sends its events
+ * here. A problem while setting it up never fails the test: the attempt just has no replay.
+ */
+async function recordPage(context: BrowserContext, recording: Recording): Promise<void> {
+  try {
+    await context.exposeBinding(REPLAY_BINDING, ({ page }, type: number, json: string) => {
+      if (typeof json !== 'string') return;
+      if (recording.accepts(page, type, (recorded: Page) => recorded.isClosed())) recording.add(json);
+    });
+    await context.addInitScript({ content: recorderScript(recorderSource) });
+  } catch (error) {
+    console.warn('[lumyn] The page could not be recorded for the replay:', error);
+  }
+}
+
 export interface LumynFixtures {
-  /** Automatic: records the console and the requests of every page in the test's browser context. */
+  /**
+   * Automatic: records the console, the requests and the replay of the pages in the test's browser context.
+   * (The name is from when it only recorded the console.)
+   */
   lumynConsole: void;
 }
 
@@ -125,6 +155,9 @@ export const lumynFixtures: Fixtures<LumynFixtures, object, PlaywrightTestArgs> 
       const requests: LumynRequest[] = [];
       record(context, entries);
       recordRequests(context, requests);
+      const mode = replayMode();
+      const recording = mode === 'off' ? undefined : new Recording();
+      if (recording) await recordPage(context, recording);
       await use();
       await testInfo.attach(CONSOLE_ATTACHMENT, {
         body: JSON.stringify(entries),
@@ -134,6 +167,10 @@ export const lumynFixtures: Fixtures<LumynFixtures, object, PlaywrightTestArgs> 
         body: JSON.stringify(requests.sort((a, b) => a.startedAt - b.startedAt)),
         contentType: 'application/vnd.lumyn.network+json',
       });
+      // `on-failure`: the recording of an attempt that passed is dropped here, before it costs anything else.
+      const failed = testInfo.status !== 'passed' && testInfo.status !== 'skipped';
+      const replay = recording && (mode === 'always' || failed) ? recording.pack() : undefined;
+      if (replay) await testInfo.attach(REPLAY_ATTACHMENT, { body: replay, contentType: REPLAY_CONTENT_TYPE });
     },
     { auto: true },
   ],

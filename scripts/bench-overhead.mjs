@@ -47,7 +47,8 @@ const generated = {
   playwright: [
     'tests/zz-bench.generated.spec.ts',
     (n) =>
-      `import { expect, test } from '@playwright/test';\nimport { login } from './app';\n\n` +
+      // With the fixture, like the tests of the demo: it is what records the page for the replay.
+      `import { expect, test } from '@lumyn/playwright/fixture';\nimport { login } from './app';\n\n` +
       loop(
         n,
         `  test(\`browses the shop \${i}\`, async ({ page }) => {
@@ -107,17 +108,20 @@ const frameworks = [
     bin: 'playwright',
     with: ['test'],
     without: ['test', '--reporter=list'],
+    // The tests import Lumyn's fixture, which stays in both runs. Its recording of the page is the part that
+    // costs something, so "without" turns it off; listening to the console and the requests stays.
+    withoutEnv: { LUMYN_PLAYWRIGHT_REPLAY: 'off' },
   },
   { name: 'jest', dir: 'examples/jest-demo', bin: 'jest', with: [], without: ['--reporters=default'] },
   { name: 'vitest', dir: 'examples/vitest-demo', bin: 'vitest', with: ['run'], without: ['run', '--reporter=default'] },
 ].filter((framework) => only.length === 0 || only.includes(framework.name));
 
-function time(dir, bin, argv) {
+function time(dir, bin, argv, env = {}) {
   const start = performance.now();
   const result = spawnSync(join(dir, 'node_modules', '.bin', bin), argv, {
     cwd: dir,
     stdio: 'ignore',
-    env: { ...process.env, CI: '' },
+    env: { ...process.env, CI: '', ...env },
   });
   if (result.error) throw result.error;
   return performance.now() - start;
@@ -139,17 +143,17 @@ for (const framework of frameworks) {
   try {
     // One run of each first, not measured: caches (TypeScript, browsers) would make the first measured run slower.
     time(dir, framework.bin, framework.with);
-    time(dir, framework.bin, framework.without);
+    time(dir, framework.bin, framework.without, framework.withoutEnv);
     const withLumyn = [];
     const without = [];
     for (let i = 0; i < runs; i++) {
       // Alternating the order spreads any slowdown of the machine over both sides.
       if (i % 2 === 0) {
-        without.push(time(dir, framework.bin, framework.without));
+        without.push(time(dir, framework.bin, framework.without, framework.withoutEnv));
         withLumyn.push(time(dir, framework.bin, framework.with));
       } else {
         withLumyn.push(time(dir, framework.bin, framework.with));
-        without.push(time(dir, framework.bin, framework.without));
+        without.push(time(dir, framework.bin, framework.without, framework.withoutEnv));
       }
       process.stdout.write(`  ${framework.name}: run ${i + 1}/${runs}\r`);
     }

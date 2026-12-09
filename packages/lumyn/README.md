@@ -510,17 +510,17 @@ A real 5xx, 401 or 403 answer before a failure also feeds the [likely cause](#li
 
 What each adapter captures:
 
-| Adapter    | Console                                                                           | Requests                 |
-| ---------- | --------------------------------------------------------------------------------- | ------------------------ |
-| Cypress    | Yes                                                                               | Yes (`fetch` and XHR)    |
-| Playwright | With [its fixture](../playwright/README.md#browser-console-and-requests-optional) | With the same fixture    |
-| Vitest     | Yes                                                                               | No (there is no browser) |
-| Jest       | Not yet                                                                           | No (there is no browser) |
+| Adapter    | Console                                                                                  | Requests                 |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------ |
+| Cypress    | Yes                                                                                      | Yes (`fetch` and XHR)    |
+| Playwright | With [its fixture](../playwright/README.md#browser-console-requests-and-replay-optional) | With the same fixture    |
+| Vitest     | Yes                                                                                      | No (there is no browser) |
+| Jest       | Not yet                                                                                  | No (there is no browser) |
 
 ### Replay
 
-When a Cypress test fails, the report can play back what the page did during that attempt. Press "Play the replay"
-in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
+When a Cypress or Playwright test fails, the report can play back what the page did during that attempt. Press
+"Play the replay" in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
 on each row of the timeline takes the replay to that moment, and the row the replay is at stays marked.
 
 Two links help when you hand a failure to someone else. The copy button on a step of the timeline gives a link that
@@ -536,8 +536,8 @@ Like the rest of Lumyn, it runs on your machine and sends nothing anywhere. Each
 you press play, so keep the report folder whole when you copy or publish it.
 
 Every test is recorded, and only the attempts that failed keep their recording. Recording added about 1% to the
-run time of our Cypress demo suite; a large page that changes a lot costs more. The `replay` option of the adapter
-changes that:
+run time of our Cypress demo suite and about 3% to the Playwright one, which runs in three browsers; a large page
+that changes a lot costs more. The `replay` option of the adapter changes that:
 
 | `replay`       | What it does                                                    |
 | -------------- | --------------------------------------------------------------- |
@@ -554,7 +554,9 @@ What a recording holds, and what it leaves out:
 - The content of a `<canvas>` and of frames from another site is not recorded, and shows up empty.
 - A recording stops at 50,000 events or about 25 MB before compression. The report says so when it happens.
 
-Replay is available for Cypress. Playwright already records a trace with the same kind of information, and the
+Replay is available for Cypress and Playwright. Cypress records by itself. In Playwright the page is recorded by
+the [optional fixture](../playwright/README.md#browser-console-requests-and-replay-optional), so tests that import
+`test` from `@playwright/test` have no replay. The trace of Playwright is still there for a deeper look, and the
 report shows the command that opens it.
 
 ### Likely cause and suggested fix

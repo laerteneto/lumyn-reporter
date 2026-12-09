@@ -18,19 +18,18 @@ import {
   Paperclip,
   SlidersHorizontal,
   Tag,
-  Terminal,
   User,
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { assetUrl, cx, formatDate, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
 import { HistoryDot } from './HistoryOverview';
+import { AttemptTimeline } from './AttemptTimeline';
 import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
 import { FailureAnalysis } from './FailureAnalysis';
 import { Lightbox } from './Lightbox';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
-import { Steps } from './Steps';
 import { TestPractices } from './TestPractices';
 import { TestTimeline } from './TestTimeline';
 
@@ -81,7 +80,6 @@ export function TestDetail({
   const [preview, setPreview] = useState<{ src: string; caption: string } | null>(null);
 
   const attempt = test.attempts[attemptIndex];
-  // Undefined when the framework adapter cannot capture the app console (e.g. Playwright reporter).
   const appConsole = attempt?.console;
   const videos = attempt?.attachments?.filter((a) => a.contentType.startsWith('video/')) ?? [];
   const files = attempt?.attachments?.filter((a) => !a.contentType.startsWith('video/')) ?? [];
@@ -333,10 +331,12 @@ export function TestDetail({
       {attempt && (
         <Section
           icon={<ListChecks className="size-4" />}
-          title={t.steps}
+          title={t.timelineTitle}
           count={attempt.steps.filter((s) => s.kind !== 'system').length}
         >
-          <Steps steps={attempt.steps} startedAt={attempt.startedAt} />
+          <AttemptTimeline key={attemptIndex} attempt={attempt} onPreview={setPreview} />
+          {/* Undefined when the adapter cannot capture the app console; empty when the app logged nothing. */}
+          {appConsole?.length === 0 && <p className="px-1 text-xs text-slate-500">{t.noConsole}</p>}
         </Section>
       )}
 
@@ -402,33 +402,6 @@ export function TestDetail({
               );
             })}
           </ul>
-        </Section>
-      )}
-
-      {appConsole && (
-        <Section icon={<Terminal className="size-4" />} title={t.console} count={appConsole.length}>
-          {appConsole.length === 0 ? (
-            <p className="text-sm text-slate-500">{t.noConsole}</p>
-          ) : (
-            <ul className="overflow-hidden rounded-xl border border-slate-200 font-mono text-xs dark:border-slate-800">
-              {appConsole.map((entry, i) => (
-                <li
-                  key={i}
-                  className={cx(
-                    'border-b border-slate-100 px-3 py-2 last:border-b-0 dark:border-slate-800/80',
-                    entry.level === 'error'
-                      ? 'bg-rose-50/60 text-rose-700 dark:bg-rose-500/5 dark:text-rose-300'
-                      : 'bg-amber-50/60 text-amber-800 dark:bg-amber-500/5 dark:text-amber-300',
-                  )}
-                >
-                  <span className="mr-2 font-semibold uppercase">
-                    {entry.source === 'exception' ? t.exception : entry.level}
-                  </span>
-                  <span className="break-words whitespace-pre-wrap">{entry.message}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </Section>
       )}
 

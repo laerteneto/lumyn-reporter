@@ -482,6 +482,18 @@ Each failed attempt gets a category, worked out from the error and explained in 
 `assertion`, `element` (not found, not visible or not clickable), `timeout`, `app-error` (an uncaught exception in the
 application), `network` and `other`. `categorizeFailure(error)` is exported if you want to use it in your own tools.
 
+### The timeline of a test
+
+The report shows what happened in each attempt as one timeline: the steps (commands and actions, grouped by hook),
+the errors and warnings of the application console, uncaught exceptions and screenshots, in the order they happened.
+A console error shows up right below the step that caused it, so you don't have to match times between sections.
+The buttons above the timeline hide or show each kind, for example to read only the console.
+
+Each item goes after the last step that started before it, and shows how long after the start of the attempt it
+happened. What has no time recorded goes at the end, which is the case of the screenshots Playwright takes when a
+test fails. Console messages depend on the adapter: Cypress and Vitest capture them out of the box, Playwright needs
+[its fixture](../playwright/README.md#browser-console-optional), and Jest doesn't capture the console yet.
+
 ### Likely cause and suggested fix
 
 Each failed test also gets a likely cause and a suggested fix, shown at the top of the test in the report. **There is

@@ -85,12 +85,16 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     English texts in `hintText` in `@lumyn/schema`, Portuguese in `i18n.tsx`; `FailureAnalysis.tsx` in the test
     detail), the bad practice detector (done: `practices.ts` in the core, `checkPractices` fills `test.practices` for
     Cypress and Playwright specs, using the framework of each spec's run; texts in `practiceText` in `@lumyn/schema`
-    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline, the Cypress
-    replay. The rule tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
+    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline (first part
+    done: `buildTimeline` in `packages/report/src/timeline.ts` merges the steps, the console and the screenshots of an
+    attempt by time, and `AttemptTimeline.tsx` replaced the separate steps and console sections; second part, still
+    to do: collect the requests in the Cypress and Playwright adapters and add them), the Cypress replay. The rule
+    tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
   - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
-    try them on the real providers. Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
+    try them on the real providers (the user wants this left for the very end, after everything else is done).
+    Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and
     the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
@@ -108,7 +112,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 121 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 143 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,

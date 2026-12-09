@@ -35,8 +35,12 @@ wanted, but not on the way to the launch.
    records a trace with DOM snapshots, and the report shows the command that opens it. Replay data is loaded through
    `<script>` files, because browsers block `fetch` of local files when the report is opened from disk (`file://`).
    _Phase 4._
-2. Unified timeline: commands, network, console, exceptions, screenshots, video. Today the steps, the console, the
-   screenshots and the video are shown in separate sections of a test. _Phase 4._
+2. Unified timeline: commands, network, console, exceptions, screenshots, video. _Done (Dec 2026): the first part,
+   with what Lumyn already collected. The steps, the console, the uncaught exceptions and the screenshots of an
+   attempt are one timeline in the test detail, in the order they happened, with a filter per kind
+   (`buildTimeline` in `packages/report/src/timeline.ts`, `AttemptTimeline.tsx`). Phase 4, second part: collect the
+   requests in the Cypress and Playwright adapters and add them to the timeline. The video stays in its own
+   section, with no date for syncing it to the timeline._
 3. Automatic "Why did it fail?" from heuristics (no AI). Beyond the failure category that exists today, a
    pre-analysis of each failure with a **likely root cause** and a **suggested fix**, from rules over data Lumyn
    already collects. Examples: an element not found right after a navigation points to a missing wait; an element

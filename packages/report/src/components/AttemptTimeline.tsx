@@ -1,0 +1,244 @@
+import { useMemo, useState } from 'react';
+import type { LumynAttempt, LumynStep } from '@lumyn/schema';
+import { Camera, CheckCircle2, CircleDashed, Globe, ListChecks, Terminal, TriangleAlert, XCircle } from 'lucide-react';
+import { useI18n } from '../i18n';
+import { buildTimeline, timelineCounts, type TimelineItem, type TimelineKind } from '../timeline';
+import { assetUrl, cx, formatDuration } from '../utils';
+import { RichText } from './RichText';
+
+function StepIcon({ state }: { state: LumynStep['state'] }) {
+  switch (state) {
+    case 'passed':
+      return <CheckCircle2 className="size-4 text-emerald-500" />;
+    case 'failed':
+      return <XCircle className="size-4 text-rose-500" />;
+    case 'warned':
+      return <TriangleAlert className="size-4 text-amber-500" />;
+    default:
+      return <CircleDashed className="size-4 text-slate-400" />;
+  }
+}
+
+interface Group {
+  hook?: string;
+  items: TimelineItem[];
+}
+
+function groupByHook(items: TimelineItem[]): Group[] {
+  const groups: Group[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.hook === item.hook) last.items.push(item);
+    else groups.push({ hook: item.hook, items: [item] });
+  }
+  return groups;
+}
+
+const KINDS: TimelineKind[] = ['step', 'console', 'screenshot'];
+const ROW =
+  'flex items-start gap-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0 dark:border-slate-800/80';
+const BADGE = 'mr-2 inline-block rounded px-1.5 py-px font-mono text-[11px] font-semibold uppercase';
+const offsetLabel = (ms?: number) => (ms !== undefined ? `+${formatDuration(ms)}` : '');
+
+function StepRow({ item, number }: { item: Extract<TimelineItem, { kind: 'step' }>; number?: number }) {
+  const { step } = item;
+  const system = step.kind === 'system';
+  return (
+    <li
+      data-kind="step"
+      className={cx(
+        ROW,
+        step.state === 'failed' && 'bg-rose-50 dark:bg-rose-500/10',
+        system && 'bg-slate-50/60 dark:bg-slate-900/40',
+      )}
+      title={offsetLabel(item.offsetMs) || undefined}
+    >
+      <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-[11px] text-slate-400 tabular-nums">
+        {number ?? ''}
+      </span>
+      <span className="pt-0.5">
+        {system ? <Globe className="size-4 text-slate-400" /> : <StepIcon state={step.state} />}
+      </span>
+      <span
+        className={cx('min-w-0 flex-1', step.kind === 'child' && 'pl-4')}
+        style={step.depth ? { marginLeft: step.depth * 16 } : undefined}
+      >
+        <span
+          className={cx(
+            BADGE,
+            system
+              ? 'text-slate-400'
+              : step.name === 'assert'
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                : step.name === 'step'
+                  ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+            step.state === 'failed' && 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+          )}
+        >
+          {step.name}
+        </span>
+        <RichText
+          text={step.message}
+          className={cx('break-words', system ? 'text-slate-400 italic' : 'text-slate-700 dark:text-slate-300')}
+        />
+        {step.error && step.state === 'failed' && (
+          <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
+            <RichText text={step.error} />
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
+        {step.durationMs != null && step.durationMs > 0 ? formatDuration(step.durationMs) : ''}
+      </span>
+    </li>
+  );
+}
+
+function ConsoleRow({ item }: { item: Extract<TimelineItem, { kind: 'console' }> }) {
+  const { t } = useI18n();
+  const { entry } = item;
+  const error = entry.level === 'error';
+  return (
+    <li
+      data-kind="console"
+      className={cx(ROW, error ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-amber-50/60 dark:bg-amber-500/5')}
+    >
+      <span className="w-6 shrink-0" />
+      <span className="pt-0.5">
+        <Terminal className={cx('size-4', error ? 'text-rose-500' : 'text-amber-500')} />
+      </span>
+      <span
+        className={cx(
+          'min-w-0 flex-1 font-mono text-xs',
+          error ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-300',
+        )}
+      >
+        <span className={cx(BADGE, error ? 'bg-rose-100 dark:bg-rose-500/20' : 'bg-amber-100 dark:bg-amber-500/20')}>
+          {entry.source === 'exception' ? t.exception : `${t.timelineConsole} ${entry.level}`}
+        </span>
+        <span className="break-words whitespace-pre-wrap">{entry.message}</span>
+      </span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
+    </li>
+  );
+}
+
+function ScreenshotRow({
+  item,
+  onPreview,
+}: {
+  item: Extract<TimelineItem, { kind: 'screenshot' }>;
+  onPreview: (preview: { src: string; caption: string }) => void;
+}) {
+  const { t } = useI18n();
+  const { shot } = item;
+  return (
+    <li data-kind="screenshot" className={cx(ROW, 'bg-slate-50/60 dark:bg-slate-900/40')}>
+      <span className="w-6 shrink-0" />
+      <span className="pt-0.5">
+        <Camera className="size-4 text-slate-400" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={cx(BADGE, 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}>
+          {t.timelineScreenshot}
+        </span>
+        <span className="break-words text-slate-700 dark:text-slate-300">{shot.name}</span>
+        <button
+          onClick={() => onPreview({ src: assetUrl(shot.path), caption: shot.name })}
+          className="mt-1.5 block overflow-hidden rounded-lg border border-slate-200 transition hover:border-violet-300 hover:shadow-md dark:border-slate-800"
+        >
+          <img
+            src={assetUrl(shot.path)}
+            alt={shot.name}
+            loading="lazy"
+            className="aspect-video h-24 bg-slate-100 object-cover object-top dark:bg-slate-800"
+          />
+        </button>
+      </span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
+    </li>
+  );
+}
+
+/** Steps, console messages, uncaught exceptions and screenshots of an attempt, in the order they happened. */
+export function AttemptTimeline({
+  attempt,
+  onPreview,
+}: {
+  attempt: LumynAttempt;
+  onPreview: (preview: { src: string; caption: string }) => void;
+}) {
+  const { t } = useI18n();
+  const items = useMemo(() => buildTimeline(attempt), [attempt]);
+  const counts = useMemo(() => timelineCounts(items), [items]);
+  const [hidden, setHidden] = useState<ReadonlySet<TimelineKind>>(new Set());
+
+  if (items.length === 0) {
+    return <p className="px-1 py-4 text-sm text-slate-500">{t.noSteps}</p>;
+  }
+  // Number only real commands (page loads and network events are not numbered).
+  const numbers = new Map<string, number>();
+  for (const step of attempt.steps) if (step.kind !== 'system') numbers.set(step.id, numbers.size + 1);
+
+  const labels: Record<TimelineKind, string> = {
+    step: t.steps,
+    console: t.timelineConsole,
+    screenshot: t.screenshots,
+  };
+  const toggle = (kind: TimelineKind) => {
+    const next = new Set(hidden);
+    if (!next.delete(kind)) next.add(kind);
+    setHidden(next);
+  };
+  const visible = items.filter((item) => !hidden.has(item.kind));
+  // The filter only makes sense when there is more than steps to show.
+  const filterable = counts.console + counts.screenshot > 0;
+
+  return (
+    <div className="space-y-4" data-testid="attempt-timeline">
+      {filterable && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {KINDS.filter((kind) => counts[kind] > 0).map((kind) => (
+            <button
+              key={kind}
+              onClick={() => toggle(kind)}
+              aria-pressed={!hidden.has(kind)}
+              title={t.timelineFilterHint}
+              className={cx(
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition',
+                hidden.has(kind)
+                  ? 'border-slate-200 text-slate-400 hover:text-slate-600 dark:border-slate-800 dark:hover:text-slate-300'
+                  : 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300',
+              )}
+            >
+              {labels[kind]}
+              {/* Steps: the numbered ones, like the count next to the section title. */}
+              <span className="tabular-nums opacity-70">{kind === 'step' ? numbers.size : counts[kind]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {visible.length === 0 && <p className="px-1 py-2 text-sm text-slate-500">{t.timelineEmpty}</p>}
+      {groupByHook(visible).map((group, gi) => (
+        <div key={gi}>
+          <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            <ListChecks className="size-3.5" />
+            {group.hook ?? t.testBody}
+          </p>
+          <ol className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+            {group.items.map((item) =>
+              item.kind === 'step' ? (
+                <StepRow key={item.key} item={item} number={numbers.get(item.step.id)} />
+              ) : item.kind === 'console' ? (
+                <ConsoleRow key={item.key} item={item} />
+              ) : (
+                <ScreenshotRow key={item.key} item={item} onPreview={onPreview} />
+              ),
+            )}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.6.0...v0.7.0) (2026-12-09)
+
+
+### Features
+
+* **cypress:** replay failed tests inside the report ([507941d](https://github.com/laerteneto/lumyn-reporter/commit/507941da21c929654810785dc70c9469cab66d94))
+
 ## [0.6.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 

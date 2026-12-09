@@ -158,7 +158,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   The player is rrweb's replayer UMD plus its styles, built into `dist/replay-player.js` by
   `packages/lumyn/scripts/copy-template.mjs` and copied next to a report only when it has a recording: the two
   parts appended to it need a `;` between them. rrweb's npm packages don't ship the license text, so
-  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment.
+  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment. rrweb stamps events with
+  the clock of the page, and `cy.clock()` before `cy.visit()` replaces it (every event at 0, or at the fake date):
+  `pushReplayEvent` stamps each event with the support window's `Date.now()` instead, which `cy.clock()` leaves
+  alone. With a clock, rrweb's mouse moves wait on the page's `setTimeout` until a `cy.tick()`, so a test that
+  never ticks records none (clicks and typing are still there).
 - Cypress screenshots are attached to the next `test:end` message (the failure screenshot is taken before the
   attempt ends).
 - Hook name for each step: `Cypress.state('runnable')` with `type === 'hook'` at the time of `log:added`.

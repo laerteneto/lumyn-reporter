@@ -43,6 +43,8 @@ interface AttemptBuffer {
   requests: Map<string, TrackedRequest>;
   /** Recording of the page (rrweb events) since the attempt started. */
   replay: RecordedEvent[];
+  /** Time of the last recorded event, so that a clock set back never puts an event before the previous one. */
+  replayAt: number;
   location?: { file: string; line?: number; column?: number };
   meta: LumynTestMeta;
   attachments: Array<{ name: string; contentType: string; content: string }>;
@@ -364,7 +366,11 @@ let warnedRecorder = false;
 
 function pushReplayEvent(event: RecordedEvent): void {
   if (!current || current.replay.length >= MAX_REPLAY_EVENTS) return;
-  current.replay.push(event);
+  // rrweb stamps the event with the clock of the page, which a test may replace (`cy.clock()` before `cy.visit()`
+  // freezes it at 0). The time is taken here instead, from the clock of this window, like the steps, the console
+  // and the requests: `cy.clock()` leaves it alone, and rrweb calls `emit` as soon as the event happens.
+  current.replayAt = Math.max(current.replayAt, Date.now());
+  current.replay.push({ ...event, timestamp: current.replayAt });
 }
 
 function startRecording(win: Window): void {
@@ -452,6 +458,7 @@ on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     console: [],
     requests: new Map(),
     replay: [],
+    replayAt: 0,
     location: locationOf(attrs.invocationDetails) ?? locationOf(runnable.invocationDetails),
     meta: {},
     attachments: [],

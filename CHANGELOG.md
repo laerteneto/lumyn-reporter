@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Features
+
+* show the requests of the application in the timeline of a test ([9d3136f](https://github.com/laerteneto/lumyn-reporter/commit/9d3136fd12d05c04595c50225a1e58b87f28ed71))
+
+
+### Bug Fixes
+
+* **cypress:** complete a request whose answer is reported after the test ([fbdc29f](https://github.com/laerteneto/lumyn-reporter/commit/fbdc29fa9f62c07fc667f39b7f15989cfb4c0cb5))
+
 ## [0.5.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.4.0...v0.5.0) (2026-12-09)
 
 

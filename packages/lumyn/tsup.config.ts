@@ -1,4 +1,9 @@
+import { rmSync } from 'node:fs';
 import { defineConfig } from 'tsup';
+
+// Clean here, once, before the two builds start: tsup's own `clean` runs inside one build while the other is
+// already writing to the same folder (see the note in the Cypress adapter's config).
+rmSync('dist', { recursive: true, force: true });
 
 export default defineConfig([
   {
@@ -10,7 +15,6 @@ export default defineConfig([
     dts: { resolve: [/^@lumyn\//] },
     noExternal: [/^@lumyn\//],
     shims: true,
-    clean: true,
   },
   {
     entry: { cli: 'src/cli.ts' },

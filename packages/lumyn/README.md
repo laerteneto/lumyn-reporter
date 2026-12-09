@@ -517,6 +517,46 @@ What each adapter captures:
 | Vitest     | Yes                                                                               | No (there is no browser) |
 | Jest       | Not yet                                                                           | No (there is no browser) |
 
+### Replay
+
+When a Cypress test fails, the report can play back what the page did during that attempt. Press "Play the replay"
+in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
+on each row of the timeline takes the replay to that moment, and the row the replay is at stays marked.
+
+Two links help when you hand a failure to someone else. The copy button on a step of the timeline gives a link that
+opens the report at that step, and the copy button of the player gives a link to that moment of the replay.
+
+It is not a video. Lumyn records the HTML of the page and every change to it with
+[rrweb](https://github.com/rrweb-io/rrweb), and the report rebuilds the page from that. A recording is small (a few
+kilobytes for a simple page, since it is compressed), and you can inspect the rebuilt page with the developer tools
+of your browser.
+
+Like the rest of Lumyn, it runs on your machine and sends nothing anywhere. Each recording is a file in the
+`attachments` folder of the report, and the player is `replay-player.js`, next to `index.html`. They load only when
+you press play, so keep the report folder whole when you copy or publish it.
+
+Every test is recorded, and only the attempts that failed keep their recording. Recording added about 1% to the
+run time of our Cypress demo suite; a large page that changes a lot costs more. The `replay` option of the adapter
+changes that:
+
+| `replay`       | What it does                                                    |
+| -------------- | --------------------------------------------------------------- |
+| `'on-failure'` | Records every test, keeps the attempts that failed (default)    |
+| `'always'`     | Keeps the recording of every attempt, so reports grow much more |
+| `false`        | Records nothing                                                 |
+
+What a recording holds, and what it leaves out:
+
+- It holds what the page showed: its HTML, its text and what the test typed. Password fields are masked. If your
+  pages show data you would not put in a report, set `replay: false`.
+- Styles are stored inside the recording. Images and fonts are not: the replay loads them from their original
+  addresses, so they show only while those addresses can be reached from where you open the report.
+- The content of a `<canvas>` and of frames from another site is not recorded, and shows up empty.
+- A recording stops at 50,000 events or about 25 MB before compression. The report says so when it happens.
+
+Replay is available for Cypress. Playwright already records a trace with the same kind of information, and the
+report shows the command that opens it.
+
 ### Likely cause and suggested fix
 
 Each failed test also gets a likely cause and a suggested fix, shown at the top of the test in the report. **There is

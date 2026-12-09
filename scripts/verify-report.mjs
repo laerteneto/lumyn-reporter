@@ -59,6 +59,22 @@ check(
   `console entries: expected at least ${expected.perProject.minConsole * projects}, got ${consoleEntries}`,
 );
 
+// Replays. `on-failure`: every attempt that failed has a recording the report can load, and no other attempt has.
+if (expected.replay === 'on-failure') {
+  for (const attempt of attempts) {
+    const failed = attempt.status === 'failed';
+    check(Boolean(attempt.replay) === failed, `a ${attempt.status} attempt ${failed ? 'has no' : 'has a'} replay`);
+    if (attempt.replay) {
+      check(existsSync(join(reportDir, attempt.replay.path)), `missing replay file: ${attempt.replay.path}`);
+      check(attempt.replay.events > 1, `replay with ${attempt.replay.events} event(s): ${attempt.replay.path}`);
+    }
+  }
+  check(existsSync(join(reportDir, 'replay-player.js')), 'missing replay-player.js next to the report');
+} else {
+  check(!attempts.some((a) => a.replay), 'unexpected replay in a demo that should record none');
+  check(!existsSync(join(reportDir, 'replay-player.js')), 'replay-player.js in a report without replays');
+}
+
 // A test that the expected file does not list must not get practices either: false alarms are bugs too.
 const listed = new Set((expected.tests ?? []).map((rule) => rule.title));
 for (const test of tests.filter((t) => t.practices?.length && !listed.has(t.title))) {

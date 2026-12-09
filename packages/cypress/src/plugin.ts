@@ -31,11 +31,19 @@ import {
   type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynAttempt,
+  type LumynReplay,
   type LumynRunInfo,
   type LumynSpecResult,
   type LumynTest,
 } from '@lumyn/core';
-import { PORT_KEY, type CollectorMessage, type TestEndMessage } from './shared/protocol';
+import {
+  PORT_KEY,
+  REPLAY_KEY,
+  type CollectorMessage,
+  type RecordedEvent,
+  type ReplayMode,
+  type TestEndMessage,
+} from './shared/protocol';
 
 export interface LumynOptions {
   /** Where raw results are written. Default: `lumyn-results`. */
@@ -63,6 +71,12 @@ export interface LumynOptions {
    * Use `npx lumyn gate` in CI to fail the build when it is red.
    */
   gates?: LumynGateOptions | false;
+  /**
+   * Replay: a recording of the page that plays back inside the report, step by step. `on-failure` (default) records
+   * every test and keeps the recording of the attempts that failed; `always` keeps them all; `false` records
+   * nothing. The recording holds the HTML the page showed (password fields are masked).
+   */
+  replay?: 'on-failure' | 'always' | false;
 }
 
 type PluginOn = Cypress.PluginEvents;
@@ -104,10 +118,22 @@ function errorFromDisplay(displayError: string): LumynAttempt['error'] {
   };
 }
 
+/** An attempt as the collector keeps it: the recording is written to disk on arrival, only its reference stays. */
+type StoredAttempt = TestEndMessage & { recording?: LumynReplay };
+
 /** Collects data sent by the browser side, per spec and per test attempt. */
 class Collector {
   /** spec → test key → attempts */
-  private specs = new Map<string, Map<string, TestEndMessage[]>>();
+  private specs = new Map<string, Map<string, StoredAttempt[]>>();
+
+  constructor(
+    private readonly storeReplay: (
+      events: RecordedEvent[],
+      spec: string,
+      truncated?: boolean,
+    ) => LumynReplay | undefined,
+  ) {}
+
   /** spec → test key → attempt → screenshots */
   private screenshots = new Map<string, Map<string, Map<number, LumynAttachment[]>>>();
   /**
@@ -129,6 +155,12 @@ class Collector {
       return;
     }
     this.lastSpec = message.spec;
+    const stored: StoredAttempt = message;
+    if (message.replay) {
+      // A recording can be several megabytes: write it now and let go of the events.
+      stored.recording = this.storeReplay(message.replay.events, message.spec, message.replay.truncated);
+      stored.replay = undefined;
+    }
     if (this.pendingScreenshots.length > 0) {
       const bySpec = this.screenshots.get(message.spec) ?? new Map<string, Map<number, LumynAttachment[]>>();
       this.screenshots.set(message.spec, bySpec);
@@ -137,10 +169,10 @@ class Collector {
       byTest.set(message.attempt, [...(byTest.get(message.attempt) ?? []), ...this.pendingScreenshots]);
       this.pendingScreenshots = [];
     }
-    const tests = this.specs.get(message.spec) ?? new Map<string, TestEndMessage[]>();
+    const tests = this.specs.get(message.spec) ?? new Map<string, StoredAttempt[]>();
     this.specs.set(message.spec, tests);
     const attempts = tests.get(key) ?? [];
-    attempts.push(message);
+    attempts.push(stored);
     tests.set(key, attempts);
   }
 
@@ -154,7 +186,7 @@ class Collector {
 
   take(spec: string) {
     this.pendingScreenshots = [];
-    const tests = this.specs.get(spec) ?? new Map<string, TestEndMessage[]>();
+    const tests = this.specs.get(spec) ?? new Map<string, StoredAttempt[]>();
     const screenshots = this.screenshots.get(spec) ?? new Map<string, Map<number, LumynAttachment[]>>();
     this.specs.delete(spec);
     this.screenshots.delete(spec);
@@ -223,6 +255,7 @@ function buildTests(
       console: m.console,
       requests: m.requests,
       screenshots: shots?.get(m.attempt) ?? [],
+      replay: m.recording,
       attachments: m.attachments?.map((a) => writer.writeAttachment(a.content, a.name, a.contentType, specRelative)),
     }));
 
@@ -286,7 +319,14 @@ export default async function lumyn(
   const writer = new ResultsWriter(resultsDir);
   const generatorVersion = readPackageVersion();
 
-  const collector = new Collector();
+  const collector = new Collector((events, spec, truncated) => {
+    try {
+      return writer.writeReplay(events, toPosix(spec), truncated);
+    } catch (error) {
+      console.warn('[lumyn] Could not save a replay:', error);
+      return undefined;
+    }
+  });
   const { port } = await startServer(collector);
 
   let runId = randomUUID();
@@ -377,7 +417,8 @@ export default async function lumyn(
 
   // Expose the collector port to the browser side (read there with `Cypress.expose()`).
   const exposed = config as PluginConfig & { expose?: Record<string, unknown> };
-  exposed.expose = { ...exposed.expose, [PORT_KEY]: port };
+  const replay: ReplayMode = options.replay === false ? 'off' : (options.replay ?? 'on-failure');
+  exposed.expose = { ...exposed.expose, [PORT_KEY]: port, [REPLAY_KEY]: replay };
   return config;
 }
 

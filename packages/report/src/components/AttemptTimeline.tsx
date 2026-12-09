@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LumynAttempt, LumynStep } from '@lumyn/schema';
 import {
   ArrowLeftRight,
   Camera,
+  CirclePlay,
   CheckCircle2,
   CircleDashed,
   Globe,
@@ -12,8 +13,16 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { buildTimeline, timelineCounts, type TimelineItem, type TimelineKind } from '../timeline';
+import {
+  activeItem,
+  buildTimeline,
+  itemMoment,
+  timelineCounts,
+  type TimelineItem,
+  type TimelineKind,
+} from '../timeline';
 import { assetUrl, cx, formatDuration } from '../utils';
+import { CopyButton } from './CopyButton';
 import { RichText } from './RichText';
 
 function StepIcon({ state }: { state: LumynStep['state'] }) {
@@ -46,18 +55,41 @@ function groupByHook(items: TimelineItem[]): Group[] {
 
 const KINDS: TimelineKind[] = ['step', 'request', 'console', 'screenshot'];
 const ROW =
-  'flex items-start gap-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0 dark:border-slate-800/80';
+  'group flex items-start gap-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0 dark:border-slate-800/80';
 const BADGE = 'mr-2 inline-block rounded px-1.5 py-px font-mono text-[11px] font-semibold uppercase';
+/** The row the replay is at, and the row a link pointed to. */
+const ACTIVE = 'shadow-[inset_3px_0_0_#7c3aed]';
+const LINKED = 'ring-2 ring-violet-400 ring-inset';
+
+/** What every row can carry besides its content. */
+interface RowExtras {
+  /** Buttons shown at the end of the row (go to this moment of the replay, copy a link). */
+  actions?: ReactNode;
+  active?: boolean;
+  linked?: boolean;
+}
+
 const offsetLabel = (ms?: number) => (ms !== undefined ? `+${formatDuration(ms)}` : '');
 
-function StepRow({ item, number }: { item: Extract<TimelineItem, { kind: 'step' }>; number?: number }) {
+function StepRow({
+  item,
+  number,
+  actions,
+  active,
+  linked,
+}: { item: Extract<TimelineItem, { kind: 'step' }>; number?: number } & RowExtras) {
   const { step } = item;
   const system = step.kind === 'system';
   return (
     <li
       data-kind="step"
+      data-step={number}
+      data-active={active || undefined}
+      data-linked={linked || undefined}
       className={cx(
         ROW,
+        active && ACTIVE,
+        linked && LINKED,
         step.state === 'failed' && 'bg-rose-50 dark:bg-rose-500/10',
         system && 'bg-slate-50/60 dark:bg-slate-900/40',
       )}
@@ -98,6 +130,7 @@ function StepRow({ item, number }: { item: Extract<TimelineItem, { kind: 'step' 
           </span>
         )}
       </span>
+      {actions}
       <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
         {step.durationMs != null && step.durationMs > 0 ? formatDuration(step.durationMs) : ''}
       </span>
@@ -115,7 +148,7 @@ function splitUrl(url: string): { host: string; path: string } {
   }
 }
 
-function RequestRow({ item }: { item: Extract<TimelineItem, { kind: 'request' }> }) {
+function RequestRow({ item, actions, active }: { item: Extract<TimelineItem, { kind: 'request' }> } & RowExtras) {
   const { t } = useI18n();
   const { request } = item;
   // No status: the request failed without an answer, or the test ended before the answer came.
@@ -125,7 +158,12 @@ function RequestRow({ item }: { item: Extract<TimelineItem, { kind: 'request' }>
   return (
     <li
       data-kind="request"
-      className={cx(ROW, failed ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-slate-50/60 dark:bg-slate-900/40')}
+      data-active={active || undefined}
+      className={cx(
+        ROW,
+        active && ACTIVE,
+        failed ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-slate-50/60 dark:bg-slate-900/40',
+      )}
       title={offsetLabel(item.offsetMs) || undefined}
     >
       <span className="w-6 shrink-0" />
@@ -165,6 +203,7 @@ function RequestRow({ item }: { item: Extract<TimelineItem, { kind: 'request' }>
           <span className="mt-1 block text-xs break-words text-rose-600 dark:text-rose-400">{request.error}</span>
         )}
       </span>
+      {actions}
       <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
         {request.durationMs != null && request.durationMs > 0 ? formatDuration(request.durationMs) : ''}
       </span>
@@ -172,14 +211,19 @@ function RequestRow({ item }: { item: Extract<TimelineItem, { kind: 'request' }>
   );
 }
 
-function ConsoleRow({ item }: { item: Extract<TimelineItem, { kind: 'console' }> }) {
+function ConsoleRow({ item, actions, active }: { item: Extract<TimelineItem, { kind: 'console' }> } & RowExtras) {
   const { t } = useI18n();
   const { entry } = item;
   const error = entry.level === 'error';
   return (
     <li
       data-kind="console"
-      className={cx(ROW, error ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-amber-50/60 dark:bg-amber-500/5')}
+      data-active={active || undefined}
+      className={cx(
+        ROW,
+        active && ACTIVE,
+        error ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-amber-50/60 dark:bg-amber-500/5',
+      )}
     >
       <span className="w-6 shrink-0" />
       <span className="pt-0.5">
@@ -196,6 +240,7 @@ function ConsoleRow({ item }: { item: Extract<TimelineItem, { kind: 'console' }>
         </span>
         <span className="break-words whitespace-pre-wrap">{entry.message}</span>
       </span>
+      {actions}
       <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
     </li>
   );
@@ -204,14 +249,20 @@ function ConsoleRow({ item }: { item: Extract<TimelineItem, { kind: 'console' }>
 function ScreenshotRow({
   item,
   onPreview,
+  actions,
+  active,
 }: {
   item: Extract<TimelineItem, { kind: 'screenshot' }>;
   onPreview: (preview: { src: string; caption: string }) => void;
-}) {
+} & RowExtras) {
   const { t } = useI18n();
   const { shot } = item;
   return (
-    <li data-kind="screenshot" className={cx(ROW, 'bg-slate-50/60 dark:bg-slate-900/40')}>
+    <li
+      data-kind="screenshot"
+      data-active={active || undefined}
+      className={cx(ROW, active && ACTIVE, 'bg-slate-50/60 dark:bg-slate-900/40')}
+    >
       <span className="w-6 shrink-0" />
       <span className="pt-0.5">
         <Camera className="size-4 text-slate-400" />
@@ -233,6 +284,7 @@ function ScreenshotRow({
           />
         </button>
       </span>
+      {actions}
       <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
     </li>
   );
@@ -242,14 +294,33 @@ function ScreenshotRow({
 export function AttemptTimeline({
   attempt,
   onPreview,
+  onSeek,
+  replayAt,
+  stepLink,
+  linkedStep,
 }: {
   attempt: LumynAttempt;
   onPreview: (preview: { src: string; caption: string }) => void;
+  /** With a replay: shows the moment of an item (epoch millis) in it. */
+  onSeek?: (at: number) => void;
+  /** The moment the replay is showing (epoch millis): the item it is at gets a mark. */
+  replayAt?: number;
+  /** Link that opens the report at a step, by its number. */
+  stepLink?: (step: number) => string;
+  /** The step a link pointed to: scrolled into view and outlined. */
+  linkedStep?: number;
 }) {
   const { t } = useI18n();
   const items = useMemo(() => buildTimeline(attempt), [attempt]);
   const counts = useMemo(() => timelineCounts(items), [items]);
   const [hidden, setHidden] = useState<ReadonlySet<TimelineKind>>(new Set());
+  const active = useMemo(() => activeItem(items, replayAt), [items, replayAt]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (linkedStep === undefined) return;
+    listRef.current?.querySelector(`[data-step="${linkedStep}"]`)?.scrollIntoView({ block: 'center' });
+  }, [linkedStep]);
 
   if (items.length === 0) {
     return <p className="px-1 py-4 text-sm text-slate-500">{t.noSteps}</p>;
@@ -274,7 +345,7 @@ export function AttemptTimeline({
   const filterable = counts.request + counts.console + counts.screenshot > 0;
 
   return (
-    <div className="space-y-4" data-testid="attempt-timeline">
+    <div className="space-y-4" data-testid="attempt-timeline" ref={listRef}>
       {filterable && (
         <div className="flex flex-wrap items-center gap-1.5">
           {KINDS.filter((kind) => counts[kind] > 0).map((kind) => (
@@ -305,17 +376,40 @@ export function AttemptTimeline({
             {group.hook ?? t.testBody}
           </p>
           <ol className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-            {group.items.map((item) =>
-              item.kind === 'step' ? (
-                <StepRow key={item.key} item={item} number={numbers.get(item.step.id)} />
+            {group.items.map((item) => {
+              const moment = itemMoment(item);
+              const number = item.kind === 'step' ? numbers.get(item.step.id) : undefined;
+              const extras: RowExtras = {
+                active: item.key === active,
+                linked: number !== undefined && number === linkedStep,
+                actions: (
+                  <span className="flex shrink-0 items-center opacity-40 transition group-hover:opacity-100 focus-within:opacity-100">
+                    {onSeek && moment !== undefined && (
+                      <button
+                        onClick={() => onSeek(moment)}
+                        title={t.timelineSeek}
+                        aria-label={t.timelineSeek}
+                        className="rounded-md p-1 text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                      >
+                        <CirclePlay className="size-3.5" />
+                      </button>
+                    )}
+                    {stepLink && number !== undefined && (
+                      <CopyButton text={stepLink(number)} title={t.timelineCopyStep} iconOnly />
+                    )}
+                  </span>
+                ),
+              };
+              return item.kind === 'step' ? (
+                <StepRow key={item.key} item={item} number={number} {...extras} />
               ) : item.kind === 'request' ? (
-                <RequestRow key={item.key} item={item} />
+                <RequestRow key={item.key} item={item} {...extras} />
               ) : item.kind === 'console' ? (
-                <ConsoleRow key={item.key} item={item} />
+                <ConsoleRow key={item.key} item={item} {...extras} />
               ) : (
-                <ScreenshotRow key={item.key} item={item} onPreview={onPreview} />
-              ),
-            )}
+                <ScreenshotRow key={item.key} item={item} onPreview={onPreview} {...extras} />
+              );
+            })}
           </ol>
         </div>
       ))}

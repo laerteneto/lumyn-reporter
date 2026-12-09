@@ -12,6 +12,7 @@ What you get:
 - errors with the code around the failing line, the stack trace and a copy button;
 - screenshots of every attempt, the video of each spec, the app's `console.error` and `console.warn`, uncaught
   exceptions and the requests the app made (`fetch` and XHR), all in one timeline with the steps;
+- a replay of each failed attempt: the page as it was, played back inside the report, step by step;
 - retries shown as attempts, with flaky tests detected automatically;
 - the reason behind each failure in plain words (assertion, element not found, application error…);
 - severity, owner, description, links to issues and test cases, and your own attachments for each test;
@@ -114,17 +115,18 @@ Then run `npx cypress run --browser webkit`.
 
 ## Options
 
-| Option           | Default                               | What it does                                                                                                                                                   |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec, plus attachments)                                                                                                     |
-| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                               |
-| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                      |
-| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                   |
-| `generateReport` | `true`                                | Builds the HTML report at the end of `cypress run`                                                                                                             |
-| `includeVideo`   | `true`                                | Copies spec videos into the report (needs `video: true`)                                                                                                       |
-| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                            |
-| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)  |
-| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates) |
+| Option           | Default                               | What it does                                                                                                                                                                              |
+| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec, plus attachments)                                                                                                                                |
+| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                                                          |
+| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                                                 |
+| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                                              |
+| `generateReport` | `true`                                | Builds the HTML report at the end of `cypress run`                                                                                                                                        |
+| `includeVideo`   | `true`                                | Copies spec videos into the report (needs `video: true`)                                                                                                                                  |
+| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                                       |
+| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                             |
+| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                            |
+| `replay`         | `'on-failure'`                        | Records the page and keeps the recording of failed attempts, to play back in the report. `'always'` keeps every attempt, `false` records nothing. See [Replay](../lumyn/README.md#replay) |
 
 ## CLI
 

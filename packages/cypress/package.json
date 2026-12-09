@@ -61,6 +61,7 @@
     "cypress": ">=16"
   },
   "devDependencies": {
+    "@rrweb/record": "2.4.0",
     "cypress": "16.5.0",
     "tsup": "^9.0.0"
   },

@@ -3,7 +3,7 @@ import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
 import { Overview } from './components/Overview';
 import { Summary } from './components/Summary';
-import { TestDetail } from './components/TestDetail';
+import { TestDetail, type TestTarget } from './components/TestDetail';
 import { TestList, type VisibleSpec } from './components/TestList';
 import {
   changesSince,
@@ -21,6 +21,21 @@ function readHash(): string | undefined {
   return match?.[1];
 }
 
+/**
+ * What a link asks for besides the test: an attempt, a step of its timeline, a moment of its replay.
+ * `#/test/<id>?attempt=2&step=14` or `#/test/<id>?attempt=2&t=3500` (ms into the recording).
+ */
+function readTarget(): TestTarget | undefined {
+  const query = /^#\/test\/[\w-]+\?(.+)$/.exec(location.hash)?.[1];
+  if (!query) return undefined;
+  const params = new URLSearchParams(query);
+  const number = (name: string) => {
+    const value = Number(params.get(name));
+    return params.has(name) && Number.isFinite(value) && value >= 0 ? value : undefined;
+  };
+  return { key: query, attempt: number('attempt'), step: number('step'), t: number('t') };
+}
+
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -35,6 +50,7 @@ export function App({ report }: { report: LumynReport }) {
   const changes = useMemo(() => changesSince(report.history, baseline), [report, baseline]);
   const options = useMemo(() => facetOptions(report, changes), [report, changes]);
   const [selectedId, setSelectedId] = useState<string | undefined>(readHash);
+  const [target, setTarget] = useState<TestTarget | undefined>(readTarget);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const searchRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -53,13 +69,17 @@ export function App({ report }: { report: LumynReport }) {
   }, [dark]);
 
   useEffect(() => {
-    const onHash = () => setSelectedId(readHash());
+    const onHash = () => {
+      setSelectedId(readHash());
+      setTarget(readTarget());
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const select = useCallback((id: string | undefined) => {
     setSelectedId(id);
+    setTarget(undefined);
     history.replaceState(null, '', id ? `#/test/${id}` : location.pathname + location.search);
     const main = mainRef.current;
     main?.scrollTo({ top: 0 });
@@ -152,7 +172,8 @@ export function App({ report }: { report: LumynReport }) {
           >
             {selected ? (
               <TestDetail
-                key={selected.test.id}
+                key={`${selected.test.id}|${target?.key ?? ''}`}
+                target={target}
                 test={selected.test}
                 spec={selected.spec}
                 history={report.history}

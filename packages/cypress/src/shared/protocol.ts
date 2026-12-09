@@ -2,6 +2,18 @@ import type { LumynConsoleEntry, LumynError, LumynRequest, LumynStep, LumynTestM
 
 /** Key used to expose the collector port from the Node side to the browser side. */
 export const PORT_KEY = 'lumynPort';
+/** Key used to expose the `replay` option: `on-failure`, `always` or `off`. */
+export const REPLAY_KEY = 'lumynReplay';
+
+/** When the recording of the page is kept. */
+export type ReplayMode = 'on-failure' | 'always' | 'off';
+
+/** An rrweb event: only the fields Lumyn reads. */
+export interface RecordedEvent {
+  type: number;
+  timestamp: number;
+  data?: unknown;
+}
 
 export interface TestEndMessage {
   type: 'test:end';
@@ -23,6 +35,8 @@ export interface TestEndMessage {
   meta?: LumynTestMeta;
   /** Added with `cy.lumynAttach(...)`. */
   attachments?: Array<{ name: string; contentType: string; content: string }>;
+  /** Recording of the page (rrweb events), sent only for the attempts whose recording is kept. */
+  replay?: { events: RecordedEvent[]; truncated?: boolean };
 }
 
 /**

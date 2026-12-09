@@ -34,7 +34,12 @@ wanted, but not on the way to the launch.
 1. Time-travel replay (rrweb in the AUT; by default it is kept only for failures). Cypress first: Playwright already
    records a trace with DOM snapshots, and the report shows the command that opens it. Replay data is loaded through
    `<script>` files, because browsers block `fetch` of local files when the report is opened from disk (`file://`).
-   _Phase 4._
+   _Done for Cypress (Dec 2026): the support file injects rrweb's recorder into the page, the plugin stores the
+   recording of each failed attempt as a gzipped script file (`writeReplay` in the core), and the report plays it
+   with rrweb's replayer (`replay-player.js`, copied next to the report only when there is a recording), in sync
+   with the timeline. The `replay` option: `on-failure` (default), `always`, `false`. Phase 4, next: the same replay
+   for Playwright, recorded by the optional fixture (the user asked for it in Dec 2026: the trace opens outside the
+   report and needs a command line, which leaves non-technical readers out)._
 2. Unified timeline: commands, network, console, exceptions, screenshots, video. _Done (Dec 2026). The steps, the
    requests, the console, the uncaught exceptions and the screenshots of an attempt are one timeline in the test
    detail, in the order they happened, with a filter per kind (`buildTimeline` in
@@ -174,7 +179,8 @@ wanted, but not on the way to the launch.
 17. Slack / Teams / Discord notifications. _Phase 5._
 18. Failure triage (product / test / environment) plus a link to Jira/GitHub. There is no server, so the decisions
     are kept in a file in the repository, like the quarantine. _Phase 5._
-19. Deep links. _Done: a link to a test. Phase 4, with the replay: a link to a step and to a moment in the replay._
+19. Deep links. _Done: a link to a test, to an attempt, to a step of its timeline and to a moment of its replay
+    (`#/test/<id>?attempt=2&step=14`, `#/test/<id>?attempt=2&t=3500`)._
 
 ### Experience
 
@@ -241,7 +247,8 @@ the real providers.
 Order inside Phase 4 (Dec 2026), from the smallest and surest to the biggest and riskiest, so each step ships on
 its own: the "Copy for AI" button and `failures.md` (item 4), the failure pre-analysis by rules (item 3, which then
 also goes into `failures.md`), the bad practice detector (item 7), the unified timeline (item 2) and, last, the
-Cypress replay (item 1) with links to a step and to a moment of the replay (item 19).
+Cypress replay (item 1) with links to a step and to a moment of the replay (item 19). All of these are done. What
+is left in Phase 4 is the replay for Playwright, which reuses the file format, the writer and the player.
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
@@ -317,7 +324,9 @@ They get a phase after the launch, when real use shows which ones matter.
 
 ## Risks
 
-- Report size with replay and video: record always, keep only failures, and compress.
+- Report size with replay and video: record always, keep only failures, and compress. Done for the replay: a
+  recording of the demo shop is about 3 KB gzipped (21 KB of JSON), and the player (282 KB) is copied only into
+  reports that have a recording. A recording stops at 50,000 events or 25 MB before compression.
 - Big suites. Measured in Dec 2026 with `pnpm bench:report` (12 steps per test, 20 runs of history): 5,000 tests
   give a 16 MB HTML that opens in 0.4 s; 20,000 tests give 64 MB and open in 1.2 to 1.7 s (Chromium and WebKit).
   The interface holds up; the size is what to watch when replay data arrives.
@@ -328,7 +337,9 @@ They get a phase after the launch, when real use shows which ones matter.
   Vitest's own `includeTaskLocation`, which gives the line of each test): 51% of a 0.24 s run, around 1% of a real
   suite of that size. Measured again after the requests were added (same month, 3 runs each way): Cypress +0.7%,
   Playwright within the noise (-2.6%). The demos make one request, so a suite with heavy API traffic is still to be
-  measured. Measure again when replay is added, since it records much more per test.
+  measured. Measured again with the Cypress replay recording every test (same month, 3 runs each way): +0.9% on the
+  demo and +1.1% with 50 more tests. The demo page is tiny, so an application with a large, busy page is still to
+  be measured. Measure again when the Playwright replay is added.
 - `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
   permissions, protected branches). A refused push only warns. The README has an example per provider, checked
   against a local repository only: try each one on the real provider before the launch, starting with GitHub

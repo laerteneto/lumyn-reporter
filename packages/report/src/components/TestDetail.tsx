@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { LumynReportHistory, LumynTest } from '@lumyn/schema';
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Film,
   Link2,
   ListChecks,
+  MonitorPlay,
   Paperclip,
   SlidersHorizontal,
   Tag,
@@ -22,6 +23,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { replayMarks } from '../replay';
+import { buildTimeline, itemMoment } from '../timeline';
 import { assetUrl, cx, formatDate, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
 import { HistoryDot } from './HistoryOverview';
 import { AttemptTimeline } from './AttemptTimeline';
@@ -29,6 +32,7 @@ import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
 import { FailureAnalysis } from './FailureAnalysis';
 import { Lightbox } from './Lightbox';
+import { ReplayPlayer } from './ReplayPlayer';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
 import { TestPractices } from './TestPractices';
 import { TestTimeline } from './TestTimeline';
@@ -60,14 +64,26 @@ function Section({
   );
 }
 
+/** What a link asked for inside a test: an attempt (1-based), a step of its timeline, a moment of its replay. */
+export interface TestTarget {
+  /** Changes with the link, so following another link to the same test starts over. */
+  key: string;
+  attempt?: number;
+  step?: number;
+  /** Ms into the recording. */
+  t?: number;
+}
+
 export function TestDetail({
   test,
   spec,
   history,
   aiText,
+  target,
   onBack,
 }: {
   test: LumynTest;
+  target?: TestTarget;
   spec: ReportSpec;
   history?: LumynReportHistory;
   /** The failure as text for the user's AI assistant (failed and flaky tests). */
@@ -76,10 +92,36 @@ export function TestDetail({
 }) {
   const { t, locale } = useI18n();
   const testHistory = history?.tests[test.id];
-  const [attemptIndex, setAttemptIndex] = useState(Math.max(test.attempts.length - 1, 0));
+  const lastAttempt = Math.max(test.attempts.length - 1, 0);
+  const targetAttempt = target?.attempt ? Math.min(target.attempt - 1, lastAttempt) : lastAttempt;
+  const [attemptIndex, setAttemptIndex] = useState(targetAttempt);
   const [preview, setPreview] = useState<{ src: string; caption: string } | null>(null);
+  // The replay: where to go (asked by a link or by a click on the timeline) and where it is.
+  const [seek, setSeek] = useState<{ offset: number; nonce: number } | undefined>(
+    target?.t !== undefined ? { offset: target.t, nonce: 1 } : undefined,
+  );
+  const [replayOffset, setReplayOffset] = useState<number | undefined>(undefined);
 
   const attempt = test.attempts[attemptIndex];
+  const replay = attempt?.replay;
+  const marks = useMemo(
+    () =>
+      attempt && replay
+        ? replayMarks(
+            buildTimeline(attempt)
+              .filter((item) => item.kind === 'step')
+              .map(itemMoment),
+            replay,
+          )
+        : [],
+    [attempt, replay],
+  );
+  const openAttempt = (index: number) => {
+    setAttemptIndex(index);
+    setSeek(undefined);
+    setReplayOffset(undefined);
+  };
+  const attemptLink = `${location.href.split('#')[0]}#/test/${test.id}?attempt=${attemptIndex + 1}`;
   const appConsole = attempt?.console;
   const videos = attempt?.attachments?.filter((a) => a.contentType.startsWith('video/')) ?? [];
   const files = attempt?.attachments?.filter((a) => !a.contentType.startsWith('video/')) ?? [];
@@ -264,7 +306,7 @@ export function TestDetail({
           {test.attempts.map((a, i) => (
             <button
               key={i}
-              onClick={() => setAttemptIndex(i)}
+              onClick={() => openAttempt(i)}
               className={cx(
                 'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                 i === attemptIndex
@@ -328,13 +370,38 @@ export function TestDetail({
         </Section>
       )}
 
+      {replay && (
+        <Section icon={<MonitorPlay className="size-4" />} title={t.replayTitle}>
+          <ReplayPlayer
+            key={replay.id}
+            replay={replay}
+            marks={marks}
+            seek={seek}
+            onTime={setReplayOffset}
+            momentLink={(offset) => `${attemptLink}&t=${offset}`}
+          />
+        </Section>
+      )}
+
       {attempt && (
         <Section
           icon={<ListChecks className="size-4" />}
           title={t.timelineTitle}
           count={attempt.steps.filter((s) => s.kind !== 'system').length}
         >
-          <AttemptTimeline key={attemptIndex} attempt={attempt} onPreview={setPreview} />
+          <AttemptTimeline
+            key={attemptIndex}
+            attempt={attempt}
+            onPreview={setPreview}
+            onSeek={
+              replay
+                ? (at) => setSeek((last) => ({ offset: at - replay.startedAt, nonce: (last?.nonce ?? 0) + 1 }))
+                : undefined
+            }
+            replayAt={replay && replayOffset !== undefined ? replay.startedAt + replayOffset : undefined}
+            stepLink={(step) => `${attemptLink}&step=${step}`}
+            linkedStep={attemptIndex === targetAttempt ? target?.step : undefined}
+          />
           {/* Undefined when the adapter cannot capture the app console; empty when the app logged nothing. */}
           {appConsole?.length === 0 && <p className="px-1 text-xs text-slate-500">{t.noConsole}</p>}
         </Section>

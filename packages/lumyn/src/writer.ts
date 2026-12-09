@@ -1,8 +1,16 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import type { LumynAttachment, LumynEnvironment, LumynRunInfo, LumynSpecResult, LumynStatus } from '@lumyn/schema';
+import type {
+  LumynAttachment,
+  LumynEnvironment,
+  LumynReplay,
+  LumynRunInfo,
+  LumynSpecResult,
+  LumynStatus,
+} from '@lumyn/schema';
 import { stableId, toPosix } from './ids.js';
+import { encodeReplay, isPlayable, type ReplayEvent } from './replay.js';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -172,6 +180,26 @@ export class ResultsWriter {
     const { file, path } = this.target(scope, fileName);
     writeFileSync(file, content);
     return { name, path, contentType };
+  }
+
+  /**
+   * Writes a recording of the page (rrweb events) as a script file the report can load. Returns nothing when the
+   * events cannot be played (no snapshot of the page among them).
+   */
+  writeReplay(events: ReplayEvent[], scope: string, truncated = false): LumynReplay | undefined {
+    if (!isPlayable(events)) return undefined;
+    const { file, path } = this.target(scope, 'replay.js');
+    const id = `${this.prefix}-${this.counter}`;
+    writeFileSync(file, encodeReplay(id, events));
+    const startedAt = events[0].timestamp;
+    return {
+      id,
+      path,
+      startedAt,
+      durationMs: Math.max(0, events[events.length - 1].timestamp - startedAt),
+      events: events.length,
+      truncated: truncated || undefined,
+    };
   }
 
   writeSpec(spec: LumynSpecResult): void {

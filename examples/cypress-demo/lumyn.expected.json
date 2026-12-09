@@ -1,5 +1,6 @@
 {
   "noCodeFrameBrowsers": ["webkit"],
+  "replay": "on-failure",
   "perProject": {
     "total": 11,
     "passed": 6,

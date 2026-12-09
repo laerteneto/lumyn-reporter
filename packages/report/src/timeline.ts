@@ -69,6 +69,38 @@ export function buildTimeline(attempt: LumynAttempt): TimelineItem[] {
   return items;
 }
 
+/**
+ * When what an item shows was on the page (epoch millis): the end of a step or of a request, the time of a console
+ * message or of a screenshot. This is where the replay goes when the reader picks the item.
+ */
+export function itemMoment(item: TimelineItem): number | undefined {
+  switch (item.kind) {
+    case 'step':
+      return item.step.startedAt > 0 ? item.step.startedAt + (item.step.durationMs ?? 0) : undefined;
+    case 'request':
+      return item.request.startedAt > 0 ? item.request.startedAt + (item.request.durationMs ?? 0) : undefined;
+    case 'console':
+      return item.entry.timestamp || undefined;
+    case 'screenshot':
+      return item.shot.takenAt || undefined;
+  }
+}
+
+/** The item the replay is at: the last one whose moment has passed. */
+export function activeItem(items: TimelineItem[], at: number | undefined): string | undefined {
+  if (at === undefined) return undefined;
+  let active: string | undefined;
+  let latest = -Infinity;
+  for (const item of items) {
+    const moment = itemMoment(item);
+    if (moment !== undefined && moment <= at && moment >= latest) {
+      latest = moment;
+      active = item.key;
+    }
+  }
+  return active;
+}
+
 /** How many items of each kind the timeline has (system steps such as page loads count as steps). */
 export function timelineCounts(items: TimelineItem[]): Record<TimelineKind, number> {
   const counts: Record<TimelineKind, number> = { step: 0, request: 0, console: 0, screenshot: 0 };

@@ -9,12 +9,15 @@ export function CopyButton({
   title,
   className,
   testId,
+  iconOnly,
 }: {
   text: string;
   label?: string;
   title?: string;
   className?: string;
   testId?: string;
+  /** Only the icon, for buttons repeated on many rows. Give it a `title`: it is also its accessible name. */
+  iconOnly?: boolean;
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -36,14 +39,16 @@ export function CopyButton({
     <button
       onClick={copy}
       title={title}
+      aria-label={iconOnly ? title : undefined}
       data-testid={testId}
       className={cx(
-        'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+        'inline-flex items-center gap-1 rounded-md text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+        iconOnly ? 'p-1' : 'px-2 py-1',
         className,
       )}
     >
       {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-      {copied ? t.copied : (label ?? t.copy)}
+      {!iconOnly && (copied ? t.copied : (label ?? t.copy))}
     </button>
   );
 }

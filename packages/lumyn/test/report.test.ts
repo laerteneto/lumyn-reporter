@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DATA_PLACEHOLDER,
@@ -74,6 +75,43 @@ describe('ResultsWriter', () => {
     const one = new ResultsWriter(tempDir()).copyAttachment(source, 'same-scope')!;
     const two = new ResultsWriter(tempDir()).copyAttachment(source, 'same-scope')!;
     expect(one.path).not.toBe(two.path);
+  });
+});
+
+describe('ResultsWriter.writeReplay', () => {
+  // rrweb event types: 4 is the size and address of the page, 2 a snapshot of it, 3 a change.
+  const events = [
+    { type: 4, timestamp: 1_000, data: { href: 'http://localhost/', width: 800, height: 600 } },
+    { type: 2, timestamp: 1_005, data: { node: { type: 0, childNodes: [], id: 1 } } },
+    { type: 3, timestamp: 2_500, data: { source: 0, texts: [{ id: 7, value: '</script>"\\' }] } },
+  ];
+
+  it('writes a script that hands the gzipped events to the report, and says what it holds', () => {
+    const dir = tempDir();
+    const replay = new ResultsWriter(dir).writeReplay(events, 'cart.cy.js')!;
+    expect(replay).toMatchObject({ startedAt: 1_000, durationMs: 1_500, events: 3 });
+    expect(replay.truncated).toBeUndefined();
+    expect(replay.path).toMatch(/^attachments\/[\w-]+\/[\w-]+-replay\.js$/);
+
+    const script = readFileSync(join(dir, replay.path), 'utf8');
+    const match = /^window\.__lumynReplay&&window\.__lumynReplay\("([^"]+)","([A-Za-z0-9+/=]+)"\);\n$/.exec(script)!;
+    expect(match[1]).toBe(replay.id);
+    expect(JSON.parse(gunzipSync(Buffer.from(match[2], 'base64')).toString('utf8'))).toEqual(events);
+  });
+
+  it('gives each recording its own id and marks a truncated one', () => {
+    const writer = new ResultsWriter(tempDir());
+    const first = writer.writeReplay(events, 'cart.cy.js')!;
+    const second = writer.writeReplay(events, 'cart.cy.js', true)!;
+    expect(second.id).not.toBe(first.id);
+    expect(second.truncated).toBe(true);
+  });
+
+  it('writes nothing when there is no snapshot of the page to play from', () => {
+    const dir = tempDir();
+    expect(new ResultsWriter(dir).writeReplay([events[0], events[2]], 'cart.cy.js')).toBeUndefined();
+    expect(new ResultsWriter(dir).writeReplay([], 'cart.cy.js')).toBeUndefined();
+    expect(existsSync(join(dir, 'attachments'))).toBe(false);
   });
 });
 
@@ -285,6 +323,28 @@ describe('writeReport', () => {
         expect(existsSync(join(out, shotFile.path))).toBe(true);
     }
     expect(existsSync(join(out, 'report.json'))).toBe(true);
+  });
+
+  it('copies the replay player only into a report that has a recording', () => {
+    const template = `<html><script id="lumyn-data" type="application/json">${DATA_PLACEHOLDER}</script></html>`;
+    const player = join(tempDir(), 'player.js');
+    writeFileSync(player, '/* player */');
+    const snapshot = [{ type: 2, timestamp: 1_000, data: {} }];
+
+    const withReplay = tempDir();
+    const writer = new ResultsWriter(withReplay);
+    const replay = writer.writeReplay(snapshot, 'a.cy.js')!;
+    writer.writeSpec(spec('a.cy.js', [makeTest('t', { attempts: [attempt({ status: 'failed', replay })] })]));
+    const out = tempDir();
+    writeReport({ resultsDir: withReplay, outDir: out, templateHtml: template, replayPlayerFile: player });
+    expect(readFileSync(join(out, 'replay-player.js'), 'utf8')).toBe('/* player */');
+    expect(existsSync(join(out, replay.path))).toBe(true);
+
+    // The next run has no recording: the player left by the previous report goes away.
+    const without = tempDir();
+    new ResultsWriter(without).writeSpec(spec('a.cy.js', [makeTest('t')]));
+    writeReport({ resultsDir: without, outDir: out, templateHtml: template, replayPlayerFile: player });
+    expect(existsSync(join(out, 'replay-player.js'))).toBe(false);
   });
 
   it('rejects a template without the data placeholder', () => {

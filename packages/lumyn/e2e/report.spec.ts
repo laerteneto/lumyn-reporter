@@ -46,6 +46,31 @@ function makeTest(spec: string, title: string, overrides: Partial<LumynTest> = {
 }
 
 /**
+ * A tiny rrweb recording, written by hand: a page with a heading, whose text changes after 120 ms. Event types: 4 is
+ * the size and address of the page, 2 a snapshot of it, 3 a change (source 0: the DOM). Node types: 0 document,
+ * 1 doctype, 2 element, 3 text.
+ */
+function recording(start: number) {
+  const element = (id: number, tagName: string, childNodes: unknown[], attributes = {}) => ({
+    type: 2,
+    tagName,
+    attributes,
+    childNodes,
+    id,
+  });
+  const heading = element(6, 'h1', [{ type: 3, textContent: 'Total: 26.3', id: 7 }], { id: 'total' });
+  const html = element(3, 'html', [element(4, 'head', []), element(5, 'body', [heading])]);
+  const node = { type: 0, childNodes: [{ type: 1, name: 'html', publicId: '', systemId: '', id: 2 }, html], id: 1 };
+  const change = (value: string) => ({ source: 0, texts: [{ id: 7, value }], attributes: [], removes: [], adds: [] });
+  return [
+    { type: 4, timestamp: start, data: { href: 'http://localhost:3000/cart', width: 800, height: 400 } },
+    { type: 2, timestamp: start + 1, data: { node, initialOffset: { left: 0, top: 0 } } },
+    { type: 3, timestamp: start + 120, data: change('Total: 27.1') },
+    { type: 3, timestamp: start + 300, data: change('Total: 27.1 (final)') },
+  ];
+}
+
+/**
  * Three runs of a small suite, so the report has history: the cart test passes, then fails, then fails again with the
  * same error. Returns the `file://` URL of the report of the last run.
  */
@@ -118,6 +143,8 @@ function generateReport(): { url: string; failedId: string } {
                 },
               ],
               screenshots: [writer.copyAttachment(shot, 'cart.cy.js', { name: 'failure' })!],
+              // A recording of the page: the total shows 26.3, then changes to 27.1 before the step fails.
+              replay: writer.writeReplay(recording(1_800_000_600_000), 'cart.cy.js'),
             }),
       ],
     });
@@ -323,6 +350,59 @@ test('shows steps, requests, console and screenshots of a test in one timeline, 
   await page.getByRole('button', { name: 'pt', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Linha do tempo/ })).toBeVisible();
   await expect(timeline.getByRole('button', { name: /^Requisições/ })).toBeVisible();
+  await page.getByRole('button', { name: 'en', exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
+test('plays the replay of a failed attempt inside the report, step by step', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  const player = page.getByTestId('replay-player');
+  const recorded = player.frameLocator('iframe').locator('#total');
+  // Nothing loads until the reader asks for it.
+  await expect(player).toHaveAttribute('data-state', 'idle');
+  await player.getByRole('button', { name: 'Play the replay' }).click();
+  await expect(player).toHaveAttribute('data-state', 'ready');
+  await expect(recorded).toHaveText('Total: 26.3');
+
+  // "Next step" goes to the end of the step that failed (140 ms in), after the total changed.
+  const timeline = page.getByTestId('attempt-timeline');
+  await player.getByRole('button', { name: 'Next step' }).click();
+  await expect(recorded).toHaveText('Total: 27.1');
+  await expect(page.getByTestId('replay-time')).toHaveText('140 ms / 300 ms');
+  await expect(timeline.locator('li[data-active]')).toContainText('#total');
+
+  // A row of the timeline takes the replay to its moment: the first request ended at 55 ms.
+  await timeline.locator('li').first().getByRole('button', { name: 'Show this moment in the replay' }).click();
+  await expect(recorded).toHaveText('Total: 26.3');
+  await expect(timeline.locator('li[data-active]')).toContainText('/cart?user=ana');
+
+  // Playing reaches the end.
+  await player.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(recorded).toHaveText('Total: 27.1 (final)');
+  await expect(page.getByTestId('replay-time')).toHaveText('300 ms / 300 ms');
+  expect(errors).toEqual([]);
+});
+
+test('opens a link to a moment of the replay and a link to a step', async ({ page }) => {
+  const errors = watchErrors(page);
+  // A moment: the replay loads by itself and stops there.
+  await page.goto(`${report.url}#/test/${report.failedId}?attempt=1&t=200`);
+  const player = page.getByTestId('replay-player');
+  await expect(player).toHaveAttribute('data-state', 'ready');
+  await expect(player.frameLocator('iframe').locator('#total')).toHaveText('Total: 27.1');
+  await expect(page.getByTestId('replay-time')).toHaveText('200 ms / 300 ms');
+
+  // A step: the timeline shows it outlined. The replay stays unloaded.
+  await page.goto(`${report.url}#/test/${report.failedId}?attempt=1&step=1`);
+  await expect(page.getByTestId('attempt-timeline').locator('li[data-linked]')).toContainText('#total');
+  await expect(page.getByTestId('replay-player')).toHaveAttribute('data-state', 'idle');
+
+  // The buttons give those links.
+  const stepLink = page.getByTestId('attempt-timeline').getByRole('button', { name: 'Copy a link to this step' });
+  await expect(stepLink).toHaveCount(1);
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Reproduzir o replay' })).toBeVisible();
   await page.getByRole('button', { name: 'en', exact: true }).click();
   expect(errors).toEqual([]);
 });

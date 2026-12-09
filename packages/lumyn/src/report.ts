@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import {
   SCHEMA_VERSION,
@@ -13,6 +13,7 @@ import {
 } from '@lumyn/schema';
 import { analyzeFailures } from './analysis.js';
 import { checkPractices } from './practices.js';
+import { REPLAY_PLAYER_FILE, replayPlayerPath } from './replay.js';
 import { categorizeFailure } from './categories.js';
 import { groupFailures } from './grouping.js';
 import { readGitHistory, saveGitHistory } from './history-git.js';
@@ -285,6 +286,8 @@ export interface WriteReportOptions extends BuildReportOptions {
   outDir: string;
   /** Contents of the report UI (single HTML file containing {@link DATA_PLACEHOLDER}). Default: the built-in UI. */
   templateHtml?: string;
+  /** The replay player to copy next to a report that has recordings. Default: the one shipped in the package. */
+  replayPlayerFile?: string;
   /**
    * History between runs: trends, flaky score, "since last run". Adapters turn it on by default with a local file
    * (`.lumyn/history.json` in the project); `false` turns it off. `root` is the project folder: relative paths and
@@ -400,6 +403,16 @@ export function writeReport(options: WriteReportOptions): { report: LumynReport;
     if (existsSync(attachments)) {
       cpSync(attachments, join(options.outDir, 'attachments'), { recursive: true });
     }
+  }
+
+  // The replay player is a file of its own, so reports without a recording don't carry it.
+  const playerFile = join(options.outDir, REPLAY_PLAYER_FILE);
+  rmSync(playerFile, { force: true });
+  const hasReplay = report.specs.some((spec) => spec.tests.some((test) => test.attempts.some((a) => a.replay)));
+  if (hasReplay) {
+    const player = options.replayPlayerFile ?? replayPlayerPath();
+    if (existsSync(player)) copyFileSync(player, playerFile);
+    else console.warn('[lumyn] The replay player is missing from the package: recordings will not play.');
   }
 
   const templateHtml = options.templateHtml ?? readFileSync(templatePath(), 'utf8');

@@ -18,6 +18,7 @@ export * from './history-git.js';
 export * from './ids.js';
 export * from './quality.js';
 export * from './stats.js';
+export * from './replay.js';
 export * from './report.js';
 export * from './runtime.js';
 export * from './writer.js';

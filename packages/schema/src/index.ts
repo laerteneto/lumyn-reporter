@@ -84,6 +84,25 @@ export interface LumynRequest {
   stubbed?: boolean;
 }
 
+/**
+ * A recording of the page during an attempt (rrweb events), played back inside the report. The events live in a
+ * script file next to the report, because a browser refuses to `fetch` local files when the report is opened from
+ * disk.
+ */
+export interface LumynReplay {
+  /** Id the script file registers its recording under. */
+  id: string;
+  /** Path of the script file, relative to the results/report directory (always forward slashes). */
+  path: string;
+  /** Epoch millis of the first event. */
+  startedAt: number;
+  durationMs: number;
+  /** Number of recorded events. */
+  events: number;
+  /** The recording reached the size limit and stops before the end of the attempt. */
+  truncated?: boolean;
+}
+
 export interface LumynConsoleEntry {
   level: 'error' | 'warn' | 'info' | 'log';
   /** `app` = console of the application under test; `exception` = uncaught exception thrown by the app. */
@@ -134,6 +153,8 @@ export interface LumynAttempt {
    */
   requests?: LumynRequest[];
   screenshots: LumynAttachment[];
+  /** Recording of the page, when the adapter made one and kept it (by default, only for failed attempts). */
+  replay?: LumynReplay;
   /** Other files produced by the attempt: videos, traces, logs… */
   attachments?: LumynAttachment[];
   /** Filled by the `lumyn` core when the attempt has an error. */

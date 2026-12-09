@@ -18,7 +18,8 @@ import type {
   LumynStepState,
   LumynTestMeta,
 } from '@lumyn/core';
-import { PORT_KEY, type CollectorMessage } from './shared/protocol';
+import recorderSource from 'virtual:rrweb-record';
+import { PORT_KEY, REPLAY_KEY, type CollectorMessage, type RecordedEvent, type ReplayMode } from './shared/protocol';
 
 const MAX_TEXT = 2000;
 const MAX_STEPS = 2000;
@@ -26,6 +27,9 @@ const MAX_CONSOLE = 300;
 const MAX_REQUESTS = 300;
 const MAX_URL = 500;
 const MAX_ATTACHMENT = 1_000_000;
+/** Limits of one recording. A page that changes all the time could otherwise fill the memory of the browser. */
+const MAX_REPLAY_EVENTS = 50_000;
+const MAX_REPLAY_CHARS = 25_000_000;
 
 interface AttemptBuffer {
   testId: string;
@@ -37,6 +41,8 @@ interface AttemptBuffer {
   console: LumynConsoleEntry[];
   /** Request logs of the Command Log, by log id: the last attributes seen and the live log. */
   requests: Map<string, TrackedRequest>;
+  /** Recording of the page (rrweb events) since the attempt started. */
+  replay: RecordedEvent[];
   location?: { file: string; line?: number; column?: number };
   meta: LumynTestMeta;
   attachments: Array<{ name: string; contentType: string; content: string }>;
@@ -335,6 +341,102 @@ function attemptOf(attrs: TestAttrs, runnable: MochaRunnable): number {
   return 0;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Replay: rrweb records the page of the application, and the recording of a failed attempt goes to the report.
+// ---------------------------------------------------------------------------------------------------------------
+
+function replayMode(): ReplayMode {
+  try {
+    const value = (Cypress as unknown as { expose: (key: string) => unknown }).expose(REPLAY_KEY);
+    return value === 'always' || value === 'off' ? value : 'on-failure';
+  } catch {
+    return 'on-failure';
+  }
+}
+
+interface Recorder {
+  record: ((options: Record<string, unknown>) => unknown) & { takeFullSnapshot?: (isCheckout?: boolean) => void };
+}
+
+/** The window being recorded and its recorder. A new page (visit, reload, navigation) gets a new one. */
+let recording: { win: Window; recorder: Recorder } | undefined;
+let warnedRecorder = false;
+
+function pushReplayEvent(event: RecordedEvent): void {
+  if (!current || current.replay.length >= MAX_REPLAY_EVENTS) return;
+  current.replay.push(event);
+}
+
+function startRecording(win: Window): void {
+  if (replayMode() === 'off') return;
+  try {
+    // The recorder must run inside the page it records. It is evaluated there and its global is removed at once,
+    // so the application never sees it.
+    const page = win as unknown as { eval: (code: string) => unknown; rrwebRecord?: Recorder };
+    (0, page.eval)(recorderSource);
+    const recorder = page.rrwebRecord;
+    delete page.rrwebRecord;
+    if (!recorder) return;
+    recording = { win, recorder };
+    recorder.record({
+      // Only the page being recorded now: one left behind by the previous test may still send events.
+      emit: (event: RecordedEvent) => {
+        if (recording?.win === win) pushReplayEvent(event);
+      },
+      // Start as soon as the HTML is parsed: waiting for `load` would miss what happens while images come in.
+      recordAfter: 'DOMContentLoaded',
+      maskInputOptions: { password: true },
+      // Canvas content and fonts make recordings much heavier.
+      recordCanvas: false,
+      collectFonts: false,
+    });
+  } catch (error) {
+    // For example a Content Security Policy that forbids `eval`. The test must go on without the recording.
+    if (!warnedRecorder) {
+      warnedRecorder = true;
+      console.warn('[lumyn] The page could not be recorded for the replay:', error);
+    }
+  }
+}
+
+/**
+ * What to do with the page that is open when an attempt starts. By default Cypress clears the page before each test
+ * (`testIsolation`), so its recording ends there: showing the previous test at the start of this one would mislead.
+ * When the page stays open from one test to the next (`testIsolation: false`), the attempt needs a snapshot of the
+ * whole page to start from, and asks the recorder for a fresh one.
+ */
+function snapshotOpenPage(): void {
+  if (!recording) return;
+  try {
+    const kept = (Cypress.config as unknown as (key: string) => unknown)('testIsolation') === false;
+    const open = (Cypress as unknown as { state: (key: string) => unknown }).state('window');
+    if (kept && open === recording.win && recording.win.document?.documentElement?.isConnected) {
+      recording.recorder.record.takeFullSnapshot?.(true);
+    } else {
+      recording = undefined;
+    }
+  } catch {
+    recording = undefined;
+  }
+}
+
+/** The recording to send with an attempt, cut to the size limit. A recording without events is not sent. */
+function replayOf(
+  events: RecordedEvent[],
+  failed: boolean,
+): { events: RecordedEvent[]; truncated?: boolean } | undefined {
+  const mode = replayMode();
+  if (events.length === 0 || mode === 'off' || (mode === 'on-failure' && !failed)) return undefined;
+  let kept = events;
+  let truncated = events.length >= MAX_REPLAY_EVENTS;
+  // Halve until it fits: the start of the recording has the snapshot the player needs.
+  while (kept.length > 1 && JSON.stringify(kept).length > MAX_REPLAY_CHARS) {
+    kept = kept.slice(0, Math.ceil(kept.length / 2));
+    truncated = true;
+  }
+  return { events: kept, truncated: truncated || undefined };
+}
+
 const on = Cypress.on.bind(Cypress) as (event: string, fn: (...args: any[]) => unknown) => void;
 
 on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
@@ -349,10 +451,12 @@ on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     stepIndex: new Map(),
     console: [],
     requests: new Map(),
+    replay: [],
     location: locationOf(attrs.invocationDetails) ?? locationOf(runnable.invocationDetails),
     meta: {},
     attachments: [],
   };
+  snapshotOpenPage();
 });
 
 on('log:added', (attrs: LogAttrs, log?: LiveLog) => {
@@ -363,6 +467,7 @@ on('log:changed', (attrs: LogAttrs) => {
 });
 
 on('window:before:load', (win: Window & { console: Console }) => {
+  startRecording(win);
   const levels = ['error', 'warn'] as const;
   for (const level of levels) {
     const original = win.console[level];
@@ -434,6 +539,7 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     location: locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
     meta: buffer && Object.keys(buffer.meta).length > 0 ? buffer.meta : undefined,
     attachments: buffer && buffer.attachments.length > 0 ? buffer.attachments : undefined,
+    replay: buffer ? replayOf(buffer.replay, attrs.state === 'failed') : undefined,
   });
 
   if (buffer === current) current = undefined;

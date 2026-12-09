@@ -88,14 +88,19 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline (done:
     `buildTimeline` in `packages/report/src/timeline.ts` merges the steps, the requests, the console and the
     screenshots of an attempt by time, and `AttemptTimeline.tsx` replaced the separate steps and console sections;
-    `attempt.requests` holds method, URL, status and times, never headers or bodies), the Cypress replay. The rule
+    `attempt.requests` holds method, URL, status and times, never headers or bodies), the Cypress replay (done:
+    `attempt.replay` points to a gzipped script file written by `ResultsWriter.writeReplay`; `ReplayPlayer.tsx`
+    plays it with rrweb's replayer and stays in sync with the timeline; links to a step and to a moment of the
+    replay), and the Playwright replay (still to do: the user asked for it right after Cypress, recorded by the
+    optional fixture and reusing the file format, the writer and the player). The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
   - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
     try them on the real providers (the user wants this left for the very end, after everything else is done).
     Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
-    PLAN.md › Risks) and is under 5%: measure it again with `pnpm bench:overhead` when replay is added. README images and
+    PLAN.md › Risks) and is under 5%, the Cypress replay included (about 1%): measure it again with
+    `pnpm bench:overhead` when the Playwright replay is added. README images and
     the comparison table are Phase 7, the last one.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
@@ -106,13 +111,14 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     and 90 days without a run before cleanup (both configurable), a failure never breaks the test run, and the CLI
     gets the same option. The report embeds the 30 most recent runs of each test. Publishing the report on Pages is
     a docs recipe, not an option in the code (no `branch: 'gh-pages'`).
-  - **After the launch:** Phase 4 has the replay (Cypress first), the network timeline, the bad practice detector,
+  - **After the launch:** Phase 4 has the replay (Cypress first, then Playwright), the network timeline, the bad
+    practice detector,
     the failure pre-analysis (likely root cause and suggested fix, from static rules, no AI) and the hand-off to the
     user's own AI (a "Copy for AI" button and a `failures.md` file next to the report). Phase 5 is team features,
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 147 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 158 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
@@ -142,6 +148,17 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - **Playwright requests** come from the same optional fixture as the console (`context.on('request' | 'response' |
 'requestfinished' | 'requestfailed')`), sent to the reporter as the `lumyn-network` attachment. `fetch`/XHR are
   always kept; other resource types only when they fail, and cancelled loads (`ERR_ABORTED`) are ignored.
+- **Replay (rrweb 2)**. The recorder has to run inside the page of the application, which is another window than
+  the support file's: its UMD build is embedded in the support bundle as a string (the `virtual:rrweb-record`
+  import, resolved by an esbuild plugin in `packages/cypress/tsup.config.ts` and typed in `src/virtual.d.ts`),
+  evaluated in the page on `window:before:load`, and its global is deleted at once. A page left open by the
+  previous test is dropped, unless `testIsolation` is `false`: then the attempt asks for a fresh full snapshot.
+  The plugin writes each recording on arrival (`Collector` keeps only the reference) as
+  `window.__lumynReplay(id, "<base64 gzip>")`, loaded by a `<script>` tag because `fetch` is blocked on `file://`.
+  The player is rrweb's replayer UMD plus its styles, built into `dist/replay-player.js` by
+  `packages/lumyn/scripts/copy-template.mjs` and copied next to a report only when it has a recording: the two
+  parts appended to it need a `;` between them. rrweb's npm packages don't ship the license text, so
+  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment.
 - Cypress screenshots are attached to the next `test:end` message (the failure screenshot is taken before the
   attempt ends).
 - Hook name for each step: `Cypress.state('runnable')` with `type === 'hook'` at the time of `log:added`.

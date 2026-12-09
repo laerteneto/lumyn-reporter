@@ -3,16 +3,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
-import lumyn from '../src/plugin';
+import lumyn, { type LumynOptions } from '../src/plugin';
 import type { CollectorMessage, TestEndMessage } from '../src/shared/protocol';
 
 type Handler = (...args: any[]) => any;
 
-async function setup() {
+async function setup(options: LumynOptions = {}) {
   const projectRoot = mkdtempSync(join(tmpdir(), 'lumyn-cy-'));
   const handlers = new Map<string, Handler>();
   const on = (event: string, handler: Handler) => handlers.set(event, handler);
-  const config = await lumyn(on as any, { projectRoot, version: '16.5.0', env: {} } as any, { generateReport: false });
+  const config = await lumyn(on as any, { projectRoot, version: '16.5.0', env: {} } as any, {
+    generateReport: false,
+    ...options,
+  });
   const port = (config as any).expose.lumynPort as number;
   const send = async (message: CollectorMessage) => {
     const response = await fetch(`http://127.0.0.1:${port}/event`, {
@@ -22,7 +25,7 @@ async function setup() {
     });
     expect(response.status).toBe(204);
   };
-  return { projectRoot, handlers, send, port, resultsDir: join(projectRoot, 'lumyn-results') };
+  return { projectRoot, handlers, send, port, config, resultsDir: join(projectRoot, 'lumyn-results') };
 }
 
 const base = (overrides: Partial<TestEndMessage>): TestEndMessage => ({
@@ -172,6 +175,43 @@ describe('@lumyn/cypress plugin (Node side)', () => {
     // The update did not take the screenshot that belongs to the failing test.
     expect(adds.attempts[0].screenshots).toHaveLength(0);
     expect(pays.attempts[0].screenshots).toHaveLength(1);
+  });
+
+  it('stores the recording of an attempt as a replay file and tells the browser when to keep one', async () => {
+    const { handlers, send, resultsDir, config } = await setup();
+    // The default: record every test, keep the failures.
+    expect((config as any).expose.lumynReplay).toBe('on-failure');
+    handlers.get('before:run')!();
+    handlers.get('before:spec')!({ relative: 'cypress/e2e/cart.cy.js' });
+
+    const events = [
+      { type: 4, timestamp: 1_000, data: { href: 'http://localhost/', width: 1000, height: 660 } },
+      { type: 2, timestamp: 1_010, data: { node: { type: 0, childNodes: [], id: 1 } } },
+      { type: 3, timestamp: 1_800, data: { source: 0 } },
+    ];
+    await send(base({ state: 'failed', replay: { events } }));
+    // No snapshot of the page: nothing a player could show.
+    await send(base({ attempt: 1, replay: { events: [events[2]] } }));
+
+    handlers.get('after:spec')!(
+      { relative: 'cypress/e2e/cart.cy.js', name: 'cart.cy.js' },
+      { stats: { startedAt: new Date(1_000).toISOString(), duration: 3_000 }, tests: [] },
+    );
+    const file = readdirSync(resultsDir).find((name) => name.startsWith('spec-'))!;
+    const spec = JSON.parse(readFileSync(join(resultsDir, file), 'utf8')) as LumynSpecResult;
+    const [failed, retry] = spec.tests[0].attempts;
+    expect(failed.replay).toMatchObject({ startedAt: 1_000, durationMs: 800, events: 3 });
+    expect(readFileSync(join(resultsDir, failed.replay!.path), 'utf8')).toContain('window.__lumynReplay');
+    expect(retry.replay).toBeUndefined();
+    // The events themselves never go into the results file.
+    expect(readFileSync(join(resultsDir, file), 'utf8')).not.toContain('"events":[');
+  });
+
+  it('exposes the replay option to the browser', async () => {
+    const off = await setup({ replay: false });
+    expect((off.config as any).expose.lumynReplay).toBe('off');
+    const always = await setup({ replay: 'always' });
+    expect((always.config as any).expose.lumynReplay).toBe('always');
   });
 
   it('answers 400 to invalid messages and 404 to unknown routes, and keeps working', async () => {

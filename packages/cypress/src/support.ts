@@ -159,16 +159,44 @@ function isCollectorRequest(attrs: LogAttrs): boolean {
  */
 function trackRequest(attrs: LogAttrs, isNew: boolean, log?: LiveLog): boolean {
   if (attrs.instrument !== 'command' || attrs.name !== 'request' || !attrs.event) return false;
-  if (!current || isCollectorRequest(attrs)) return true;
-  const known = current.requests.get(attrs.id);
+  if (isCollectorRequest(attrs)) return true;
+  const known = current?.requests.get(attrs.id);
   if (known) {
     known.attrs = attrs;
     if (attrs.state !== 'pending' && !known.changedAt) known.changedAt = Date.now();
-  } else if (isNew && current.requests.size < MAX_REQUESTS) {
+  } else if (isNew && current && current.requests.size < MAX_REQUESTS) {
     // Only `log:added` starts a request: a late `log:changed` of the previous test must not create one here.
     current.requests.set(attrs.id, { attrs, log, seenAt: Date.now() });
+  } else if (!isNew) {
+    lateAnswer(attrs);
   }
   return true;
+}
+
+/** Where a request that was still open went: the attempt already sent, and its place in that attempt's list. */
+interface OpenRequest {
+  tracked: TrackedRequest;
+  spec: string;
+  titlePath: string[];
+  attempt: number;
+  index: number;
+}
+
+/** Requests sent without an answer, by log id. Cypress often reports the answer after the attempt is over. */
+const openRequests = new Map<string, OpenRequest>();
+
+function lateAnswer(attrs: LogAttrs): void {
+  const open = openRequests.get(attrs.id);
+  if (!open || attrs.state === 'pending') return;
+  open.tracked.attrs = attrs;
+  // The log is closed now, with or without an answer: when the next test starts, Cypress closes the requests still
+  // open and ignores what arrives for them afterwards.
+  openRequests.delete(attrs.id);
+  // No `changedAt`: when the answer really came is unknown by now, so the request gets no duration.
+  const request = toRequest(open.tracked);
+  if (request.status === undefined && request.error === undefined) return;
+  const { spec, titlePath, attempt, index } = open;
+  send({ type: 'request:update', spec, titlePath, attempt, index, request });
 }
 
 interface TrackedRequest {
@@ -379,6 +407,16 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     }
   }
 
+  const tracked = buffer ? [...buffer.requests] : [];
+  const requests = tracked.map(([, request]) => toRequest(request));
+  requests.forEach((request, index) => {
+    if (request.status !== undefined || request.error !== undefined) return;
+    // Still open: remember where it went, so a late answer can complete it.
+    if (openRequests.size >= MAX_REQUESTS) openRequests.delete(openRequests.keys().next().value!);
+    const [id, open] = tracked[index];
+    openRequests.set(id, { tracked: open, spec: Cypress.spec.relative, titlePath, attempt, index });
+  });
+
   send({
     type: 'test:end',
     spec: Cypress.spec.relative,
@@ -391,7 +429,7 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     error: serializeError(attrs.err),
     steps: buffer?.steps ?? [],
     console: buffer?.console ?? [],
-    requests: buffer ? [...buffer.requests.values()].map(toRequest) : [],
+    requests,
     body: attrs.body,
     location: locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
     meta: buffer && Object.keys(buffer.meta).length > 0 ? buffer.meta : undefined,

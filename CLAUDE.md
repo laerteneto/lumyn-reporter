@@ -112,7 +112,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 146 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 147 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
@@ -134,7 +134,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   `attempt.requests`, not steps. Cypress sends their `log:changed` late, sometimes during the next test: the support
   file keeps the live log from `log:added` and reads `log.toJSON()` at the end of the attempt for the status, and a
   `log:changed` for an unknown id never starts a request. The log's `updatedAtTimestamp` moves when the test ends,
-  so the duration comes from when the first answered `log:changed` arrived.
+  so the duration comes from when the first answered `log:changed` arrived. A request still open at the end of the
+  attempt is sent without a status and kept in `openRequests`: if its answer is reported before the next test
+  starts, a `request:update` message completes it in the collector. After that Cypress closes the log (state
+  `passed`, no status) and drops the answer, so "no answer" is final. This race showed up in CI on WebKit only: a
+  demo test that checks a request must wait for it (`cy.wait('@alias')`).
 - **Playwright requests** come from the same optional fixture as the console (`context.on('request' | 'response' |
 'requestfinished' | 'requestfailed')`), sent to the reporter as the `lumyn-network` attachment. `fetch`/XHR are
   always kept; other resource types only when they fail, and cancelled loads (`ERR_ABORTED`) are ignored.

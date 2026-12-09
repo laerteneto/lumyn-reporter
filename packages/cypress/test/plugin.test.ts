@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
 import lumyn from '../src/plugin';
-import type { TestEndMessage } from '../src/shared/protocol';
+import type { CollectorMessage, TestEndMessage } from '../src/shared/protocol';
 
 type Handler = (...args: any[]) => any;
 
@@ -14,7 +14,7 @@ async function setup() {
   const on = (event: string, handler: Handler) => handlers.set(event, handler);
   const config = await lumyn(on as any, { projectRoot, version: '16.5.0', env: {} } as any, { generateReport: false });
   const port = (config as any).expose.lumynPort as number;
-  const send = async (message: TestEndMessage) => {
+  const send = async (message: CollectorMessage) => {
     const response = await fetch(`http://127.0.0.1:${port}/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
@@ -138,6 +138,40 @@ describe('@lumyn/cypress plugin (Node side)', () => {
       framework: { name: 'cypress', version: '16.5.0' },
       browser: { name: 'chrome' },
     });
+  });
+
+  it('completes a request whose answer Cypress reported after the attempt was sent', async () => {
+    const { projectRoot, handlers, send, resultsDir } = await setup();
+    handlers.get('before:run')!();
+    handlers.get('before:spec')!({ relative: 'cypress/e2e/cart.cy.js' });
+
+    const open = { method: 'GET', url: 'https://api.shop.test/cart', type: 'fetch', startedAt: 1_010 };
+    await send(base({ requests: [{ ...open, url: 'https://api.shop.test/user', status: 200 }, open] }));
+    // The next test fails and its screenshot is taken; then the late answer of the first test arrives.
+    const shot = join(projectRoot, 'Cart -- pays (failed).png');
+    writeFileSync(shot, 'png');
+    handlers.get('after:screenshot')!({ path: shot, name: 'Cart -- pays (failed)', takenAt: new Date().toISOString() });
+    await send({
+      type: 'request:update',
+      spec: 'cypress/e2e/cart.cy.js',
+      titlePath: ['Cart', 'adds'],
+      attempt: 0,
+      index: 1,
+      request: { ...open, status: 503 },
+    });
+    await send(base({ titlePath: ['Cart', 'pays'], title: 'pays', state: 'failed', startedAt: 2_000 }));
+
+    handlers.get('after:spec')!(
+      { relative: 'cypress/e2e/cart.cy.js', name: 'cart.cy.js' },
+      { stats: { startedAt: new Date(1_000).toISOString(), duration: 3_000 }, tests: [] },
+    );
+    const file = readdirSync(resultsDir).find((name) => name.startsWith('spec-'))!;
+    const spec = JSON.parse(readFileSync(join(resultsDir, file), 'utf8')) as LumynSpecResult;
+    const [adds, pays] = ['adds', 'pays'].map((title) => spec.tests.find((t) => t.title === title)!);
+    expect(adds.attempts[0].requests!.map((r) => r.status)).toEqual([200, 503]);
+    // The update did not take the screenshot that belongs to the failing test.
+    expect(adds.attempts[0].screenshots).toHaveLength(0);
+    expect(pays.attempts[0].screenshots).toHaveLength(1);
   });
 
   it('answers 400 to invalid messages and 404 to unknown routes, and keeps working', async () => {

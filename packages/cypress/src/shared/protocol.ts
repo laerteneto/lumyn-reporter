@@ -25,4 +25,17 @@ export interface TestEndMessage {
   attachments?: Array<{ name: string; contentType: string; content: string }>;
 }
 
-export type CollectorMessage = TestEndMessage;
+/**
+ * The answer to a request that was still open when its attempt was sent: Cypress reports it late, sometimes during
+ * the next test. It replaces the request at `index` in that attempt.
+ */
+export interface RequestUpdateMessage {
+  type: 'request:update';
+  spec: string;
+  titlePath: string[];
+  attempt: number;
+  index: number;
+  request: LumynRequest;
+}
+
+export type CollectorMessage = TestEndMessage | RequestUpdateMessage;

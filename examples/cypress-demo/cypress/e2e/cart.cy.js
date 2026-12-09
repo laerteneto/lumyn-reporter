@@ -35,8 +35,10 @@ describe('Shopping cart @checkout', () => {
   });
 
   it('shows recommended products', () => {
-    cy.intercept('GET', 'https://api.lumyn.test/recommendations', ['Mouse', 'Desk lamp']);
+    cy.intercept('GET', 'https://api.lumyn.test/recommendations', ['Mouse', 'Desk lamp']).as('recommendations');
     cy.get('#recommend').click();
+    // Waiting for the request, not for a fixed time: the test goes on as soon as the answer comes.
+    cy.wait('@recommendations');
     cy.get('#recommendations li').should('have.length', 2);
   });
 

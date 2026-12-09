@@ -118,8 +118,17 @@ class Collector {
   private lastSpec?: string;
 
   handle(message: CollectorMessage): void {
-    this.lastSpec = message.spec;
     const key = keyOf(message.titlePath);
+    if (message.type === 'request:update') {
+      // A late answer for an attempt already received. It must not touch the screenshots waiting for the next one.
+      const sent = this.specs
+        .get(message.spec)
+        ?.get(key)
+        ?.find((m) => m.attempt === message.attempt);
+      if (sent?.requests?.[message.index]) sent.requests[message.index] = message.request;
+      return;
+    }
+    this.lastSpec = message.spec;
     if (this.pendingScreenshots.length > 0) {
       const bySpec = this.screenshots.get(message.spec) ?? new Map<string, Map<number, LumynAttachment[]>>();
       this.screenshots.set(message.spec, bySpec);

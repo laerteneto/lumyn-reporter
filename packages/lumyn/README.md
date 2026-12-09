@@ -501,7 +501,9 @@ string included. Two labels may need a word:
 
 - "answered by the test" (Cypress) marks a request that a `cy.intercept` stub answered, so it never reached a
   server;
-- "no answer" means the test ended before the answer came.
+- "no answer" means the test ended before the answer came. Cypress reports answers with a small delay, so a
+  request that finishes right as the test ends can show this too. A test that waits for its requests
+  (`cy.wait('@alias')`) always shows them complete.
 
 A real 5xx, 401 or 403 answer before a failure also feeds the [likely cause](#likely-cause-and-suggested-fix), and
 `failures.md` lists the requests that failed.

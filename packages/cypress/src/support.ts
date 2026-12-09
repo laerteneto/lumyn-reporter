@@ -12,6 +12,7 @@ import type {
   LumynConsoleEntry,
   LumynError,
   LumynLink,
+  LumynRequest,
   LumynSeverity,
   LumynStep,
   LumynStepState,
@@ -22,6 +23,8 @@ import { PORT_KEY, type CollectorMessage } from './shared/protocol';
 const MAX_TEXT = 2000;
 const MAX_STEPS = 2000;
 const MAX_CONSOLE = 300;
+const MAX_REQUESTS = 300;
+const MAX_URL = 500;
 const MAX_ATTACHMENT = 1_000_000;
 
 interface AttemptBuffer {
@@ -32,6 +35,8 @@ interface AttemptBuffer {
   steps: LumynStep[];
   stepIndex: Map<string, LumynStep>;
   console: LumynConsoleEntry[];
+  /** Request logs of the Command Log, by log id: the last attributes seen and the live log. */
+  requests: Map<string, TrackedRequest>;
   location?: { file: string; line?: number; column?: number };
   meta: LumynTestMeta;
   attachments: Array<{ name: string; contentType: string; content: string }>;
@@ -118,6 +123,16 @@ interface LogAttrs {
   err?: { message?: string };
   /** Depth inside Cypress log groups (cy.within, cy.session, cy.lumynStep…). */
   groupLevel?: number;
+  // Request logs (`name: 'request'`): what Cypress shows for each fetch or XHR call of the application.
+  method?: string;
+  wallClockStartedAt?: string;
+  consoleProps?: { props?: Record<string, unknown> };
+  renderProps?: { message?: string; wentToOrigin?: boolean; interceptions?: Array<{ type?: string }> };
+}
+
+/** The log object Cypress passes along with `log:added`: its attributes keep changing after the event. */
+interface LiveLog {
+  toJSON?: () => LogAttrs;
 }
 
 /** Name of the hook currently running (`before each`, `after all`…), or undefined inside the test body. */
@@ -136,6 +151,61 @@ function currentHookName(): string | undefined {
 function isCollectorRequest(attrs: LogAttrs): boolean {
   const port = readPort();
   return !!port && !!attrs.url && attrs.url.includes(`127.0.0.1:${port}`);
+}
+
+/**
+ * Requests of the application show up in the Command Log as `request` events. They are kept apart from the steps.
+ * Returns true when the log is one of them.
+ */
+function trackRequest(attrs: LogAttrs, isNew: boolean, log?: LiveLog): boolean {
+  if (attrs.instrument !== 'command' || attrs.name !== 'request' || !attrs.event) return false;
+  if (!current || isCollectorRequest(attrs)) return true;
+  const known = current.requests.get(attrs.id);
+  if (known) {
+    known.attrs = attrs;
+    if (attrs.state !== 'pending' && !known.changedAt) known.changedAt = Date.now();
+  } else if (isNew && current.requests.size < MAX_REQUESTS) {
+    // Only `log:added` starts a request: a late `log:changed` of the previous test must not create one here.
+    current.requests.set(attrs.id, { attrs, log, seenAt: Date.now() });
+  }
+  return true;
+}
+
+interface TrackedRequest {
+  attrs: LogAttrs;
+  log?: LiveLog;
+  /** When `log:added` arrived. */
+  seenAt: number;
+  /** When the first `log:changed` with an answer (or a failure) arrived. */
+  changedAt?: number;
+}
+
+function toRequest({ attrs, log, seenAt, changedAt }: TrackedRequest): LumynRequest {
+  // Cypress sends `log:changed` late, sometimes after the test is over: read the log itself for the final state.
+  let latest = attrs;
+  try {
+    latest = log?.toJSON?.() ?? attrs;
+  } catch {
+    // Keep the last attributes an event gave us.
+  }
+  const props = latest.consoleProps?.props ?? {};
+  const status = Number(props['Response Status Code']) || undefined;
+  const started = latest.wallClockStartedAt ? new Date(latest.wallClockStartedAt).getTime() : NaN;
+  const startedAt = Number.isFinite(started) ? started : seenAt;
+  const failure = latest.err?.message ?? (typeof props.Error === 'string' ? props.Error : undefined);
+  const render = latest.renderProps;
+  const stubbed = render?.wentToOrigin === false || !!render?.interceptions?.some((i) => i.type === 'stub');
+  return {
+    method: String(latest.method ?? props.Method ?? 'GET').toUpperCase(),
+    url: truncate(latest.url ?? props.URL, MAX_URL),
+    type: latest.displayName || (typeof props['Resource Type'] === 'string' ? props['Resource Type'] : undefined),
+    status,
+    startedAt,
+    // The log's own timestamps move when the test ends, so the time comes from when the change was reported.
+    durationMs: changedAt ? Math.max(0, changedAt - startedAt) : undefined,
+    error: !status && (failure || latest.state === 'failed') ? truncate(failure ?? 'The request failed') : undefined,
+    stubbed: stubbed || undefined,
+  };
 }
 
 function upsertStep(attrs: LogAttrs, isNew: boolean): void {
@@ -250,14 +320,19 @@ on('test:before:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     steps: [],
     stepIndex: new Map(),
     console: [],
+    requests: new Map(),
     location: locationOf(attrs.invocationDetails) ?? locationOf(runnable.invocationDetails),
     meta: {},
     attachments: [],
   };
 });
 
-on('log:added', (attrs: LogAttrs) => upsertStep(attrs, true));
-on('log:changed', (attrs: LogAttrs) => upsertStep(attrs, false));
+on('log:added', (attrs: LogAttrs, log?: LiveLog) => {
+  if (!trackRequest(attrs, true, log)) upsertStep(attrs, true);
+});
+on('log:changed', (attrs: LogAttrs) => {
+  if (!trackRequest(attrs, false)) upsertStep(attrs, false);
+});
 
 on('window:before:load', (win: Window & { console: Console }) => {
   const levels = ['error', 'warn'] as const;
@@ -316,6 +391,7 @@ on('test:after:run', (attrs: TestAttrs, runnable: MochaRunnable) => {
     error: serializeError(attrs.err),
     steps: buffer?.steps ?? [],
     console: buffer?.console ?? [],
+    requests: buffer ? [...buffer.requests.values()].map(toRequest) : [],
     body: attrs.body,
     location: locationOf(attrs.invocationDetails) ?? buffer?.location ?? locationOf(runnable.invocationDetails),
     meta: buffer && Object.keys(buffer.meta).length > 0 ? buffer.meta : undefined,

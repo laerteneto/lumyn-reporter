@@ -89,6 +89,25 @@ describe('causeHint: the error of the failed attempt', () => {
     ).toBe('server-error');
   });
 
+  it('reads the status from the requests of the attempt, but not from answers the test wrote itself', () => {
+    const request = { method: 'GET', url: 'https://api.shop.test/orders', startedAt: 1_015 };
+    const message = 'expected 0 to equal 3';
+    const steps = [step('assert', '', { state: 'failed' })];
+    expect(causeHint(failed(message, { steps, requests: [{ ...request, status: 503 }] }))).toEqual({
+      rule: 'server-error',
+      evidence: 'GET 503 https://api.shop.test/orders',
+    });
+    expect(ruleOf(failed(message, { steps, requests: [{ ...request, status: 401 }] }))).toBe('unauthorized');
+    // A stub that answers 500 is the test checking how the app handles errors.
+    expect(ruleOf(failed(message, { steps, requests: [{ ...request, status: 500, stubbed: true }] }))).toBe(
+      'wrong-value',
+    );
+    // A request that started well after the failure did not cause it.
+    expect(ruleOf(failed(message, { steps, requests: [{ ...request, status: 500, startedAt: 9_000 }] }))).toBe(
+      'wrong-value',
+    );
+  });
+
   it('tells a refused request (401, 403) from other network problems', () => {
     expect(ruleOf(failed('expected 200, got status code 401'))).toBe('unauthorized');
     expect(ruleOf(failed('net::ERR_CONNECTION_REFUSED at http://localhost:3000'))).toBe('request-failed');

@@ -97,6 +97,26 @@ function generateReport(): { url: string; failedId: string } {
                   timestamp: 1_800_000_600_050,
                 },
               ],
+              // Requests around the warning. A 404 does not change the likely cause; a 5xx would.
+              requests: [
+                {
+                  method: 'GET',
+                  url: 'https://api.shop.test/cart?user=ana',
+                  type: 'fetch',
+                  status: 200,
+                  startedAt: 1_800_000_600_020,
+                  durationMs: 35,
+                },
+                {
+                  method: 'POST',
+                  url: 'https://api.shop.test/coupon',
+                  type: 'xhr',
+                  status: 404,
+                  startedAt: 1_800_000_600_070,
+                  durationMs: 12,
+                  stubbed: true,
+                },
+              ],
               screenshots: [writer.copyAttachment(shot, 'cart.cy.js', { name: 'failure' })!],
             }),
       ],
@@ -270,31 +290,39 @@ test('suggests a likely cause and a fix found by rules, saying there is no AI', 
   expect(errors).toEqual([]);
 });
 
-test('shows steps, console and screenshots of a test in one timeline, with filters', async ({ page }) => {
+test('shows steps, requests, console and screenshots of a test in one timeline, with filters', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(`${report.url}#/test/${report.failedId}`);
   const timeline = page.getByTestId('attempt-timeline');
   const rows = timeline.locator('li');
-  // In the order it happened: the warning, the step that failed, then the screenshot (it has no time, so it is last).
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('Price service answered slowly');
-  await expect(rows.nth(1)).toContainText('#total');
-  await expect(rows.nth(2)).toContainText('failure');
-  await expect(rows.nth(0)).toHaveAttribute('data-kind', 'console');
-  await expect(rows.nth(2).locator('img')).toBeVisible();
+  // In the order it happened: a request, the warning, another request, the step that failed, then the screenshot
+  // (it has no time, so it is last).
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('GET200https://api.shop.test/cart?user=ana');
+  await expect(rows.nth(1)).toContainText('Price service answered slowly');
+  await expect(rows.nth(2)).toContainText('POST404https://api.shop.test/coupon');
+  await expect(rows.nth(2)).toContainText('answered by the test');
+  await expect(rows.nth(3)).toContainText('#total');
+  await expect(rows.nth(4)).toContainText('failure');
+  await expect(rows.nth(0)).toHaveAttribute('data-kind', 'request');
+  await expect(rows.nth(1)).toHaveAttribute('data-kind', 'console');
+  await expect(rows.nth(4).locator('img')).toBeVisible();
 
   // Each kind can be hidden.
   await timeline.getByRole('button', { name: /^Console/ }).click();
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(4);
   await expect(timeline).not.toContainText('Price service answered slowly');
   await timeline.getByRole('button', { name: /^Steps/ }).click();
   await timeline.getByRole('button', { name: /^Screenshots/ }).click();
+  await expect(rows).toHaveCount(2);
+  await timeline.getByRole('button', { name: /^Requests/ }).click();
   await expect(timeline).toContainText('Nothing to show with these filters.');
   await timeline.getByRole('button', { name: /^Console/ }).click();
   await expect(rows).toHaveCount(1);
 
   await page.getByRole('button', { name: 'pt', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Linha do tempo/ })).toBeVisible();
+  await expect(timeline.getByRole('button', { name: /^Requisições/ })).toBeVisible();
   await page.getByRole('button', { name: 'en', exact: true }).click();
   expect(errors).toEqual([]);
 });
@@ -330,6 +358,8 @@ test('hands the failures to an AI assistant: a copy button and failures.md next 
   expect(failures).toContain('## 1. Shop › calculates the cart total');
   expect(failures).toContain('expected 27.1 to equal 25.4');
   expect(failures).toContain('### Likely cause (automatic rules, no AI)');
+  expect(failures).toContain('### Requests that failed');
+  expect(failures).toContain('- POST `https://api.shop.test/coupon`: 404, answered by the test itself');
 
   await page.goto(report.url);
   await page.getByTestId('copy-all-for-ai').click();

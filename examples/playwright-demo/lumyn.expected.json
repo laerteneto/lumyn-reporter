@@ -1,7 +1,7 @@
 {
   "perProject": {
-    "total": 8,
-    "passed": 5,
+    "total": 9,
+    "passed": 6,
     "failed": 2,
     "flaky": 1,
     "notRun": 1,
@@ -34,6 +34,11 @@
       "feature": "Cart",
       "story": "Totals",
       "parameters": ["products", "expectedTotal"]
+    },
+    {
+      "title": "shows recommended products",
+      "status": "passed",
+      "requests": ["GET 200 https://api.lumyn.test/recommendations"]
     },
     {
       "title": "warns when the cart is empty",

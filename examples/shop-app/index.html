@@ -64,6 +64,8 @@
       <p>Total: $<span id="cart-total">0.00</span></p>
       <button id="checkout">Checkout</button>
       <p id="checkout-msg"></p>
+      <button id="recommend">Show recommendations</button>
+      <ul id="recommendations"></ul>
     </section>
 
     <script>
@@ -101,6 +103,12 @@
         // BUG on purpose: crashes when the cart has more than 2 items.
         if (cart.length > 2) throw new TypeError("Cannot read properties of undefined (reading 'shippingRate')");
         document.getElementById('checkout-msg').textContent = 'Order placed!';
+      });
+      // The only request the shop makes: the tests answer it themselves (cy.intercept, page.route).
+      document.getElementById('recommend').addEventListener('click', async () => {
+        const response = await fetch('https://api.lumyn.test/recommendations');
+        const items = await response.json();
+        document.getElementById('recommendations').innerHTML = items.map((i) => '<li>' + i + '</li>').join('');
       });
     </script>
   </body>

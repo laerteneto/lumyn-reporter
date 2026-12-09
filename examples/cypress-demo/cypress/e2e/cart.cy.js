@@ -34,6 +34,12 @@ describe('Shopping cart @checkout', () => {
     cy.get('#cart-total').should('have.text', '25.40');
   });
 
+  it('shows recommended products', () => {
+    cy.intercept('GET', 'https://api.lumyn.test/recommendations', ['Mouse', 'Desk lamp']);
+    cy.get('#recommend').click();
+    cy.get('#recommendations li').should('have.length', 2);
+  });
+
   describe('Checkout', () => {
     it('warns when the cart is empty', () => {
       // A fixed wait and a selector that depends on position, on purpose: the bad practice detector points them out.

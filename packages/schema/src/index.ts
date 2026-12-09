@@ -64,6 +64,26 @@ export interface LumynStep {
   error?: string;
 }
 
+/**
+ * A request the application made during an attempt. Only the method, the URL, the status and the times are kept:
+ * no headers and no bodies, so the report carries no tokens or personal data from them.
+ */
+export interface LumynRequest {
+  method: string;
+  url: string;
+  /** `fetch`, `xhr`, or the resource type the browser reports (`document`, `script`, `image`…). */
+  type?: string;
+  /** HTTP status. Absent when the request got no answer before the attempt ended. */
+  status?: number;
+  /** Epoch millis. */
+  startedAt: number;
+  durationMs?: number;
+  /** Why the request got no answer: connection refused, aborted… */
+  error?: string;
+  /** Answered by the test itself (a `cy.intercept` stub), not by a server. */
+  stubbed?: boolean;
+}
+
 export interface LumynConsoleEntry {
   level: 'error' | 'warn' | 'info' | 'log';
   /** `app` = console of the application under test; `exception` = uncaught exception thrown by the app. */
@@ -108,6 +128,11 @@ export interface LumynAttempt {
   steps: LumynStep[];
   /** Console of the application under test. Absent when the adapter cannot capture it. */
   console?: LumynConsoleEntry[];
+  /**
+   * Requests of the application: `fetch` and XHR calls, plus any other request that failed. Absent when the adapter
+   * cannot capture them.
+   */
+  requests?: LumynRequest[];
   screenshots: LumynAttachment[];
   /** Other files produced by the attempt: videos, traces, logs… */
   attachments?: LumynAttachment[];

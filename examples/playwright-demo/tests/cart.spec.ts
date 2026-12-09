@@ -41,6 +41,14 @@ test.describe('Shopping cart @checkout', () => {
     },
   );
 
+  test('shows recommended products', async ({ page }) => {
+    await page.route('https://api.lumyn.test/recommendations', (route) =>
+      route.fulfill({ json: ['Mouse', 'Desk lamp'], headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await page.locator('#recommend').click();
+    await expect(page.locator('#recommendations li')).toHaveCount(2);
+  });
+
   test.describe('Checkout', () => {
     test('warns when the cart is empty', async ({ page }) => {
       // A fixed wait and a selector that depends on position, on purpose: the bad practice detector points them out.

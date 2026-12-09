@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 import type { LumynAttempt, LumynStep } from '@lumyn/schema';
-import { Camera, CheckCircle2, CircleDashed, Globe, ListChecks, Terminal, TriangleAlert, XCircle } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Camera,
+  CheckCircle2,
+  CircleDashed,
+  Globe,
+  ListChecks,
+  Terminal,
+  TriangleAlert,
+  XCircle,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 import { buildTimeline, timelineCounts, type TimelineItem, type TimelineKind } from '../timeline';
 import { assetUrl, cx, formatDuration } from '../utils';
@@ -34,7 +44,7 @@ function groupByHook(items: TimelineItem[]): Group[] {
   return groups;
 }
 
-const KINDS: TimelineKind[] = ['step', 'console', 'screenshot'];
+const KINDS: TimelineKind[] = ['step', 'request', 'console', 'screenshot'];
 const ROW =
   'flex items-start gap-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0 dark:border-slate-800/80';
 const BADGE = 'mr-2 inline-block rounded px-1.5 py-px font-mono text-[11px] font-semibold uppercase';
@@ -90,6 +100,73 @@ function StepRow({ item, number }: { item: Extract<TimelineItem, { kind: 'step' 
       </span>
       <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
         {step.durationMs != null && step.durationMs > 0 ? formatDuration(step.durationMs) : ''}
+      </span>
+    </li>
+  );
+}
+
+/** Host and path of a URL apart, so the path (what changes between requests) stands out. */
+function splitUrl(url: string): { host: string; path: string } {
+  try {
+    const parsed = new URL(url);
+    return { host: parsed.origin, path: `${parsed.pathname}${parsed.search}` };
+  } catch {
+    return { host: '', path: url };
+  }
+}
+
+function RequestRow({ item }: { item: Extract<TimelineItem, { kind: 'request' }> }) {
+  const { t } = useI18n();
+  const { request } = item;
+  // No status: the request failed without an answer, or the test ended before the answer came.
+  const failed = request.error !== undefined || (request.status ?? 0) >= 400;
+  const waiting = request.status === undefined && request.error === undefined;
+  const { host, path } = splitUrl(request.url);
+  return (
+    <li
+      data-kind="request"
+      className={cx(ROW, failed ? 'bg-rose-50/60 dark:bg-rose-500/5' : 'bg-slate-50/60 dark:bg-slate-900/40')}
+      title={offsetLabel(item.offsetMs) || undefined}
+    >
+      <span className="w-6 shrink-0" />
+      <span className="pt-0.5">
+        <ArrowLeftRight className={cx('size-4', failed ? 'text-rose-500' : 'text-sky-500')} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={cx(BADGE, 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300')}>
+          {request.method}
+        </span>
+        <span
+          className={cx(
+            BADGE,
+            failed
+              ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+              : waiting
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+          )}
+          title={waiting ? t.requestNoAnswerHint : undefined}
+        >
+          {request.status ?? (waiting ? t.requestNoAnswer : t.requestFailed)}
+        </span>
+        <span className="font-mono text-xs break-all">
+          <span className="text-slate-400">{host}</span>
+          <span className="text-slate-700 dark:text-slate-300">{path}</span>
+        </span>
+        {request.stubbed && (
+          <span
+            className="ml-2 rounded bg-slate-100 px-1.5 py-px text-[11px] text-slate-500 dark:bg-slate-800"
+            title={t.requestStubbedHint}
+          >
+            {t.requestStubbed}
+          </span>
+        )}
+        {request.error && (
+          <span className="mt-1 block text-xs break-words text-rose-600 dark:text-rose-400">{request.error}</span>
+        )}
+      </span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
+        {request.durationMs != null && request.durationMs > 0 ? formatDuration(request.durationMs) : ''}
       </span>
     </li>
   );
@@ -161,7 +238,7 @@ function ScreenshotRow({
   );
 }
 
-/** Steps, console messages, uncaught exceptions and screenshots of an attempt, in the order they happened. */
+/** Steps, requests, console messages, uncaught exceptions and screenshots of an attempt, in the order they happened. */
 export function AttemptTimeline({
   attempt,
   onPreview,
@@ -183,6 +260,7 @@ export function AttemptTimeline({
 
   const labels: Record<TimelineKind, string> = {
     step: t.steps,
+    request: t.timelineRequests,
     console: t.timelineConsole,
     screenshot: t.screenshots,
   };
@@ -193,7 +271,7 @@ export function AttemptTimeline({
   };
   const visible = items.filter((item) => !hidden.has(item.kind));
   // The filter only makes sense when there is more than steps to show.
-  const filterable = counts.console + counts.screenshot > 0;
+  const filterable = counts.request + counts.console + counts.screenshot > 0;
 
   return (
     <div className="space-y-4" data-testid="attempt-timeline">
@@ -230,6 +308,8 @@ export function AttemptTimeline({
             {group.items.map((item) =>
               item.kind === 'step' ? (
                 <StepRow key={item.key} item={item} number={numbers.get(item.step.id)} />
+              ) : item.kind === 'request' ? (
+                <RequestRow key={item.key} item={item} />
               ) : item.kind === 'console' ? (
                 <ConsoleRow key={item.key} item={item} />
               ) : (

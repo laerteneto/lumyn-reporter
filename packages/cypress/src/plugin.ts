@@ -212,6 +212,7 @@ function buildTests(
       error: m.error,
       steps: m.steps,
       console: m.console,
+      requests: m.requests,
       screenshots: shots?.get(m.attempt) ?? [],
       attachments: m.attachments?.map((a) => writer.writeAttachment(a.content, a.name, a.contentType, specRelative)),
     }));

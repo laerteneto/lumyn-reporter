@@ -10,8 +10,8 @@ What you get:
 - a summary with the pass rate, failed, flaky and skipped tests, and the run duration;
 - every Cypress command as a step, grouped by hook (`before each`, test body and so on);
 - errors with the code around the failing line, the stack trace and a copy button;
-- screenshots of every attempt, the video of each spec, the app's `console.error` and `console.warn`, and uncaught
-  exceptions;
+- screenshots of every attempt, the video of each spec, the app's `console.error` and `console.warn`, uncaught
+  exceptions and the requests the app made (`fetch` and XHR), all in one timeline with the steps;
 - retries shown as attempts, with flaky tests detected automatically;
 - the reason behind each failure in plain words (assertion, element not found, application error…);
 - severity, owner, description, links to issues and test cases, and your own attachments for each test;

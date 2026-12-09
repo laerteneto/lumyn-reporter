@@ -75,6 +75,7 @@ describe('@lumyn/cypress plugin (Node side)', () => {
           feature: 'Cart',
         },
         attachments: [{ name: 'cart', contentType: 'application/json', content: '{"items":2}' }],
+        requests: [{ method: 'GET', url: 'https://api.shop.test/cart', type: 'fetch', status: 200, startedAt: 2_010 }],
       }),
     );
 
@@ -125,6 +126,10 @@ describe('@lumyn/cypress plugin (Node side)', () => {
     expect(total.attempts).toHaveLength(2);
     expect(total.attempts[0].screenshots).toHaveLength(1);
     expect(total.attempts[1].screenshots).toHaveLength(0);
+    expect(total.attempts[1].requests).toEqual([
+      { method: 'GET', url: 'https://api.shop.test/cart', type: 'fetch', status: 200, startedAt: 2_010 },
+    ]);
+    expect(total.attempts[0].requests).toBeUndefined(); // older support files send none
     const custom = total.attempts[1].attachments![0];
     expect(custom).toMatchObject({ name: 'cart', contentType: 'application/json' });
     expect(readFileSync(join(resultsDir, custom.path), 'utf8')).toBe('{"items":2}');

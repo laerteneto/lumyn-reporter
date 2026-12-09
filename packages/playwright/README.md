@@ -15,7 +15,7 @@ What you get:
 - the reason behind each failure in plain words (assertion, element not found, timeout…);
 - severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
   with `testInfo.attach()`;
-- an optional fixture that records the browser console and page errors.
+- an optional fixture that records the browser console, page errors and the requests of the application.
 
 ## Install
 
@@ -64,10 +64,11 @@ test(
 );
 ```
 
-## Browser console (optional)
+## Browser console and requests (optional)
 
-A Playwright reporter has no access to the browser console. If you import `test` from the Lumyn fixture instead of
-`@playwright/test`, errors, warnings and uncaught page errors show up in the report:
+A Playwright reporter has no access to the browser. If you import `test` from the Lumyn fixture instead of
+`@playwright/test`, the console errors and warnings, the uncaught page errors and the requests of the application
+show up in the timeline of each test:
 
 ```ts
 import { test, expect } from '@lumyn/playwright/fixture';
@@ -75,6 +76,10 @@ import { test, expect } from '@lumyn/playwright/fixture';
 
 If you already have your own fixtures, merge them with `base.extend(lumynFixtures)` (`lumynFixtures` is exported
 too).
+
+For requests, the fixture keeps the method, the URL, the status and the time of every `fetch` and XHR call, and of
+any other request (a page, a script, an image) that failed. It never stores headers or bodies. See
+[the timeline of a test](../lumyn/README.md#the-timeline-of-a-test) for how they are shown.
 
 ## Options
 

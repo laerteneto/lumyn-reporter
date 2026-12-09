@@ -119,6 +119,30 @@ describe('testFailureMarkdown', () => {
     expect(text).toContain('- Run: ');
   });
 
+  it('lists the requests that failed, and only those', () => {
+    const withRequests = makeTest('loads the orders', {
+      status: 'failed',
+      attempts: [
+        attempt({
+          status: 'failed',
+          error: { name: 'AssertionError', message: 'expected 0 to equal 3' },
+          requests: [
+            { method: 'GET', url: 'https://api.shop.test/user', status: 200, startedAt: 1_010 },
+            { method: 'GET', url: 'https://api.shop.test/orders', status: 503, startedAt: 1_020 },
+            { method: 'POST', url: 'https://api.shop.test/track', startedAt: 1_030, error: 'net::ERR_FAILED' },
+            { method: 'GET', url: 'https://api.shop.test/coupon', status: 404, startedAt: 1_040, stubbed: true },
+          ],
+        }),
+      ],
+    });
+    const text = testFailureMarkdown(reportOf([spec('orders.cy.js', [withRequests])]), withRequests.id)!;
+    expect(text).toContain('### Requests that failed');
+    expect(text).toContain('- GET `https://api.shop.test/orders`: 503');
+    expect(text).toContain('- POST `https://api.shop.test/track`: no answer (net::ERR_FAILED)');
+    expect(text).toContain('- GET `https://api.shop.test/coupon`: 404, answered by the test itself');
+    expect(text).not.toContain('api.shop.test/user');
+  });
+
   it('has nothing to copy for a test that passed', () => {
     const passing = makeTest('passes');
     expect(testFailureMarkdown(reportOf([spec('a.cy.js', [passing])]), passing.id)).toBeUndefined();

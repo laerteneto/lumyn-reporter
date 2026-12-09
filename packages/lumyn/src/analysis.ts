@@ -4,6 +4,7 @@ import type {
   LumynFailureHint,
   LumynHistoryResult,
   LumynReport,
+  LumynRequest,
   LumynStep,
   LumynTest,
 } from '@lumyn/schema';
@@ -49,6 +50,8 @@ interface FailureContext {
   steps: LumynStep[];
   failedStep?: LumynStep;
   console: LumynConsoleEntry[];
+  /** Requests that started before the failure. */
+  requests: LumynRequest[];
 }
 
 function failureContext(attempt: LumynAttempt): FailureContext {
@@ -66,6 +69,7 @@ function failureContext(attempt: LumynAttempt): FailureContext {
     console: (attempt.console ?? []).filter(
       (entry) => !entry.timestamp || entry.timestamp <= failedAt + CONSOLE_SLACK_MS,
     ),
+    requests: (attempt.requests ?? []).filter((request) => request.startedAt <= failedAt + CONSOLE_SLACK_MS),
   };
 }
 
@@ -90,10 +94,13 @@ const SERVER_ERROR = statusPattern(
 );
 const UNAUTHORIZED = statusPattern('401|403', 'Unauthorized|Forbidden');
 
-/** The first line (error, console errors, request steps) that shows an HTTP status of the kind asked. */
+/** The first line (error, requests, console errors, request steps) that shows an HTTP status of the kind asked. */
 function findStatus(context: FailureContext, pattern: RegExp): string | undefined {
   const lines = [
     ...context.text.split('\n'),
+    // The requests themselves say it best: method, status and URL. An answer the test wrote itself (a stub) says
+    // nothing about the server.
+    ...context.requests.filter((r) => r.status && !r.stubbed).map((r) => `${r.method} ${r.status} ${r.url}`),
     ...context.console.filter((entry) => entry.level === 'error').map((entry) => entry.message),
     ...context.steps.map((step) => `${step.message} ${step.error ?? ''}`),
   ];

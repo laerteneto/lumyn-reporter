@@ -111,6 +111,13 @@ describe('@lumyn/playwright', () => {
             contentType: 'application/vnd.lumyn.console+json',
             body: Buffer.from(JSON.stringify([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }])),
           },
+          {
+            name: 'lumyn-network',
+            contentType: 'application/vnd.lumyn.network+json',
+            body: Buffer.from(
+              JSON.stringify([{ method: 'GET', url: 'https://api.shop.test/cart', status: 503, startedAt: 1_010 }]),
+            ),
+          },
         ],
         annotations: [{ type: 'owner', description: 'Ana' }],
       } as any,
@@ -167,6 +174,11 @@ describe('@lumyn/playwright', () => {
     expect(first.attachments!.map((a) => a.contentType)).toEqual(['video/webm']);
     expect(first.console).toEqual([{ level: 'error', source: 'app', message: 'boom', timestamp: 1 }]);
     expect(second.console).toBeUndefined(); // no fixture data → section hidden in the report
+    // The fixture's requests become data of the attempt, not a file to download.
+    expect(first.requests).toEqual([
+      { method: 'GET', url: 'https://api.shop.test/cart', status: 503, startedAt: 1_010 },
+    ]);
+    expect(second.requests).toBeUndefined();
 
     expect(run.environment).toMatchObject({
       framework: { name: 'playwright', version: '1.65.2' },

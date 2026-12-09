@@ -1,8 +1,8 @@
 {
   "noCodeFrameBrowsers": ["webkit"],
   "perProject": {
-    "total": 10,
-    "passed": 5,
+    "total": 11,
+    "passed": 6,
     "failed": 3,
     "flaky": 1,
     "notRun": 2,
@@ -35,6 +35,11 @@
       "feature": "Cart",
       "story": "Totals",
       "parameters": ["products", "expectedTotal"]
+    },
+    {
+      "title": "shows recommended products",
+      "status": "passed",
+      "requests": ["GET 200 https://api.lumyn.test/recommendations"]
     },
     {
       "title": "warns when the cart is empty",

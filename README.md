@@ -22,9 +22,9 @@ no server needed.
   the report, with the error, the code, the last steps, the console and the history. Lumyn itself calls no AI.
 - A likely cause and a suggested fix for each failure, and the test habits that make tests slow or flaky (fixed
   waits, brittle selectors). Both come from fixed rules that run on your machine, with no AI.
-- Detail for debugging: one timeline per test with each command or action as a step (grouped by hook), the browser
-  console, uncaught exceptions and screenshots in the order they happened, plus the code around the failing line,
-  videos and Playwright traces.
+- Detail for debugging: one timeline per test with each command or action as a step (grouped by hook), the
+  requests the application made, the browser console, uncaught exceptions and screenshots in the order they
+  happened, plus the code around the failing line, videos and Playwright traces.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
   slower, compared with the last run or any older one you pick in the report. It works locally out of the box and

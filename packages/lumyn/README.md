@@ -485,14 +485,35 @@ application), `network` and `other`. `categorizeFailure(error)` is exported if y
 ### The timeline of a test
 
 The report shows what happened in each attempt as one timeline: the steps (commands and actions, grouped by hook),
-the errors and warnings of the application console, uncaught exceptions and screenshots, in the order they happened.
-A console error shows up right below the step that caused it, so you don't have to match times between sections.
-The buttons above the timeline hide or show each kind, for example to read only the console.
+the requests the application made, the errors and warnings of its console, uncaught exceptions and screenshots, in
+the order they happened. A failed request or a console error shows up right below the step that caused it, so you
+don't have to match times between sections. The buttons above the timeline hide or show each kind, for example to
+read only the requests.
 
 Each item goes after the last step that started before it, and shows how long after the start of the attempt it
 happened. What has no time recorded goes at the end, which is the case of the screenshots Playwright takes when a
-test fails. Console messages depend on the adapter: Cypress and Vitest capture them out of the box, Playwright needs
-[its fixture](../playwright/README.md#browser-console-optional), and Jest doesn't capture the console yet.
+test fails.
+
+Requests show the method, the status, the URL and how long the answer took. Lumyn keeps every `fetch` and XHR call.
+With Playwright it also keeps any other request (a page, a script, an image) that failed. Headers and bodies are
+never stored, so tokens and personal data in them don't end up in the report. The URL is stored as it is, query
+string included. Two labels may need a word:
+
+- "answered by the test" (Cypress) marks a request that a `cy.intercept` stub answered, so it never reached a
+  server;
+- "no answer" means the test ended before the answer came.
+
+A real 5xx, 401 or 403 answer before a failure also feeds the [likely cause](#likely-cause-and-suggested-fix), and
+`failures.md` lists the requests that failed.
+
+What each adapter captures:
+
+| Adapter    | Console                                                                           | Requests                 |
+| ---------- | --------------------------------------------------------------------------------- | ------------------------ |
+| Cypress    | Yes                                                                               | Yes (`fetch` and XHR)    |
+| Playwright | With [its fixture](../playwright/README.md#browser-console-and-requests-optional) | With the same fixture    |
+| Vitest     | Yes                                                                               | No (there is no browser) |
+| Jest       | Not yet                                                                           | No (there is no browser) |
 
 ### Likely cause and suggested fix
 
@@ -501,16 +522,16 @@ no AI behind it, and it costs you nothing**: no API key, no account, no usage bi
 your machine (or your CI) when the report is generated, and nothing is sent anywhere.
 
 It works with fixed rules over data Lumyn has already collected: the error and its category, the steps before the
-failure, the console of the application, the requests that show up in the error, the console or the steps, the
-history of the test and the failure groups. The rules about the error are checked in the order of the table below and
-the first one that matches gives the cause. The others add context, and any number of them can apply. Each rule has a
-fixed text, so the report shows the same suggestion for the same signal, with what the rule saw (the console error,
-the request, the selector, the expected and received values) next to it.
+failure, the console of the application, the requests it made, the history of the test and the failure groups. The
+rules about the error are checked in the order of the table below and the first one that matches gives the cause.
+The others add context, and any number of them can apply. Each rule has a fixed text, so the report shows the same
+suggestion for the same signal, with what the rule saw (the console error, the request, the selector, the expected
+and received values) next to it.
 
 | Rule                       | Signal it looks at                                                                    | What it suggests                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `app-exception`            | An uncaught exception of the application before the failure                           | Fix the error in the application code                                                    |
-| `server-error`             | A 5xx answer in the error, a console error or a request step                          | Look at the server logs and the test data of that environment                            |
+| `server-error`             | A 5xx answer in a request, the error or a console error                               | Look at the server logs and the test data of that environment                            |
 | `unauthorized`             | A 401 or 403 answer                                                                   | Check the login, an expired session or token, the test user's permissions                |
 | `request-failed`           | A network error (`ECONNREFUSED`, `net::ERR_…`, `Failed to fetch`, other 4xx)          | Check that the application and its API are up and reachable from the test machine        |
 | `element-covered`          | "covered by another element", "intercepts pointer events"                             | Close or wait for the modal, banner or overlay on top instead of forcing the click       |

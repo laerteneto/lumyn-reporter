@@ -22,6 +22,7 @@ const MAX_MESSAGE = 3_000;
 const MAX_STACK_LINES = 10;
 const MAX_STEPS = 15;
 const MAX_CONSOLE = 15;
+const MAX_REQUESTS = 10;
 const MAX_HISTORY = 10;
 
 const CATEGORY_TEXT: Record<LumynFailureCategory, string> = {
@@ -245,6 +246,17 @@ function testSection(
   const consoleEntries = consoleLines(attempt?.console);
   if (consoleEntries.length > 0) {
     lines.push('', '### Console of the application (errors and warnings)', '', ...consoleEntries);
+  }
+
+  // Only what went wrong: an assistant needs the 500, not the hundred requests that worked.
+  const badRequests = (attempt?.requests ?? []).filter((r) => r.error !== undefined || (r.status ?? 0) >= 400);
+  if (badRequests.length > 0) {
+    lines.push('', '### Requests that failed', '');
+    for (const request of badRequests.slice(-MAX_REQUESTS)) {
+      const outcome = request.status ?? `no answer (${request.error})`;
+      const stub = request.stubbed ? ', answered by the test itself' : '';
+      lines.push(`- ${request.method} ${code(request.url)}: ${outcome}${stub}`);
+    }
   }
 
   if (attempt) {

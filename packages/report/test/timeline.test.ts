@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LumynAttachment, LumynAttempt, LumynConsoleEntry, LumynStep } from '@lumyn/schema';
+import type { LumynAttachment, LumynAttempt, LumynConsoleEntry, LumynRequest, LumynStep } from '@lumyn/schema';
 import { buildTimeline, timelineCounts } from '../src/timeline';
 
 const START = 1_000;
@@ -29,6 +29,14 @@ const shot = (name: string, at?: number): LumynAttachment => ({
   takenAt: at === undefined ? undefined : START + at,
 });
 
+const request = (path: string, at: number, overrides: Partial<LumynRequest> = {}): LumynRequest => ({
+  method: 'GET',
+  url: `https://api.test${path}`,
+  status: 200,
+  startedAt: START + at,
+  ...overrides,
+});
+
 const attempt = (overrides: Partial<LumynAttempt>): LumynAttempt => ({
   index: 0,
   status: 'failed',
@@ -41,9 +49,18 @@ const attempt = (overrides: Partial<LumynAttempt>): LumynAttempt => ({
 
 /** A short label per item, to compare the order. */
 const order = (a: LumynAttempt) =>
-  buildTimeline(a).map((item) =>
-    item.kind === 'step' ? item.step.id : item.kind === 'console' ? item.entry.message : item.shot.name,
-  );
+  buildTimeline(a).map((item) => {
+    switch (item.kind) {
+      case 'step':
+        return item.step.id;
+      case 'request':
+        return new URL(item.request.url).pathname;
+      case 'console':
+        return item.entry.message;
+      case 'screenshot':
+        return item.shot.name;
+    }
+  });
 
 describe('buildTimeline', () => {
   it('puts console messages and screenshots after the last step that started before them', () => {
@@ -53,6 +70,15 @@ describe('buildTimeline', () => {
       screenshots: [shot('failure', 4_000), shot('cart', 200)],
     });
     expect(order(a)).toEqual(['visit', 'click', 'early', 'cart', 'total', 'late', 'failure']);
+  });
+
+  it('places requests by the time they started, before a console message of the same millisecond', () => {
+    const a = attempt({
+      steps: [step('visit', 0), step('click', 100), step('total', 300)],
+      requests: [request('/cart', 120), request('/price', 150, { status: 500 })],
+      console: [log('Failed to load resource', 150)],
+    });
+    expect(order(a)).toEqual(['visit', 'click', '/cart', '/price', 'Failed to load resource', 'total']);
   });
 
   it('keeps the order of the steps, whatever their times say', () => {
@@ -117,9 +143,10 @@ describe('timelineCounts', () => {
   it('counts the items of each kind', () => {
     const a = attempt({
       steps: [step('visit', 0), step('load', 10, { kind: 'system' })],
+      requests: [request('/a', 3), request('/b', 4), request('/c', 6)],
       console: [log('one', 5)],
       screenshots: [shot('a', 1), shot('b', 2)],
     });
-    expect(timelineCounts(buildTimeline(a))).toEqual({ step: 2, console: 1, screenshot: 2 });
+    expect(timelineCounts(buildTimeline(a))).toEqual({ step: 2, request: 3, console: 1, screenshot: 2 });
   });
 });

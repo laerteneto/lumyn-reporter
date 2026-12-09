@@ -83,6 +83,16 @@ for (const rule of expected.tests ?? []) {
       const cause = test.analysis?.[0]?.rule;
       check(cause === rule.cause, `${where}: likely cause expected ${rule.cause}, got ${cause}`);
     }
+    // The requests of the application in the last attempt: method, status and URL, in order.
+    if (rule.requests) {
+      const requests = (test.attempts.at(-1)?.requests ?? []).map(
+        (r) => `${r.method} ${r.status ?? 'failed'} ${r.url}`,
+      );
+      check(
+        requests.join(' | ') === rule.requests.join(' | '),
+        `${where}: requests expected [${rule.requests.join(' | ')}], got [${requests.join(' | ')}]`,
+      );
+    }
     // The bad practice detector: exactly these rules, in this order (none when the key is missing).
     const practices = (test.practices ?? []).map((p) => p.rule).join(', ');
     const wanted = (rule.practices ?? []).join(', ');

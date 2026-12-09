@@ -85,10 +85,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     English texts in `hintText` in `@lumyn/schema`, Portuguese in `i18n.tsx`; `FailureAnalysis.tsx` in the test
     detail), the bad practice detector (done: `practices.ts` in the core, `checkPractices` fills `test.practices` for
     Cypress and Playwright specs, using the framework of each spec's run; texts in `practiceText` in `@lumyn/schema`
-    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline (first part
-    done: `buildTimeline` in `packages/report/src/timeline.ts` merges the steps, the console and the screenshots of an
-    attempt by time, and `AttemptTimeline.tsx` replaced the separate steps and console sections; second part, still
-    to do: collect the requests in the Cypress and Playwright adapters and add them), the Cypress replay. The rule
+    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline (done:
+    `buildTimeline` in `packages/report/src/timeline.ts` merges the steps, the requests, the console and the
+    screenshots of an attempt by time, and `AttemptTimeline.tsx` replaced the separate steps and console sections;
+    `attempt.requests` holds method, URL, status and times, never headers or bodies), the Cypress replay. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
@@ -112,7 +112,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 143 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 146 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
@@ -130,7 +130,14 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   through a **synchronous** XHR to a local HTTP server started by the plugin; the port reaches the browser through
   `config.expose` / `Cypress.expose()` (not `Cypress.env`).
 - **Cypress logs every `xhr`/`fetch` request in the Command Log**, so there is only one message per attempt (in
-  `test:after:run`) and the support file filters out steps whose URL is the collector's.
+  `test:after:run`) and the support file filters out the collector's own URL. Those logs (`name: 'request'`) become
+  `attempt.requests`, not steps. Cypress sends their `log:changed` late, sometimes during the next test: the support
+  file keeps the live log from `log:added` and reads `log.toJSON()` at the end of the attempt for the status, and a
+  `log:changed` for an unknown id never starts a request. The log's `updatedAtTimestamp` moves when the test ends,
+  so the duration comes from when the first answered `log:changed` arrived.
+- **Playwright requests** come from the same optional fixture as the console (`context.on('request' | 'response' |
+'requestfinished' | 'requestfailed')`), sent to the reporter as the `lumyn-network` attachment. `fetch`/XHR are
+  always kept; other resource types only when they fail, and cancelled loads (`ERR_ABORTED`) are ignored.
 - Cypress screenshots are attached to the next `test:end` message (the failure screenshot is taken before the
   attempt ends).
 - Hook name for each step: `Cypress.state('runnable')` with `type === 'hook'` at the time of `log:added`.

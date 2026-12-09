@@ -36,6 +36,7 @@ import {
   type LumynHistoryOptions,
   type LumynAttempt,
   type LumynConsoleEntry,
+  type LumynRequest,
   type LumynError,
   type LumynSpecResult,
   type LumynStatus,
@@ -71,6 +72,8 @@ export interface LumynPlaywrightOptions {
 
 /** Attachment written by the optional `@lumyn/playwright/fixture` with the browser console. */
 export const CONSOLE_ATTACHMENT = 'lumyn-console';
+/** Attachment written by the same fixture with the requests of the application. */
+export const NETWORK_ATTACHMENT = 'lumyn-network';
 
 type Annotation = { type: string; description?: string };
 
@@ -243,15 +246,24 @@ export default class LumynReporter implements Reporter {
     const screenshots: LumynAttachment[] = [];
     const attachments: LumynAttachment[] = [];
     let browserConsole: LumynConsoleEntry[] | undefined;
+    let requests: LumynRequest[] | undefined;
+    // What the fixture recorded comes as JSON attachments: they become data of the attempt, not files.
+    const readJson = <T>(attachment: (typeof result.attachments)[number]): T[] => {
+      try {
+        const raw =
+          attachment.body?.toString('utf8') ?? (attachment.path ? readFileSync(attachment.path, 'utf8') : '[]');
+        return JSON.parse(raw) as T[];
+      } catch {
+        return [];
+      }
+    };
     for (const attachment of result.attachments) {
       if (attachment.name === CONSOLE_ATTACHMENT) {
-        try {
-          const raw =
-            attachment.body?.toString('utf8') ?? (attachment.path ? readFileSync(attachment.path, 'utf8') : '[]');
-          browserConsole = JSON.parse(raw) as LumynConsoleEntry[];
-        } catch {
-          browserConsole = [];
-        }
+        browserConsole = readJson<LumynConsoleEntry>(attachment);
+        continue;
+      }
+      if (attachment.name === NETWORK_ATTACHMENT) {
+        requests = readJson<LumynRequest>(attachment);
         continue;
       }
       const stored = attachment.path
@@ -280,6 +292,7 @@ export default class LumynReporter implements Reporter {
       screenshots,
       attachments: attachments.length > 0 ? attachments : undefined,
       console: browserConsole,
+      requests,
     });
     const runtime = (result as TestResult & { annotations?: Annotation[] }).annotations;
     if (runtime) entry.annotations = runtime;

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.4.0...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* **report:** show steps, console and screenshots of a test in one timeline ([3fb9708](https://github.com/laerteneto/lumyn-reporter/commit/3fb97087206d9836b7ab16cbdfcbc3f736a85723))
+
 ## [0.4.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 

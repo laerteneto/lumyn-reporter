@@ -1,6 +1,6 @@
 {
   "name": "lumyn-monorepo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Lumyn: the test report that explains why tests fail (Cypress, Playwright, Jest, Vitest)",

@@ -252,6 +252,17 @@ Cypress replay (item 1) with links to a step and to a moment of the replay (item
 for Playwright, which reuses the file format, the writer and the player. All of these are done, so Phase 4 is
 complete.
 
+Order inside Phase 5 (Dec 2026), from the simplest to the one that needs the most design:
+
+1. The automatic PR comment (item 16), on GitHub first and GitLab right after. It reuses the quality traffic light,
+   the failure groups and `failures.md`. Open decisions to ask the user before writing code: whether the comment
+   comes from a CLI command (`lumyn comment`, like `lumyn gate`) or from an adapter option, what the summary holds,
+   and whether each run updates the same comment or adds a new one.
+2. Notifications (item 17) for Slack, Teams and Discord: the same summary sent to a webhook.
+3. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates, so it
+   needs the user's decisions first.
+4. Failure triage (item 18), the item with the most interface and file format design.
+
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
 without them.

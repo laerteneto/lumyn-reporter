@@ -93,7 +93,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     plays it with rrweb's replayer and stays in sync with the timeline; links to a step and to a moment of the
     replay), and the Playwright replay (done: the optional fixture records the page, `recording.ts` in the adapter
     holds what the fixture and the reporter share, and the file format, the writer and the player are the ones of
-    Cypress). Every Phase 4 item is done: ask the user what comes next (Phase 5 is team features). The rule
+    Cypress). Every Phase 4 item is done. Phase 5 (team features) is next, in the order listed under the roadmap
+    table in PLAN.md: the PR comment first, with its open decisions asked before writing code. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.

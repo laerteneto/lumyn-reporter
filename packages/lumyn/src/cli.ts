@@ -2,8 +2,10 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { LumynGateOptions, LumynReport, LumynSeverity } from '@lumyn/schema';
+import { githubPullRequest, postGitHubComment, writeJobSummary } from './comment.js';
 import { describeQuality, failsGate } from './quality.js';
 import { lumynVersion, templatePath, writeReport, type WriteReportOptions } from './report.js';
+import { summarizeRun, summaryMarkdown } from './summary.js';
 
 const HELP = `
   ✦ lumyn: test report for Cypress, Playwright, Jest and Vitest
@@ -12,6 +14,7 @@ const HELP = `
     lumyn generate [options]   Build the HTML report from one or more results directories
     lumyn open [reportDir]     Open a generated report in the browser
     lumyn gate [reportDir]     Check the traffic light of a generated report: exits with 1 when it is red
+    lumyn comment [reportDir]  Post the summary of a generated report on the pull request (GitHub Actions)
 
   Options
     -r, --results <dir>   Results directory, repeatable to merge machines (default: lumyn-results)
@@ -30,6 +33,11 @@ const HELP = `
                           Severities whose failure makes the run red (default: blocker,critical)
         --no-gates        Leave the traffic light out of the report
         --fail-on yellow  With gate: also fail when the traffic light is yellow
+        --report-url <url>
+                          With comment: link to the report (an artifact, GitHub Pages…)
+        --key <name>      With comment: one comment per key, updated on each run (default: the report title)
+        --pr <number>     With comment: the pull request, when the event that started the job has none
+        --dry-run         With comment: print the comment instead of posting it
     -h, --help            Show this help
     -v, --version         Show the version
 `;
@@ -47,7 +55,7 @@ function parseArgs(argv: string[]) {
       const key = aliases[name] ?? name;
       if (key === 'results') results.push(inline ?? argv[++i] ?? '');
       else if (inline !== undefined) flags[key] = inline;
-      else if (['open', 'help', 'version', 'no-gates'].includes(key)) flags[key] = true;
+      else if (['open', 'help', 'version', 'no-gates', 'dry-run'].includes(key)) flags[key] = true;
       else flags[key] = argv[++i] ?? '';
     } else {
       positional.push(arg);
@@ -101,7 +109,74 @@ function gatesOption(flags: Record<string, string | boolean>): LumynGateOptions 
   return gates;
 }
 
-function main(): number {
+function readReport(dir: string | undefined): LumynReport | undefined {
+  const file = resolve(dir ?? 'lumyn-report', 'report.json');
+  if (!existsSync(file)) {
+    console.error(`Report not found: ${file}. Generate the report first.`);
+    return undefined;
+  }
+  return JSON.parse(readFileSync(file, 'utf8')) as LumynReport;
+}
+
+/** A warning that GitHub Actions also shows on the summary page of the run. */
+function warn(message: string, env = process.env): void {
+  if (env.GITHUB_ACTIONS === 'true') console.log(`::warning title=Lumyn::${message.replace(/\r?\n/g, '%0A')}`);
+  else console.warn(`Warning: ${message}`);
+}
+
+/**
+ * `lumyn comment`: the summary of the report on the pull request and on the job summary page. Anything that goes
+ * wrong while posting is a warning and never fails the build: deciding that is the job of `lumyn gate`.
+ */
+async function comment(report: LumynReport, flags: Record<string, string | boolean>): Promise<number> {
+  const env = process.env;
+  const key = typeof flags.key === 'string' && flags.key ? flags.key : report.title;
+  const reportUrl = typeof flags['report-url'] === 'string' && flags['report-url'] ? flags['report-url'] : undefined;
+  const body = summaryMarkdown(summarizeRun(report), { key, ...(reportUrl ? { reportUrl } : {}) });
+
+  if (flags['dry-run'] || env.GITHUB_ACTIONS !== 'true') {
+    if (!flags['dry-run'])
+      console.error('Not running on GitHub Actions: printing the comment instead of posting it.\n');
+    console.log(body);
+    return 0;
+  }
+
+  if (writeJobSummary(body, env)) console.log('Summary added to the job summary page.');
+  let pullRequest: number | undefined;
+  if (flags.pr !== undefined) {
+    pullRequest = Number(flags.pr);
+    if (!Number.isInteger(pullRequest) || pullRequest <= 0) throw new Error('--pr must be a pull request number');
+  } else {
+    pullRequest = githubPullRequest(env);
+  }
+  if (pullRequest === undefined) {
+    console.log('This run is not for a pull request: nothing to comment on.');
+    return 0;
+  }
+  const token = env.GITHUB_TOKEN || env.GH_TOKEN;
+  if (!token || !env.GITHUB_REPOSITORY) {
+    warn('No GITHUB_TOKEN: pass `env: GITHUB_TOKEN: ${{ github.token }}` to the step to comment on the pull request.');
+    return 0;
+  }
+  try {
+    const result = await postGitHubComment({
+      body,
+      key,
+      pullRequest,
+      repository: env.GITHUB_REPOSITORY,
+      token,
+      ...(env.GITHUB_API_URL ? { apiUrl: env.GITHUB_API_URL } : {}),
+    });
+    console.log(`Comment ${result.action} on pull request #${pullRequest}${result.url ? `: ${result.url}` : ''}`);
+  } catch (error) {
+    warn(
+      `Could not comment on pull request #${pullRequest}. ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return 0;
+}
+
+async function main(): Promise<number> {
   const { positional, flags, results } = parseArgs(process.argv.slice(2));
   const command = positional[0];
 
@@ -139,20 +214,22 @@ function main(): number {
   }
 
   if (command === 'gate') {
-    const file = resolve(positional[1] ?? 'lumyn-report', 'report.json');
-    if (!existsSync(file)) {
-      console.error(`Report not found: ${file}. Generate the report first.`);
-      return 1;
-    }
     const failOn = flags['fail-on'] ?? 'red';
     if (failOn !== 'red' && failOn !== 'yellow') throw new Error('--fail-on must be red or yellow');
-    const { quality } = JSON.parse(readFileSync(file, 'utf8')) as LumynReport;
+    const report = readReport(positional[1]);
+    if (!report) return 1;
+    const { quality } = report;
     if (!quality?.status) {
       console.log('The traffic light is turned off in this report (gates: false): nothing to check.');
       return 0;
     }
     console.log(describeQuality(quality).join('\n'));
     return failsGate(quality, failOn) ? 1 : 0;
+  }
+
+  if (command === 'comment') {
+    const report = readReport(positional[1]);
+    return report ? comment(report, flags) : 1;
   }
 
   if (command === 'open') {
@@ -169,9 +246,12 @@ function main(): number {
   return 1;
 }
 
-try {
-  process.exitCode = main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-}
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  },
+);

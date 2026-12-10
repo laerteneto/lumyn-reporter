@@ -176,7 +176,12 @@ wanted, but not on the way to the launch.
 
 ### Collaboration
 
-16. Automatic PR comment (GitHub/GitLab). _Phase 5._
+16. Automatic PR comment (GitHub/GitLab). _Phase 5. GitHub done (Dec 2026): `lumyn comment` (a CLI step after the
+    report, like `lumyn gate`, not an adapter option) posts a compact summary built by `summarizeRun` and
+    `summaryMarkdown` (`summary.ts` in the core): traffic light and reasons, counts, changes since the last run, up to
+    ten failed tests with kind and likely cause, and folded groups, fixed and flaky tests. Each run updates the same
+    comment, found by a hidden marker per key (default: the report title), and the same text goes to the GitHub
+    Actions job summary. Posting never fails the build. GitLab is next._
 17. Slack / Teams / Discord notifications. _Phase 5._
 18. Failure triage (product / test / environment) plus a link to Jira/GitHub. There is no server, so the decisions
     are kept in a file in the repository, like the quarantine. _Phase 5._
@@ -255,9 +260,8 @@ complete.
 Order inside Phase 5 (Dec 2026), from the simplest to the one that needs the most design:
 
 1. The automatic PR comment (item 16), on GitHub first and GitLab right after. It reuses the quality traffic light,
-   the failure groups and `failures.md`. Open decisions to ask the user before writing code: whether the comment
-   comes from a CLI command (`lumyn comment`, like `lumyn gate`) or from an adapter option, what the summary holds,
-   and whether each run updates the same comment or adds a new one.
+   the failure groups and the pre-analysis. Decided (Dec 2026): a CLI command (`lumyn comment`), a compact summary,
+   one comment updated on each run, and the same text on the GitHub Actions job summary. GitHub is done.
 2. Notifications (item 17) for Slack, Teams and Discord: the same summary sent to a webhook.
 3. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates, so it
    needs the user's decisions first.

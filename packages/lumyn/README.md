@@ -29,6 +29,7 @@ npx lumyn generate -r lumyn-results --history .lumyn/history.json   # compare wi
 npx lumyn generate -r lumyn-results --history-storage git           # same, with the history kept in git
 npx lumyn open lumyn-report
 npx lumyn gate lumyn-report                                          # exits with 1 when the traffic light is red
+npx lumyn comment lumyn-report                                       # summary on the pull request (GitHub Actions)
 ```
 
 If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
@@ -475,6 +476,62 @@ pages:
 
 Only the latest report is online. Older ones stay with their CI builds, and each run in the report's trend links to
 its build.
+
+### Commenting on pull requests
+
+`lumyn comment` posts a summary of the report on the pull request, so reviewers see the result without opening the
+report. It shows the traffic light with its reasons, the counts, what changed since the last run (new failures and
+fixed tests, when the report has a history), up to ten failed tests with the kind of failure and the likely cause,
+and folded lists of the failure groups, the fixed tests and the flaky tests. It ends with a link to the report and
+to the CI build.
+
+Each run updates the same comment instead of adding a new one, so the pull request always shows the latest result.
+The same text also goes to the summary page of the GitHub Actions job, which works on pushes to `main` and on pull
+requests from forks too.
+
+```yaml
+# GitHub Actions
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # lets the job comment on the pull request
+    steps:
+      - uses: actions/checkout@v7
+      - run: npx playwright test # or: npx cypress run
+      - uses: actions/upload-artifact@v7
+        id: upload
+        if: always()
+        with:
+          name: lumyn-report
+          path: lumyn-report
+      - run: npx lumyn comment lumyn-report --report-url ${{ steps.upload.outputs.artifact-url }}
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+```
+
+`--report-url` is the link people click to open the report. The artifact URL downloads a zip with the report folder;
+if you publish reports somewhere people can open them directly, such as GitHub Pages, pass that address instead.
+Without it, the comment links only to the CI build.
+
+| Flag                 | What it does                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `--report-url <url>` | Link to the report                                                                            |
+| `--key <name>`       | One comment per key, updated on each run. Default: the report title                           |
+| `--pr <number>`      | The pull request, for workflows whose event has none (`workflow_run`, `push`)                 |
+| `--dry-run`          | Prints the comment instead of posting it. Outside GitHub Actions the command always does this |
+
+If several jobs comment on the same pull request (end-to-end and unit tests, say), give their reports different titles
+or pass a different `--key` to each, and each keeps its own comment.
+
+The comment never fails the build. Without a token, on a run that is not for a pull request, or when GitHub refuses
+the comment, the command prints a warning and exits with 0. Pull requests from forks get a read-only token, so they
+only have the job summary. To fail the build on the traffic light, use [`lumyn gate`](#failing-the-build-on-red).
+
+Test titles and error messages go into the comment as plain text: an `@name` or `#12` in them does not notify anyone
+or link an issue. GitLab merge requests come next.
 
 ## Why it failed
 

@@ -84,25 +84,36 @@ const STATUS_LABEL: Record<string, string> = {
   red: 'not ready for release',
 };
 
+/** What the traffic light means, in plain English ("not ready for release"). */
+export function statusLabel(status: LumynQuality['status']): string {
+  return STATUS_LABEL[status ?? ''] ?? 'traffic light turned off';
+}
+
+/** One rule that kept the run from green, in plain English ("2 other tests failed"). */
+export function reasonText(reason: LumynGateReason, quality: LumynQuality): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  switch (reason.rule) {
+    case 'blocking-failures':
+      return `${plural(reason.tests.length, 'test')} with a blocking severity (${quality.gates?.blockingSeverities.join(', ')}) failed`;
+    case 'spec-errors':
+      return `${plural(reason.specs.length, 'spec file')} could not run`;
+    case 'score':
+      return `health score ${reason.score} is below ${reason.min}`;
+    case 'failures':
+      return `${plural(reason.count, 'other test')} failed`;
+    default:
+      return 'no test ran';
+  }
+}
+
 /** One line per rule that kept the run from green, in plain English (CLI output). */
 export function describeQuality(quality: LumynQuality): string[] {
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const lines = [
-    `${(quality.status ?? 'off').toUpperCase()}: ${STATUS_LABEL[quality.status ?? ''] ?? 'traffic light turned off'}` +
+    `${(quality.status ?? 'off').toUpperCase()}: ${statusLabel(quality.status)}` +
       (quality.score === undefined ? '' : ` · health score ${quality.score}`),
   ];
   for (const reason of quality.reasons) {
-    const text =
-      reason.rule === 'blocking-failures'
-        ? `${plural(reason.tests.length, 'test')} with a blocking severity (${quality.gates?.blockingSeverities.join(', ')}) failed`
-        : reason.rule === 'spec-errors'
-          ? `${plural(reason.specs.length, 'spec file')} could not run`
-          : reason.rule === 'score'
-            ? `health score ${reason.score} is below ${reason.min}`
-            : reason.rule === 'failures'
-              ? `${plural(reason.count, 'other test')} failed`
-              : 'no test ran';
-    lines.push(`  ${reason.status === 'red' ? '✗' : '!'} ${text}`);
+    lines.push(`  ${reason.status === 'red' ? '✗' : '!'} ${reasonText(reason, quality)}`);
   }
   return lines;
 }

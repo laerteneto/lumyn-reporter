@@ -93,8 +93,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     plays it with rrweb's replayer and stays in sync with the timeline; links to a step and to a moment of the
     replay), and the Playwright replay (done: the optional fixture records the page, `recording.ts` in the adapter
     holds what the fixture and the reporter share, and the file format, the writer and the player are the ones of
-    Cypress). Every Phase 4 item is done. Phase 5 (team features) is next, in the order listed under the roadmap
-    table in PLAN.md: the PR comment first, with its open decisions asked before writing code. The rule
+    Cypress). Every Phase 4 item is done. Phase 5 (team features) is in progress, in the order listed under the roadmap
+    table in PLAN.md. The PR comment on GitHub is done: `lumyn comment` (CLI only), `summary.ts` in the core
+    (`summarizeRun` gives the data, `summaryMarkdown` the text; the notifications should reuse `summarizeRun`),
+    `comment.ts` (GitHub REST calls with `fetch`, the event file for the PR number, the job summary). One comment per
+    key, found by the hidden `commentMarker` line and updated on each run; posting only warns, never fails the build;
+    `@name` and `#12` in titles get a zero-width space so nobody is notified. GitLab merge requests are next. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
@@ -120,7 +124,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 172 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 185 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,

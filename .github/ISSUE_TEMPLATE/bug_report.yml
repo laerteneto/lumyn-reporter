@@ -42,4 +42,4 @@ body:
     id: ci
     attributes:
       label: CI provider (if it happens in CI)
-      placeholder: GitHub Actions, GitLab CI, Jenkins…
+      placeholder: GitHub Actions (other CI providers are not supported yet)

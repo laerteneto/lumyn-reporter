@@ -202,7 +202,6 @@ function baseCandidates(cwd: string, remote: string, configured?: string): strin
   if (configured) return [configured];
   const fromRemote = git(cwd, ['symbolic-ref', '--short', '-q', `refs/remotes/${remote}/HEAD`]);
   return [
-    process.env.CI_DEFAULT_BRANCH, // GitLab
     process.env.GITHUB_BASE_REF, // GitHub, target of a pull request
     fromRemote.ok ? cleanBranch(text(fromRemote), remote) : undefined,
     'main',

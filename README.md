@@ -36,8 +36,9 @@ no server needed.
 - Search and filters (status, tag, feature, severity, browser, failure reason), plus charts for the slowest tests
   and results by tag and by feature.
 - One report for everything: results from parallel CI machines and from different frameworks can be merged.
-- Works on any CI. Branch, commit and a link to the build are picked up automatically on GitHub Actions, GitLab,
-  Jenkins, Azure DevOps, CircleCI, Bitbucket and others.
+- Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a
+  summary on the pull request, and the history can live in a branch of your repository. Other CI providers aren't
+  tested yet: [docs/other-ci-providers.md](docs/other-ci-providers.md) has examples to start from.
 - English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`).
 
 ## Frameworks

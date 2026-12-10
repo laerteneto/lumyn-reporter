@@ -59,7 +59,11 @@ export function normalizeStatus(state: string | undefined): LumynStatus {
   }
 }
 
-/** Detects the CI provider from environment variables. */
+/**
+ * Detects the CI from environment variables. Only GitHub Actions is supported and tested: there the report gets the
+ * branch, the commit and a link to the build. Any other CI that sets `CI` is only known to be a CI, which is enough
+ * for the history (`git` storage saves runs in CI, and a warning asks for a storage).
+ */
 export function detectCi(env: NodeJS.ProcessEnv = process.env): LumynEnvironment['ci'] {
   if (env.GITHUB_ACTIONS) {
     return {
@@ -71,52 +75,6 @@ export function detectCi(env: NodeJS.ProcessEnv = process.env): LumynEnvironment
       branch: env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME,
       commit: env.GITHUB_SHA,
     };
-  }
-  if (env.GITLAB_CI) {
-    return {
-      provider: 'GitLab CI',
-      buildUrl: env.CI_JOB_URL,
-      branch: env.CI_COMMIT_REF_NAME,
-      commit: env.CI_COMMIT_SHA,
-    };
-  }
-  if (env.JENKINS_URL) {
-    return { provider: 'Jenkins', buildUrl: env.BUILD_URL, branch: env.GIT_BRANCH, commit: env.GIT_COMMIT };
-  }
-  if (env.CIRCLECI) {
-    return { provider: 'CircleCI', buildUrl: env.CIRCLE_BUILD_URL, branch: env.CIRCLE_BRANCH, commit: env.CIRCLE_SHA1 };
-  }
-  if (env.TF_BUILD) {
-    return {
-      provider: 'Azure DevOps',
-      buildUrl:
-        env.SYSTEM_COLLECTIONURI && env.SYSTEM_TEAMPROJECT && env.BUILD_BUILDID
-          ? `${env.SYSTEM_COLLECTIONURI}${env.SYSTEM_TEAMPROJECT}/_build/results?buildId=${env.BUILD_BUILDID}`
-          : undefined,
-      branch: env.SYSTEM_PULLREQUEST_SOURCEBRANCH || env.BUILD_SOURCEBRANCHNAME,
-      commit: env.BUILD_SOURCEVERSION,
-    };
-  }
-  if (env.BITBUCKET_BUILD_NUMBER) {
-    return {
-      provider: 'Bitbucket Pipelines',
-      buildUrl:
-        env.BITBUCKET_GIT_HTTP_ORIGIN &&
-        `${env.BITBUCKET_GIT_HTTP_ORIGIN}/addon/pipelines/home#!/results/${env.BITBUCKET_BUILD_NUMBER}`,
-      branch: env.BITBUCKET_BRANCH,
-      commit: env.BITBUCKET_COMMIT,
-    };
-  }
-  if (env.BUILDKITE) {
-    return {
-      provider: 'Buildkite',
-      buildUrl: env.BUILDKITE_BUILD_URL,
-      branch: env.BUILDKITE_BRANCH,
-      commit: env.BUILDKITE_COMMIT,
-    };
-  }
-  if (env.TEAMCITY_VERSION) {
-    return { provider: 'TeamCity', branch: env.BRANCH_NAME, commit: env.BUILD_VCS_NUMBER };
   }
   if (env.CI) return { provider: 'CI' };
   return undefined;

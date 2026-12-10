@@ -14,7 +14,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - Before handing over any change, run `pnpm check` (types, ESLint, Prettier, Markdown, tests).
 - **A user-facing feature is only done when it is documented** (the README of the affected package and, for CI
   setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the
-  cache examples for each CI provider and the CI warning, which links to that documentation.
+  GitHub Actions cache example and the CI warning, which links to that documentation.
 - The user decides names and scope. Ask before changing package names or the roadmap.
 
 ## Decisions already made
@@ -61,6 +61,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - **Interface**: a single self-contained HTML file (opens via `file://`); EN (first) and PT; light and dark theme; a
   large test detail panel (it takes almost the whole screen on narrow screens); the summary shrinks when a test is
   open.
+- **CI: GitHub Actions only** (Dec 2026 decision, to keep the project simple). `detectCi` reads branch, commit and
+  build link from GitHub Actions only; any other CI is a generic `{ provider: 'CI' }` from the `CI` variable, which
+  is enough for the history warning and for the `git` storage to push. `lumyn comment` only posts on GitHub. Don't
+  add code, tests or README examples for other providers: their untested examples live in
+  `docs/other-ci-providers.md` (marked as not tested), and real support for them is a no-date wish under "Other CI
+  providers" in PLAN.md.
 - Repository: folder `lumyn-reporter`, GitHub <https://github.com/laerteneto/lumyn-reporter> (the folder and repo
   name don't change the npm package names).
 
@@ -98,13 +104,13 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     (`summarizeRun` gives the data, `summaryMarkdown` the text; the notifications should reuse `summarizeRun`),
     `comment.ts` (GitHub REST calls with `fetch`, the event file for the PR number, the job summary). One comment per
     key, found by the hidden `commentMarker` line and updated on each run; posting only warns, never fails the build;
-    `@name` and `#12` in titles get a zero-width space so nobody is notified. GitLab merge requests are next. The rule
+    `@name` and `#12` in titles get a zero-width space so nobody is notified. The `merged-report` job in `ci.yml`
+    runs it, so every pull request of this repository checks it against the real API. Notifications are next. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
-  - **Before the announcement:** the CI push examples in the README were only checked against a local repository:
-    try them on the real providers (the user wants this left for the very end, after everything else is done).
-    Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
+  - **Before the announcement:** the `git` history push is checked on GitHub Actions by the `merged-report` job of
+    this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
     recording off on the "without" side, since the demo tests import the fixture either way. README images and
     the comparison table are Phase 7, the last one.
@@ -222,7 +228,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   when the clone is already shallow (it would turn a full clone shallow). A push still updates
   `refs/remotes/origin/lumyn-history`, like any push. Every git call sets `GIT_TERMINAL_PROMPT=0` so nothing waits
   for a password. Tests use a local bare repository as the remote (`history-git.test.ts`) and clear
-  `GITHUB_BASE_REF` / `CI_DEFAULT_BRANCH`, which feed the base branch.
+  `GITHUB_BASE_REF`, which feeds the base branch.
 - Results and history with a `schemaVersion` newer than the core's are skipped with a warning, and a newer history
   file is never rewritten.
 - **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not

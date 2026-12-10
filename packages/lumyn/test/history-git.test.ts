@@ -18,7 +18,7 @@ import { attempt, spec, test as makeTest } from './fixtures.js';
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-/** A bare repository standing in for GitHub/GitLab, and a clone of it where the tests run. */
+/** A bare repository standing in for GitHub, and a clone of it where the tests run. */
 function setup() {
   const root = mkdtempSync(join(tmpdir(), 'lumyn-git-'));
   const remote = join(root, 'remote.git');
@@ -76,7 +76,6 @@ const env = { ...process.env };
 beforeEach(() => {
   // The base branch must not come from the CI this suite happens to run in.
   delete process.env.GITHUB_BASE_REF;
-  delete process.env.CI_DEFAULT_BRANCH;
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 afterEach(() => {

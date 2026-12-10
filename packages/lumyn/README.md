@@ -160,8 +160,8 @@ the last runs of each test and no flaky score. Everything else in the report sta
 A CI job starts on a clean machine, so the history has to be kept somewhere from one run to the next. If Lumyn runs in
 CI and `history.storage` is not set, it prints a warning with a link to this section. There are two ways:
 
-- **In your repository** (`storage: 'git'`, recommended): permanent, free, the same on every CI. The CI needs
-  permission to push to the repository.
+- **In your repository** (`storage: 'git'`, recommended): permanent and free. The CI needs permission to push to the
+  repository.
 - **In the CI cache** (`storage: 'local'`): nothing to set up besides the cache, but caches expire, so the history
   starts over from time to time.
 
@@ -226,7 +226,7 @@ pushing to it doesn't start a pipeline.
 
 #### Letting the CI push
 
-**GitHub Actions.** Give the job write access to the repository contents. `actions/checkout` keeps its credentials
+Give the job write access to the repository contents. `actions/checkout` keeps its credentials
 for later git commands by default, so nothing else is needed:
 
 ```yaml
@@ -242,22 +242,6 @@ jobs:
 
 Pull requests from forks get a read-only token: those runs are compared with the history and not saved, with a
 warning. Pushes made with the default `GITHUB_TOKEN` don't start other workflows.
-
-**GitLab CI.** The job token can't push by default. Create a project access token with the `write_repository` scope,
-save it as a masked CI/CD variable (here `LUMYN_PUSH_TOKEN`) and point `origin` to it before the tests:
-
-```yaml
-e2e:
-  before_script:
-    - git remote set-url origin "https://lumyn:${LUMYN_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-  script: npx playwright test
-```
-
-**Bitbucket Pipelines** can push to the repository it runs in, so `storage: 'git'` works without extra setup unless a
-branch restriction blocks it.
-
-**Jenkins.** Use the credentials the job already uses to check out the code, and make sure the remote `origin`
-accepts pushes with them (for example with an SSH agent or an HTTPS URL that carries the credentials).
 
 If a branch protection rule matches every branch (`*`), allow the CI to push to `lumyn-history`, or choose another
 `branch` that the rule doesn't cover.
@@ -277,41 +261,6 @@ Keep the `.lumyn` folder in your CI cache and set `history: { storage: 'local' }
       lumyn-history-main-
 - run: npx cypress run
 ```
-
-```yaml
-# GitLab CI
-e2e:
-  script: npx playwright test
-  cache:
-    key: lumyn-history-$CI_COMMIT_REF_SLUG
-    paths: [.lumyn/]
-    when: always
-```
-
-```yaml
-# CircleCI
-- restore_cache:
-    keys:
-      - lumyn-history-{{ .Branch }}-
-      - lumyn-history-main-
-- run: npx playwright test
-- save_cache:
-    key: lumyn-history-{{ .Branch }}-{{ .BuildNum }}
-    paths: [.lumyn]
-    when: always
-```
-
-```yaml
-# Azure DevOps
-- task: Cache@2
-  inputs:
-    key: 'lumyn-history | "$(Build.SourceBranchName)" | "$(Build.BuildId)"'
-    restoreKeys: 'lumyn-history | "$(Build.SourceBranchName)"'
-    path: .lumyn
-- script: npx jest
-```
-
-On Jenkins the workspace usually stays between builds of the same job, so the local file keeps working.
 
 CI caches can expire (on GitHub, after 7 days without use). When that happens the history starts over and the report
 keeps working.
@@ -348,7 +297,7 @@ branch doesn't mess up the trend of `main`. The second restore key lets a new br
 For a single history shared by all branches, use a key without the branch (for example
 `lumyn-history-${{ github.run_id }}` with `restore-keys: lumyn-history-`). Keep in mind that on GitHub Actions a branch
 can only read caches from itself and from the default branch, so a history shared by every branch isn't fully
-possible there. Other providers have their own rules.
+possible there.
 
 ### Several test suites in one project
 
@@ -394,12 +343,12 @@ a history entry with only the machines that finished.
 
 ## Using it in CI
 
-Lumyn runs inside your test framework and only writes files (`lumyn-results/` and `lumyn-report/`), so it behaves the
-same on your machine and on any CI provider. Keep `lumyn-report/` as a build artifact: anyone can download it and open
-`index.html` with a double click.
+Lumyn is tested and supported on GitHub Actions. It runs inside your test framework and only writes files
+(`lumyn-results/` and `lumyn-report/`), so it should work on other CI providers too, but that is not tested: see
+[Other CI providers](../../docs/other-ci-providers.md) for untested examples to start from.
 
-On GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure DevOps, Bitbucket Pipelines, Buildkite and TeamCity the report
-header also shows the branch, the commit and a link to the build.
+Keep `lumyn-report/` as a build artifact: anyone can download it and open `index.html` with a double click. On GitHub
+Actions the report header also shows the branch, the commit and a link to the build.
 
 ```yaml
 # GitHub Actions
@@ -411,31 +360,12 @@ header also shows the branch, the commit and a link to the build.
     path: lumyn-report
 ```
 
-```yaml
-# GitLab CI
-e2e:
-  script: npx playwright test
-  artifacts:
-    when: always
-    expose_as: Lumyn report
-    paths: [lumyn-report/]
-```
-
-On Jenkins, archive the folder with `archiveArtifacts artifacts: 'lumyn-report/**', allowEmptyArchive: true`. If you
-open it through the _HTML Publisher_ plugin, Jenkins' default Content Security Policy blocks JavaScript and the page
-stays blank (this happens with other single-page reports too). The best fix is to set up a
-[Resource Root URL](https://www.jenkins.io/doc/book/security/user-content/#resource-root-url), which serves those
-files from a separate domain without that restriction. You can also download the artifact and open it on your
-machine. Relaxing `hudson.model.DirectoryBrowserSupport.CSP` works as well, but it weakens Jenkins' protection for
-every archived file.
-
 With parallel machines or shards, upload the `lumyn-results/` folder of each machine and merge them in a final job
 with `npx lumyn generate -r results-1 -r results-2 …` (see the CLI section).
 
 ### Publishing the latest report
 
-To open the report of the default branch at a fixed link, publish the `lumyn-report/` folder with GitHub Pages or
-GitLab Pages. Pages sites are often public: check who can see them before publishing screenshots of your application.
+To open the report of the default branch at a fixed link, publish the `lumyn-report/` folder with GitHub Pages. Pages sites are often public: check who can see them before publishing screenshots of your application.
 
 ```yaml
 # GitHub Actions. In Settings › Pages, choose "GitHub Actions" as the source.
@@ -459,19 +389,6 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deploy
         if: always() && github.ref == 'refs/heads/main'
-```
-
-```yaml
-# GitLab CI. `e2e` is the job that runs the tests and keeps `lumyn-report/` as an artifact.
-pages:
-  stage: deploy
-  needs: [e2e]
-  script: mv lumyn-report public
-  artifacts:
-    paths: [public]
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: always
 ```
 
 Only the latest report is online. Older ones stay with their CI builds, and each run in the report's trend links to
@@ -531,7 +448,7 @@ the comment, the command prints a warning and exits with 0. Pull requests from f
 only have the job summary. To fail the build on the traffic light, use [`lumyn gate`](#failing-the-build-on-red).
 
 Test titles and error messages go into the comment as plain text: an `@name` or `#12` in them does not notify anyone
-or link an issue. GitLab merge requests come next.
+or link an issue. The comment is only for GitHub pull requests.
 
 ## Why it failed
 

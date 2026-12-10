@@ -112,11 +112,12 @@ wanted, but not on the way to the launch.
     - **`storage: 'local'` (default, no setup):** `.lumyn/history.json` in the project folder, with the last 20 runs.
       It works right away. On CI it can be kept with the CI cache, but caches expire (GitHub: 7 days without use), so
       it is a quick option, not a long-term one. If Lumyn runs in CI with no storage chosen, it warns that the
-      history won't survive and points to the documentation. _Done, with cache examples for five CI providers._
+      history won't survive and points to the documentation. _Done, with a GitHub Actions cache example (examples for
+      other providers, untested, are in `docs/other-ci-providers.md`)._
     - **`storage: 'git'` (recommended for teams and long-term history):** the history lives in a branch of the
-      project's own repository (`lumyn-history` by default, name configurable). It is permanent, free, and works
-      with any git host (GitHub, GitLab, Bitbucket, Azure Repos…) and any CI (GitHub Actions, Jenkins, GitLab CI,
-      Bitbucket Pipelines…), as long as the CI can push. _Done._
+      project's own repository (`lumyn-history` by default, name configurable). It is permanent and free, and it uses
+      plain git, so any CI that can push should work, but only GitHub Actions is tested (this repository's CI saves
+      its merged report's history this way). _Done._
       - **One small file per run**, in a folder per code branch (`<code branch>/<start time>-<run id>.json`), instead
         of one file per branch rewritten on every run. Measured in Dec 2026: 5,000 tests with 200 runs in a single
         file is 32 MB, and git would store a new copy of it on each run. With a file per run, two pipelines never
@@ -137,9 +138,8 @@ wanted, but not on the way to the launch.
       test is compared with the last run that included it, and with shards the history is kept by the step that
       merges the machines. History written by a newer version of Lumyn is left alone. _Done._
     - **Documentation required when the `git` storage is delivered:** the option in the "History" section of the
-      `@lumyn/core` README and in each adapter's table, push permission on CI with an example per provider (GitHub,
-      GitLab, Bitbucket, Jenkins), and the recipes for custom storage and for publishing the report. _Done. The
-      examples were checked against a local repository, not yet on each real CI provider (see Risks)._
+      `@lumyn/core` README and in each adapter's table, push permission on GitHub Actions, and the recipes for custom
+      storage and for publishing the report. _Done, and checked on GitHub Actions by this repository's CI._
 11. **What the report shows from the history.** The comparison happens inside the report of the current run: people
     open one report and see how each test behaved in the last runs, without opening older reports and comparing by
     hand.
@@ -153,7 +153,7 @@ wanted, but not on the way to the launch.
       error key for failed and flaky tests. The key ignores numbers, ids and the failing line. _Done._
     - The report embeds the 30 most recent runs of each test, whatever the storage keeps. With 200 runs embedded,
       the HTML of a 5,000-test suite grows from 16 MB to 37 MB. _Done._
-    - Publishing the latest report (GitHub Pages, GitLab Pages) is a recipe in the docs, not an option in the code.
+    - Publishing the latest report (GitHub Pages) is a recipe in the docs, not an option in the code.
       Reports carry screenshots, videos and traces, and committing them to a branch makes the repository grow fast.
       Pages can be deployed from a CI artifact, without a branch. _Done._
     - Not planned for now: publishing the last N full reports in a branch, each with its own link. It would cost a
@@ -176,12 +176,13 @@ wanted, but not on the way to the launch.
 
 ### Collaboration
 
-16. Automatic PR comment (GitHub/GitLab). _Phase 5. GitHub done (Dec 2026): `lumyn comment` (a CLI step after the
+16. Automatic PR comment on GitHub. _Done (Dec 2026): `lumyn comment` (a CLI step after the
     report, like `lumyn gate`, not an adapter option) posts a compact summary built by `summarizeRun` and
     `summaryMarkdown` (`summary.ts` in the core): traffic light and reasons, counts, changes since the last run, up to
     ten failed tests with kind and likely cause, and folded groups, fixed and flaky tests. Each run updates the same
     comment, found by a hidden marker per key (default: the report title), and the same text goes to the GitHub
-    Actions job summary. Posting never fails the build. GitLab is next._
+    Actions job summary. Posting never fails the build. This repository's CI comments on its own pull requests.
+    Other providers (GitLab merge requests…) are under "Other CI providers" below the roadmap._
 17. Slack / Teams / Discord notifications. _Phase 5._
 18. Failure triage (product / test / environment) plus a link to Jira/GitHub. There is no server, so the decisions
     are kept in a file in the repository, like the quarantine. _Phase 5._
@@ -247,8 +248,7 @@ riskiest item, and launching without it brings feedback from real users sooner. 
 after the launch.
 
 Phase 3 is done. Releases are automated (release-please, see Repository automation) and the collection overhead is
-measured (see Risks). Still to do before the announcement: try the CI push examples of the `git` history storage on
-the real providers.
+measured (see Risks). The `git` history storage is checked on GitHub Actions by this repository's own CI.
 
 Order inside Phase 4 (Dec 2026), from the smallest and surest to the biggest and riskiest, so each step ships on
 its own: the "Copy for AI" button and `failures.md` (item 4), the failure pre-analysis by rules (item 3, which then
@@ -259,9 +259,9 @@ complete.
 
 Order inside Phase 5 (Dec 2026), from the simplest to the one that needs the most design:
 
-1. The automatic PR comment (item 16), on GitHub first and GitLab right after. It reuses the quality traffic light,
-   the failure groups and the pre-analysis. Decided (Dec 2026): a CLI command (`lumyn comment`), a compact summary,
-   one comment updated on each run, and the same text on the GitHub Actions job summary. GitHub is done.
+1. The automatic PR comment on GitHub (item 16). It reuses the quality traffic light, the failure groups and the
+   pre-analysis. Decided (Dec 2026): a CLI command (`lumyn comment`), a compact summary, one comment updated on each
+   run, and the same text on the GitHub Actions job summary. Done.
 2. Notifications (item 17) for Slack, Teams and Discord: the same summary sent to a webhook.
 3. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates, so it
    needs the user's decisions first.
@@ -274,6 +274,17 @@ without them.
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
 the ranking of the most expensive tests (9), export to PDF (14), `npx lumyn init` (22) and the integrations (23).
 They get a phase after the launch, when real use shows which ones matter.
+
+### Other CI providers
+
+Decided in Dec 2026: Lumyn is built, tested and validated on **GitHub Actions only**, to keep the project simple.
+The code reads the branch, the commit and the build link only from GitHub Actions (any other CI is just "a CI",
+from the `CI` variable), and `lumyn comment` only posts on GitHub pull requests. Examples for other providers stay
+in `docs/other-ci-providers.md`, marked as not tested.
+
+Wanted in the future, with no date: real support for GitLab CI (including the merge request comment), Jenkins,
+Bitbucket Pipelines, CircleCI, Azure DevOps, Buildkite and TeamCity. Each one means reading its environment
+variables again, its comment API where it has one, and a way to test it for real before calling it supported.
 
 ### Repository automation (GitHub bots)
 
@@ -300,7 +311,8 @@ They get a phase after the launch, when real use shows which ones matter.
   and demos, Husky, lint-staged, Conventional Commits) and demos that mix JavaScript and TypeScript.
   Green CI on GitHub, parameters for data-driven tests, epic › feature › story (like Allure's "Behaviors") with
   results and a filter by feature, custom steps in Cypress (`cy.lumynStep`, also grouped in the Command Log), custom
-  environment info, detection of 8 CI providers and a usage guide per provider (including Jenkins' CSP restriction).
+  environment info, CI detection and a CI usage guide (other providers were dropped in Dec 2026, see Other CI
+  providers).
 - **Phase 2: done.** `@lumyn/jest` (Jest 29+) and `@lumyn/vitest` (Vitest 5+) adapters with
   attempts/retries and flaky detection, errors with a code snippet built from the source file, colored diff, console
   (Vitest), an optional `lumyn.meta / step / attach` API shared by both, JS and TS demos, tests and CI jobs. The core
@@ -360,10 +372,8 @@ They get a phase after the launch, when real use shows which ones matter.
   which runs in three browsers (5 runs each way), and reporter plus recording add 2.6% with 50 more tests per
   browser (3 runs each way, 21 s runs). The benchmark now turns the recording off on the "without" side, because
   the demo tests import the fixture either way.
-- `git` storage depends on the CI being allowed to push, and each provider sets that up in its own way (token
-  permissions, protected branches). A refused push only warns. The README has an example per provider, checked
-  against a local repository only: try each one on the real provider before the launch, starting with GitHub
-  Actions on this repository.
+- `git` storage depends on the CI being allowed to push (token permissions, protected branches). A refused push only
+  warns. On GitHub Actions it is checked by this repository's CI, which saves the history of its merged report.
 - Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the
   same as in the real page. Check it on real applications before promising it.
 - WebKit in Cypress is still experimental, and its behavior can change between versions. Today errors come without

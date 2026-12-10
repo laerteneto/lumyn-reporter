@@ -126,6 +126,7 @@ Then run `npx cypress run --browser webkit`.
 | `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                                       |
 | `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                             |
 | `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                            |
+| `quarantine`     | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine)          |
 | `replay`         | `'on-failure'`                        | Records the page and keeps the recording of failed attempts, to play back in the report. `'always'` keeps every attempt, `false` records nothing. See [Replay](../lumyn/README.md#replay) |
 
 ## CLI

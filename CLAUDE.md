@@ -72,7 +72,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 ## Current state
 
-- **Phases 0 to 4 done.** PLAN.md is the source of truth: each of the 23 features there
+- **Phases 0 to 5 done.** PLAN.md is the source of truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
@@ -101,11 +101,24 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     holds what the fixture and the reporter share, and the file format, the writer and the player are the ones of
     Cypress). Every Phase 4 item is done. Phase 5 (team features) is in progress, in the order listed under the roadmap
     table in PLAN.md. The PR comment on GitHub is done: `lumyn comment` (CLI only), `summary.ts` in the core
-    (`summarizeRun` gives the data, `summaryMarkdown` the text; the notifications should reuse `summarizeRun`),
+    (`summarizeRun` gives the data, `summaryMarkdown` the text),
     `comment.ts` (GitHub REST calls with `fetch`, the event file for the PR number, the job summary). One comment per
     key, found by the hidden `commentMarker` line and updated on each run; posting only warns, never fails the build;
     `@name` and `#12` in titles get a zero-width space so nobody is notified. The `merged-report` job in `ci.yml`
-    runs it, so every pull request of this repository checks it against the real API. Notifications are next. The rule
+    runs it, so every pull request of this repository checks it against the real API. Notifications (Slack, Teams,
+    Discord) left Phase 5 and have no date (Dec 2026: they can't be tested for real now); when they come back they
+    reuse `summarizeRun`. Failure triage left Phase 5 too and has no date (too much interface and file format
+    design for a static report): the quarantine entries carry the kind of problem (product, test, environment) and
+    the issue link instead. Quarantine (the last item of Phase 5) is done: `lumyn.quarantine.json` in the project
+    root lists tests by spec file and full title; `quarantine.ts` in the core reads it (`loadQuarantine`, never
+    throws, a bad entry is skipped with a warning) and marks the tests (`applyQuarantine`, called in `buildReport`
+    before the stats and the quality); `inQuarantine` in `@lumyn/schema` is the one check used by the score, the
+    gates, the stats, the summary and the UI. A quarantined test counts for nothing in the health score and the
+    traffic light whatever its result, but stays "failed" in the numbers (`stats.quarantined`). After `until` the
+    quarantine is `expired` and the test counts again. An entry is "unmatched" only when its spec file ran. The
+    4 adapters take `quarantine` (a path or `false`) and the CLI `--quarantine` (repeatable) / `--no-quarantine`.
+    UI: `QuarantinePanel.tsx`, a list filter and lines in `ExecutiveSummary.tsx`. Each demo has a quarantine file
+    and `lumyn.expected.json` marks the test with `"quarantine": true`. Phase 6 (more adapters) is next. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
@@ -130,7 +143,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     Phase 6 more adapters, Phase 7 the README images and comparison table.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 185 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 197 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,

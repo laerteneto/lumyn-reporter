@@ -314,6 +314,8 @@ jobs:
         run: |
           args=()
           for dir in runs/*/lumyn-results; do args+=(-r "$dir"); done
+          # Each demo has its own quarantine file: the merged report takes them all.
+          for file in examples/*/lumyn.quarantine.json; do args+=(--quarantine "$file"); done
           node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI: all frameworks and browsers" \
             --history-storage git
       - uses: actions/upload-artifact@v7

@@ -59,7 +59,8 @@
       "title": "loads the shop eventually (flaky on purpose)",
       "status": "passed",
       "cause": "wrong-value",
-      "flaky": true
+      "flaky": true,
+      "quarantine": true
     },
     {
       "title": "supports single sign-on (not implemented yet)",

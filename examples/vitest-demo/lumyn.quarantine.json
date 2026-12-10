@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {
+      "file": "tests/cart.test.ts",
+      "test": "Discounts › applies the vip20 code",
+      "reason": "The vip20 code is being changed by the pricing team.",
+      "kind": "product",
+      "issue": "https://github.com/laerteneto/lumyn-reporter/issues/1"
+    }
+  ]
+}

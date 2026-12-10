@@ -67,7 +67,8 @@
       "status": "failed",
       "cause": "element-after-navigation",
       "category": "element",
-      "codeFrame": true
+      "codeFrame": true,
+      "quarantine": true
     },
     {
       "title": "removes a user",

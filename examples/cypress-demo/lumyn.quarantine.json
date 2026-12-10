@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {
+      "file": "cypress/e2e/stability.cy.js",
+      "test": "Stability › Admin area › lists users",
+      "reason": "The admin panel is not deployed to the test server yet.",
+      "kind": "environment",
+      "issue": "https://github.com/laerteneto/lumyn-reporter/issues/1"
+    }
+  ]
+}

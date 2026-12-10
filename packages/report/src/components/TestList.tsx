@@ -11,6 +11,7 @@ import {
   type ReportSpec,
   type facetOptions,
 } from '../utils';
+import { QuarantineBadge } from './QuarantinePanel';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 
 export interface VisibleSpec {
@@ -103,6 +104,7 @@ export function TestList({
     { key: 'flaky', label: t.flaky },
     { key: 'passed', label: t.passed },
     { key: 'skipped', label: t.skipped },
+    ...(options.quarantine ? [{ key: 'quarantine' as const, label: t.quarantineFilter }] : []),
   ];
 
   return (
@@ -271,6 +273,7 @@ export function TestList({
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm text-slate-800 dark:text-slate-200">{test.title}</span>
+                              {test.quarantine && <QuarantineBadge expired={test.quarantine.expired} />}
                               {changes[test.id] && t.changeBadge[changes[test.id]!] && (
                                 <span
                                   className={cx(

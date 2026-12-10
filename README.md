@@ -16,6 +16,8 @@ no server needed.
 - A release answer at the top: a traffic light (ready, release with care, not ready) with its reasons and a health
   score where blocker and critical tests count more. The rules are yours to set, and `lumyn gate` can fail the CI
   build on red.
+- Quarantine for known failures: list a test in `lumyn.quarantine.json` and it keeps running and showing in the
+  report, but stops counting in the health score and the traffic light until it is fixed or a date you set.
 - The reason behind each failure in plain words (assertion, element not found, application error, network,
   timeout). Failures with the same cause are grouped, so one bug that breaks ten tests shows up once.
 - Failures ready for your own AI assistant: a "Copy for AI" button on each failure and a `failures.md` file next to

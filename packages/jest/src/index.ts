@@ -21,6 +21,7 @@ import {
   generateReportSafely,
   locationInStack,
   resolveHistoryOptions,
+  resolveQuarantineOption,
   stableId,
   stripAnsi,
   toPosix,
@@ -59,6 +60,12 @@ export interface LumynJestOptions {
    * Use `npx lumyn gate` in CI to fail the build when it is red.
    */
   gates?: LumynGateOptions | false;
+  /**
+   * Tests in quarantine: they still run and show in the report, but their failures don't count in the health score
+   * or the traffic light. Path of the quarantine file (default: `lumyn.quarantine.json` in the project root, when it
+   * exists); `false` ignores the file.
+   */
+  quarantine?: string | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -257,6 +264,7 @@ export default class LumynJestReporter {
       generator: { name: '@lumyn/jest', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.rootDir),
       gates: this.options.gates,
+      quarantine: resolveQuarantineOption(this.options.quarantine, this.rootDir),
     });
   }
 

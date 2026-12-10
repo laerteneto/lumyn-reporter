@@ -7,6 +7,7 @@ import {
   type LumynGateOptions,
   type LumynHistory,
   type LumynHistoryRun,
+  type LumynQuarantineEntry,
   type LumynReport,
   type LumynRunInfo,
   type LumynSpecResult,
@@ -30,6 +31,7 @@ import {
 import { detectCi } from './writer.js';
 import { stableId } from './ids.js';
 import { evaluateQuality } from './quality.js';
+import { applyQuarantine, loadQuarantine } from './quarantine.js';
 import { computeStats } from './stats.js';
 
 export const DATA_PLACEHOLDER = '__LUMYN_DATA__';
@@ -179,6 +181,12 @@ export interface BuildReportOptions {
   generator?: { name: string; version: string };
   /** Rules of the traffic light (health score thresholds, blocking severities); `false` leaves it out. */
   gates?: LumynGateOptions | false;
+  /**
+   * Tests in quarantine: they run and are shown, but don't count in the health score or the traffic light. A path
+   * to the quarantine file, the entries themselves, or `false` to turn it off. Default: `lumyn.quarantine.json` in
+   * the current folder, when it exists. `buildReport` only takes entries: reading the file is up to `writeReport`.
+   */
+  quarantine?: string | LumynQuarantineEntry[] | false;
 }
 
 /** Custom environment values from several runs; a key with different values lists them all. */
@@ -236,15 +244,17 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
   const safeStart = Number.isFinite(startedAt) ? startedAt : Date.now();
   const safeEnd = Number.isFinite(finishedAt) ? finishedAt : safeStart;
 
-  const reportSpecs = specs.map((spec) => {
+  const withTests = specs.map((spec) => {
     const tests = spec.tests.map((test) => ({
       ...test,
       attempts: test.attempts.map((attempt) =>
         attempt.error ? { ...attempt, category: attempt.category ?? categorizeFailure(attempt.error) } : attempt,
       ),
     }));
-    return { ...spec, tests, stats: computeStats(tests, spec.durationMs) };
+    return { ...spec, tests };
   });
+  const quarantine = Array.isArray(options.quarantine) ? applyQuarantine(withTests, options.quarantine) : undefined;
+  const reportSpecs = withTests.map((spec) => ({ ...spec, stats: computeStats(spec.tests, spec.durationMs) }));
 
   const report: LumynReport = {
     schemaVersion: SCHEMA_VERSION,
@@ -262,6 +272,7 @@ export function buildReport({ runs, specs }: LoadedResults, options: BuildReport
     ),
     specs: reportSpecs,
     failureGroups: groupFailures(reportSpecs),
+    ...(quarantine ? { quarantine } : {}),
   };
   report.quality = evaluateQuality(report, options.gates);
   analyzeFailures(report);
@@ -381,7 +392,15 @@ function applyHistory(
 /** Builds the report and writes `index.html`, `report.json`, `failures.md` and the attachments to `outDir`. */
 export function writeReport(options: WriteReportOptions): { report: LumynReport; indexFile: string } {
   const loaded = loadResults(options.resultsDir);
-  const report = buildReport(loaded, options);
+  const quarantine = Array.isArray(options.quarantine)
+    ? options.quarantine
+    : options.quarantine === false
+      ? false
+      : (loadQuarantine(options.quarantine) ?? false);
+  const report = buildReport(loaded, { ...options, quarantine });
+  for (const entry of report.quarantine?.unmatched ?? []) {
+    console.warn(`[lumyn] Quarantine: no test "${entry.test}" in ${entry.file}. Was it renamed or removed?`);
+  }
   mkdirSync(options.outDir, { recursive: true });
   if (options.history) {
     const runIds = loaded.runs.map((run) => run.runId);

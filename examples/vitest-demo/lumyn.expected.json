@@ -42,7 +42,8 @@
       "cause": "wrong-value",
       "feature": "Discounts",
       "parameters": ["code", "total", "expected"],
-      "category": "assertion"
+      "category": "assertion",
+      "quarantine": true
     },
     {
       "title": "applies the WELCOME10 code",

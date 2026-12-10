@@ -10,7 +10,7 @@ import type {
 import { testChange } from '@lumyn/schema';
 
 export type ReportSpec = LumynReport['specs'][number];
-export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped';
+export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped' | 'quarantine';
 
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '-';
@@ -38,6 +38,8 @@ export function matchesFilter(test: LumynTest, filter: Filter): boolean {
       return test.flaky;
     case 'skipped':
       return test.status === 'skipped' || test.status === 'pending';
+    case 'quarantine':
+      return !!test.quarantine;
     default:
       return test.status === filter;
   }
@@ -157,12 +159,14 @@ export function facetOptions(report: LumynReport, changes: Changes) {
   const severities = new Set<string>();
   const projects = new Set<string>();
   const categories = new Set<string>();
+  let quarantine = false;
   for (const spec of report.specs) {
     if (spec.project) projects.add(spec.project);
     for (const test of spec.tests) {
       test.tags.forEach((tag) => tags.add(tag));
       if (test.feature) features.add(test.feature);
       if (test.severity) severities.add(test.severity);
+      if (test.quarantine) quarantine = true;
       const category = failureCategory(test);
       if (category) categories.add(category);
     }
@@ -179,6 +183,8 @@ export function facetOptions(report: LumynReport, changes: Changes) {
       label: `${g.tests.length}× ${g.message.length > 60 ? `${g.message.slice(0, 60)}…` : g.message}${g.location ? ` (${g.location})` : ''}`,
     })),
     changes: CHANGE_ORDER.filter((change) => Object.values(changes).includes(change)),
+    /** Some test is in the quarantine file: the list gets a filter for them. */
+    quarantine,
   };
 }
 

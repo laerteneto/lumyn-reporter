@@ -30,6 +30,7 @@ npx lumyn generate -r lumyn-results --history-storage git           # same, with
 npx lumyn open lumyn-report
 npx lumyn gate lumyn-report                                          # exits with 1 when the traffic light is red
 npx lumyn comment lumyn-report                                       # summary on the pull request (GitHub Actions)
+npx lumyn generate -r lumyn-results --quarantine config/quarantine.json   # another quarantine file
 ```
 
 If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
@@ -66,7 +67,7 @@ The health score is the pass rate of the run, with two adjustments:
 score = 100 × (weight of passed tests + half the weight of flaky tests) / (weight of all tests that ran)
 ```
 
-Skipped tests don't count, since they didn't run. The result is rounded down, so a run with a failure never shows 100.
+Skipped tests don't count, since they didn't run, and neither do tests in [quarantine](#quarantine). The result is rounded down, so a run with a failure never shows 100.
 If no test sets a severity, the score is simply the pass rate with flaky tests counting half.
 
 An example with 100 tests: 94 passed, 4 were flaky and 2 failed. If all of them are `normal`, the score is
@@ -118,6 +119,71 @@ RED: not ready for release · health score 37
   ✗ health score 37 is below 80
   ! 1 other test failed
 ```
+
+## Quarantine
+
+Some failures are known and shouldn't block a release today: a flaky test waiting for a fix, a bug that is already
+reported, a test server that is down. Put the test in quarantine and it keeps running and showing in the report, but
+it stops counting in the health score and the traffic light.
+
+Create `lumyn.quarantine.json` in the root of your project, next to `package.json`, and commit it:
+
+```json
+{
+  "tests": [
+    {
+      "file": "cypress/e2e/cart.cy.js",
+      "test": "Shopping cart › Checkout › applies the vip20 code",
+      "reason": "The vip20 code is being changed by the pricing team.",
+      "kind": "product",
+      "issue": "https://github.com/acme/shop/issues/128",
+      "until": "2027-01-31"
+    }
+  ]
+}
+```
+
+| Field    | Required | What it is                                                                                   |
+| -------- | -------- | -------------------------------------------------------------------------------------------- |
+| `file`   | yes      | The spec file, as the report shows it (relative to the project)                              |
+| `test`   | yes      | The full title: the suites and the test name joined by `›`, as the report shows it           |
+| `reason` | no       | Why the test is in quarantine                                                                |
+| `kind`   | no       | The kind of problem: `product` (a bug in the application), `test` or `environment`           |
+| `issue`  | no       | Link to the issue that tracks it                                                             |
+| `until`  | no       | Last day of the quarantine, as `YYYY-MM-DD`. Without it, it lasts until you remove the entry |
+
+You don't have to type the entry: open a failed or flaky test in the report and click **Copy quarantine entry**. It
+copies the entry with `file` and `test` filled in. Paste it under `tests` and write the reason.
+
+What a quarantine does:
+
+- The test doesn't count in the health score or in the traffic light, whatever its result. `lumyn gate` follows the
+  traffic light, so it no longer fails the build because of that test.
+- The test still runs and the numbers stay honest. The report shows it as failed, with a "quarantine" mark, a filter
+  in the test list and a panel with the reason, the kind of problem and the issue. The top of the report lists the
+  failures in quarantine, the counts read "3 failed (1 in quarantine)", the
+  [pull request comment](#commenting-on-pull-requests) lists them apart, and `failures.md` marks them.
+- An entry applies to its test in every browser or project.
+- After the `until` day (it ends at midnight UTC) the test counts again, and the report says that the quarantine
+  expired. This keeps the file from turning into a list of forgotten tests.
+- When a quarantined test passes, the report suggests removing it from the file.
+- An entry that matches no test of a spec file that ran gets a warning in the console and at the top of the report:
+  the test was probably renamed or removed. A run of part of the suite doesn't complain about the files it left out.
+- A mistake in the file never breaks the report. An entry without `file` or `test`, with an unknown `kind` or with a
+  date that isn't `YYYY-MM-DD` is skipped with a warning.
+
+Lumyn doesn't skip the test and doesn't change the exit code of your test framework: `npx cypress run` still exits
+with an error when a quarantined test fails. To let the traffic light decide instead, see
+[Failing the build on red](#failing-the-build-on-red).
+
+| Adapter option         | CLI flag              | What it does                                                  |
+| ---------------------- | --------------------- | ------------------------------------------------------------- |
+| `quarantine: '<file>'` | `--quarantine <file>` | Reads another file (the path is relative to the project root) |
+| `quarantine: false`    | `--no-quarantine`     | Ignores the quarantine file                                   |
+
+The quarantine is applied when the report is built. If you build it with `lumyn generate` (to merge CI machines, for
+example), run the command from the project root or pass `--quarantine`. The flag can be repeated when the report
+merges suites that each have their own file.
 
 ## History
 
@@ -399,7 +465,8 @@ its build.
 `lumyn comment` posts a summary of the report on the pull request, so reviewers see the result without opening the
 report. It shows the traffic light with its reasons, the counts, what changed since the last run (new failures and
 fixed tests, when the report has a history), up to ten failed tests with the kind of failure and the likely cause,
-and folded lists of the failure groups, the fixed tests and the flaky tests. It ends with a link to the report and
+and folded lists of the failure groups, the failures in [quarantine](#quarantine), the fixed tests and the flaky
+tests. It ends with a link to the report and
 to the CI build.
 
 Each run updates the same comment instead of adding a new one, so the pull request always shows the latest result.

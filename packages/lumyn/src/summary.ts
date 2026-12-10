@@ -6,7 +6,7 @@ import type {
   LumynTest,
   LumynTestChange,
 } from '@lumyn/schema';
-import { hintText } from '@lumyn/schema';
+import { hintText, inQuarantine } from '@lumyn/schema';
 import { reasonText, statusLabel } from './quality.js';
 
 /** How many failed tests the summary lists by name. The rest are counted, and the report has them all. */
@@ -44,8 +44,10 @@ export interface RunSummary {
   stats: LumynReport['stats'];
   /** Present when the report has a history. */
   changes?: { newFailures: number; fixed: number; stillFailing: number };
-  /** Failed tests, new failures first, then blocking severities. */
+  /** Failed tests that count, new failures first, then blocking severities. Tests in quarantine are not here. */
   failed: RunSummaryTest[];
+  /** Failed tests in quarantine: known failures that don't count in the score or the traffic light. */
+  quarantined: RunSummaryTest[];
   fixed: RunSummaryTest[];
   flaky: RunSummaryTest[];
   specErrors: Array<{ path: string; message: string }>;
@@ -75,6 +77,7 @@ function lastError(test: LumynTest) {
 export function summarizeRun(report: LumynReport): RunSummary {
   const quality = report.quality;
   const failed: RunSummaryTest[] = [];
+  const quarantined: RunSummaryTest[] = [];
   const fixed: RunSummaryTest[] = [];
   const flaky: RunSummaryTest[] = [];
   const changes = report.history ? { newFailures: 0, fixed: 0, stillFailing: 0 } : undefined;
@@ -95,6 +98,11 @@ export function summarizeRun(report: LumynReport): RunSummary {
         ...(hint ? { cause: firstSentence(hintText(hint).cause) } : {}),
         ...(change ? { change } : {}),
       };
+      if (test.status === 'failed' && inQuarantine(test)) {
+        // A known failure: it is listed apart and is no news, so it stays out of the changes too.
+        quarantined.push(entry);
+        continue;
+      }
       if (test.status === 'failed') failed.push(entry);
       else if (test.flaky) flaky.push(entry);
       if (change === 'fixed') fixed.push(entry);
@@ -119,6 +127,7 @@ export function summarizeRun(report: LumynReport): RunSummary {
     stats: report.stats,
     ...(changes ? { changes } : {}),
     failed,
+    quarantined,
     fixed,
     flaky,
     specErrors: report.specs
@@ -225,7 +234,7 @@ export function summaryMarkdown(summary: RunSummary, options: SummaryMarkdownOpt
   const counts = [
     // Flaky tests passed in the end, so they are part of the passed ones.
     `${stats.passed} passed${stats.flaky > 0 ? ` (${stats.flaky} flaky)` : ''}`,
-    `${stats.failed} failed`,
+    `${stats.failed} failed${summary.quarantined.length > 0 ? ` (${summary.quarantined.length} in quarantine)` : ''}`,
     stats.skipped + stats.pending > 0 && `${stats.skipped + stats.pending} skipped`,
   ].filter(Boolean);
   lines.push(
@@ -296,6 +305,10 @@ export function summaryMarkdown(summary: RunSummary, options: SummaryMarkdownOpt
     if (tests.length > MAX_OTHERS) items.push(`- and ${tests.length - MAX_OTHERS} more`);
     return items;
   };
+  folded(
+    `${plural(summary.quarantined.length, 'failure')} in quarantine (${summary.quarantined.length === 1 ? 'it does' : 'they do'} not count)`,
+    testItems(summary.quarantined),
+  );
   folded(`${plural(summary.fixed.length, 'test')} fixed since the last run`, testItems(summary.fixed));
   folded(`${plural(summary.flaky.length, 'flaky test')} (failed, then passed on a retry)`, testItems(summary.flaky));
 

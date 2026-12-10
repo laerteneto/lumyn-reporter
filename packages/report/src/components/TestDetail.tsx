@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { LumynReportHistory, LumynTest } from '@lumyn/schema';
+import { quarantineEntry, type LumynReportHistory, type LumynTest } from '@lumyn/schema';
 import {
   ArrowLeft,
   Bug,
@@ -31,6 +31,7 @@ import { AttemptTimeline } from './AttemptTimeline';
 import { CopyButton } from './CopyButton';
 import { ErrorCard } from './ErrorCard';
 import { FailureAnalysis } from './FailureAnalysis';
+import { QuarantineBadge, QuarantinePanel } from './QuarantinePanel';
 import { Lightbox } from './Lightbox';
 import { ReplayPlayer } from './ReplayPlayer';
 import { ProjectBadge, StatusBadge } from './StatusBadge';
@@ -160,12 +161,23 @@ export function TestDetail({
                 className="border border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-200"
               />
             )}
+            {!test.quarantine && (test.status === 'failed' || test.flaky) && (
+              <CopyButton
+                text={JSON.stringify(quarantineEntry(test, spec.relativePath), null, 2)}
+                label={t.copyQuarantine}
+                title={t.copyQuarantineHint}
+                testId="copy-quarantine"
+              />
+            )}
             <CopyButton text={link} label={t.copyLink} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <StatusBadge status={test.status} />
           {test.flaky && <StatusBadge status="flaky" flaky />}
+          {test.quarantine && (
+            <QuarantineBadge expired={test.quarantine.expired} className="rounded-full px-2 py-0.5 text-xs" />
+          )}
           <span className="inline-flex items-center gap-1">
             <Clock className="size-3.5" />
             {formatDuration(test.durationMs)}
@@ -201,6 +213,8 @@ export function TestDetail({
           ))}
         </div>
       </div>
+
+      <QuarantinePanel test={test} />
 
       {(test.epic || test.feature || test.story) && (
         <nav className="flex flex-wrap items-center gap-1.5 text-xs">

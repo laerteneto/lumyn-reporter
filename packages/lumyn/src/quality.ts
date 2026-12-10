@@ -6,6 +6,7 @@ import type {
   LumynSeverity,
   LumynTest,
 } from '@lumyn/schema';
+import { inQuarantine } from '@lumyn/schema';
 
 /** How much a test counts in the health score: each severity counts twice as much as the one below it. */
 export const SEVERITY_WEIGHTS: Record<LumynSeverity, number> = {
@@ -24,14 +25,15 @@ export const DEFAULT_GATES: Required<LumynGateOptions> = {
 
 /**
  * Health score, 0 to 100: the pass rate where each test counts by its severity (see {@link SEVERITY_WEIGHTS}) and a
- * flaky test counts half, since it passed but cannot be trusted. Skipped tests do not count. Rounded down, so a run
- * with a failure never shows 100. `undefined` when no test ran.
+ * flaky test counts half, since it passed but cannot be trusted. Skipped tests and tests in quarantine do not count.
+ * Rounded down, so a run with a failure never shows 100. `undefined` when no test ran.
  */
 export function healthScore(tests: LumynTest[]): number | undefined {
   let total = 0;
   let earned = 0;
   for (const test of tests) {
     if (test.status !== 'passed' && test.status !== 'failed') continue;
+    if (inQuarantine(test)) continue;
     const weight = SEVERITY_WEIGHTS[test.severity ?? 'normal'] ?? 1;
     total += weight;
     if (test.status === 'passed') earned += test.flaky ? weight / 2 : weight;
@@ -44,7 +46,8 @@ export function healthScore(tests: LumynTest[]): number | undefined {
 /**
  * Health score and traffic light of a report. Red: a test with a blocking severity failed, a spec file could not
  * run, or the score is below `yellowScore`. Yellow: another test failed, the score is below `greenScore`, or no test
- * ran. Green otherwise. `gates: false` keeps the score and leaves out the traffic light.
+ * ran. Green otherwise. A failed test in quarantine breaks no rule. `gates: false` keeps the score and leaves out the
+ * traffic light.
  */
 export function evaluateQuality(report: LumynReport, options?: LumynGateOptions | false): LumynQuality {
   const tests = report.specs.flatMap((spec) => spec.tests);
@@ -57,7 +60,7 @@ export function evaluateQuality(report: LumynReport, options?: LumynGateOptions 
     blockingSeverities: options?.blockingSeverities ?? DEFAULT_GATES.blockingSeverities,
   };
   const reasons: LumynGateReason[] = [];
-  const failed = tests.filter((test) => test.status === 'failed');
+  const failed = tests.filter((test) => test.status === 'failed' && !inQuarantine(test));
   const blocking = failed.filter((test) => gates.blockingSeverities.includes(test.severity ?? 'normal'));
   if (blocking.length > 0) reasons.push({ rule: 'blocking-failures', status: 'red', tests: blocking.map((t) => t.id) });
   const specErrors = report.specs.filter((spec) => spec.error);

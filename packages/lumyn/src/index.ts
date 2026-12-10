@@ -17,6 +17,7 @@ export * from './history.js';
 export * from './history-git.js';
 export * from './ids.js';
 export * from './quality.js';
+export * from './quarantine.js';
 export * from './stats.js';
 export * from './summary.js';
 export * from './comment.js';

@@ -4,6 +4,7 @@ import { relative, resolve } from 'node:path';
 import type { LumynGateOptions, LumynReport, LumynSeverity } from '@lumyn/schema';
 import { githubPullRequest, postGitHubComment, writeJobSummary } from './comment.js';
 import { describeQuality, failsGate } from './quality.js';
+import { loadQuarantine } from './quarantine.js';
 import { lumynVersion, templatePath, writeReport, type WriteReportOptions } from './report.js';
 import { summarizeRun, summaryMarkdown } from './summary.js';
 
@@ -32,6 +33,10 @@ const HELP = `
         --blocking-severities <list>
                           Severities whose failure makes the run red (default: blocker,critical)
         --no-gates        Leave the traffic light out of the report
+        --quarantine <file>
+                          Tests whose failures don't count for now, repeatable to merge suites
+                          (default: lumyn.quarantine.json, when it exists)
+        --no-quarantine   Ignore the quarantine file
         --fail-on yellow  With gate: also fail when the traffic light is yellow
         --report-url <url>
                           With comment: link to the report (an artifact, GitHub Pages…)
@@ -46,6 +51,7 @@ function parseArgs(argv: string[]) {
   const positional: string[] = [];
   const flags: Record<string, string | boolean> = {};
   const results: string[] = [];
+  const quarantine: string[] = [];
   const aliases: Record<string, string> = { r: 'results', o: 'output', t: 'title', h: 'help', v: 'version' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -54,14 +60,15 @@ function parseArgs(argv: string[]) {
       const [name, inline] = raw.split('=', 2);
       const key = aliases[name] ?? name;
       if (key === 'results') results.push(inline ?? argv[++i] ?? '');
+      else if (key === 'quarantine') quarantine.push(inline ?? argv[++i] ?? '');
       else if (inline !== undefined) flags[key] = inline;
-      else if (['open', 'help', 'version', 'no-gates', 'dry-run'].includes(key)) flags[key] = true;
+      else if (['open', 'help', 'version', 'no-gates', 'no-quarantine', 'dry-run'].includes(key)) flags[key] = true;
       else flags[key] = argv[++i] ?? '';
     } else {
       positional.push(arg);
     }
   }
-  return { positional, flags, results };
+  return { positional, flags, results, quarantine };
 }
 
 function historyOption(flags: Record<string, string | boolean>): WriteReportOptions['history'] {
@@ -74,6 +81,14 @@ function historyOption(flags: Record<string, string | boolean>): WriteReportOpti
   return typeof flags.history === 'string' && flags.history
     ? { storage: 'local', path: resolve(flags.history) }
     : false;
+}
+
+/** No flag: the default file. One file: that one. Several (a report that merges suites): their entries together. */
+function quarantineOption(flags: Record<string, string | boolean>, files: string[]): WriteReportOptions['quarantine'] {
+  if (flags['no-quarantine']) return false;
+  const paths = files.filter(Boolean);
+  if (paths.length <= 1) return paths[0];
+  return paths.flatMap((path) => loadQuarantine(path) ?? []);
 }
 
 function openInBrowser(file: string): void {
@@ -177,7 +192,7 @@ async function comment(report: LumynReport, flags: Record<string, string | boole
 }
 
 async function main(): Promise<number> {
-  const { positional, flags, results } = parseArgs(process.argv.slice(2));
+  const { positional, flags, results, quarantine } = parseArgs(process.argv.slice(2));
   const command = positional[0];
 
   if (flags.version) {
@@ -202,11 +217,12 @@ async function main(): Promise<number> {
       title: typeof flags.title === 'string' ? flags.title : undefined,
       history: historyOption(flags),
       gates: gatesOption(flags),
+      quarantine: quarantineOption(flags, quarantine),
     });
     const s = report.stats;
     console.log(
       `\n  ✦ Lumyn report: ${relative(process.cwd(), indexFile)}\n` +
-        `    ${s.total} tests · ${s.passed} passed · ${s.failed} failed · ${s.flaky} flaky · ${s.skipped + s.pending} skipped\n` +
+        `    ${s.total} tests · ${s.passed} passed · ${s.failed} failed${s.quarantined ? ` (${s.quarantined} in quarantine)` : ''} · ${s.flaky} flaky · ${s.skipped + s.pending} skipped\n` +
         (report.quality ? `    ${describeQuality(report.quality).join('\n    ')}\n` : ''),
     );
     if (flags.open) openInBrowser(indexFile);

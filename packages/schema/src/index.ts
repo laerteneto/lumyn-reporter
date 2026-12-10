@@ -197,6 +197,49 @@ export interface LumynTest {
    * (fixed waits, brittle selectors, steps that passed close to the timeout). Fixed rules, no AI.
    */
   practices?: LumynPractice[];
+  /**
+   * Filled by the `lumyn` core when an entry of the quarantine file matches the test. While the quarantine is active
+   * the test still runs and is shown, but it does not count in the health score or the traffic light.
+   */
+  quarantine?: LumynQuarantine;
+}
+
+/** What kind of problem keeps a test in quarantine. */
+export type LumynQuarantineKind = 'product' | 'test' | 'environment';
+
+/**
+ * One entry of the quarantine file (`lumyn.quarantine.json`, under `tests`): a test whose failures are known and
+ * should not block a release for now. The test is found by its spec file and its full title.
+ */
+export interface LumynQuarantineEntry {
+  /** Spec file, as the report shows it (relative to the project, with `/`). */
+  file: string;
+  /** Full title of the test: the suites and the test name joined by " › ". */
+  test: string;
+  /** Why the test is in quarantine. */
+  reason?: string;
+  /** A bug of the product, a problem of the test itself, or the environment. */
+  kind?: LumynQuarantineKind;
+  /** Link to the issue that tracks it. */
+  issue?: string;
+  /** Last day of the quarantine, as `YYYY-MM-DD`. After it the test counts again. Without it, there is no end. */
+  until?: string;
+}
+
+/** The quarantine of a test, as stored in the report. */
+export interface LumynQuarantine extends Pick<LumynQuarantineEntry, 'reason' | 'kind' | 'issue' | 'until'> {
+  /** The `until` date has passed: the test counts again, and the report says the quarantine is over. */
+  expired?: true;
+}
+
+/** True when the test is in quarantine and the quarantine has not expired: it does not count in the score. */
+export function inQuarantine(test: Pick<LumynTest, 'quarantine'>): boolean {
+  return !!test.quarantine && !test.quarantine.expired;
+}
+
+/** The entry to paste under `tests` in the quarantine file for this test (the report's copy button). */
+export function quarantineEntry(test: Pick<LumynTest, 'fullTitle'>, file: string): LumynQuarantineEntry {
+  return { file, test: test.fullTitle, reason: '', kind: 'test', issue: '' };
 }
 
 /** A rule of the bad practice detector. */
@@ -326,6 +369,8 @@ export interface LumynStats {
   wallClockMs: number;
   /** passed / (passed + failed), 0 to 100. Skipped and pending tests are excluded. */
   passRate: number;
+  /** Failed tests in quarantine: they are part of `failed`, and they don't count in the score. Absent when zero. */
+  quarantined?: number;
 }
 
 /** Result of one test in one past run (compact: history files keep many runs). */
@@ -494,6 +539,11 @@ export interface LumynReport {
   failureGroups?: LumynFailureGroup[];
   /** Health score and traffic light. */
   quality?: LumynQuality;
+  /** Present when a quarantine file was read. */
+  quarantine?: {
+    /** Entries whose spec file ran without a test of that title: renamed or deleted tests, or a typo. */
+    unmatched: Array<Pick<LumynQuarantineEntry, 'file' | 'test'>>;
+  };
 }
 
 export type ErrorTrend = 'new' | 'same' | 'different';

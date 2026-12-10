@@ -200,6 +200,15 @@ function testSection(
   lines.push(`- Attempts: failed ${failedAttempts} of ${test.attempts.length}`);
   if (meta.length > 0) lines.push(`- ${meta.join(' · ')}`);
   if (test.description) lines.push(`- What it checks: ${test.description.replace(/\s+/g, ' ')}`);
+  if (test.quarantine) {
+    const q = test.quarantine;
+    const details = [q.reason, q.kind && `kind of problem: ${q.kind}`, q.issue && `issue ${q.issue}`].filter(Boolean);
+    lines.push(
+      q.expired
+        ? `- Quarantine: it ended on ${q.until}, so this failure counts again.${details.length > 0 ? ` ${details.join(' · ')}` : ''}`
+        : `- In quarantine: a known failure that does not count in the health score for now${q.until ? ` (until ${q.until})` : ''}.${details.length > 0 ? ` ${details.join(' · ')}` : ''}`,
+    );
+  }
   const group = groupLine(report, test, titles);
   if (group) lines.push(group);
   const history = historyLine(report, test);
@@ -298,7 +307,7 @@ export function failuresMarkdown(report: LumynReport): string {
 
   const lines = [`# Test failures: ${report.title}`, '', INTRO, '', ...runLines(report)];
   lines.push(
-    `- Result: ${stats.failed} of ${stats.total} tests failed, ${stats.flaky} flaky, ${stats.skipped + stats.pending} skipped`,
+    `- Result: ${stats.failed} of ${stats.total} tests failed${stats.quarantined ? ` (${stats.quarantined} in quarantine)` : ''}, ${stats.flaky} flaky, ${stats.skipped + stats.pending} skipped`,
   );
   if (report.quality?.status) {
     lines.push(`- Health score: ${report.quality.score ?? 'n/a'}, traffic light ${report.quality.status}`);

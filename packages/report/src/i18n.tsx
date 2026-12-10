@@ -263,6 +263,36 @@ const en = {
   copyForAi: 'Copy for AI',
   copyForAiHint:
     'Copies this failure (error, code, last steps, console and history) as text to paste into your AI assistant.',
+  quarantineBadge: 'quarantine',
+  quarantineFilter: 'Quarantine',
+  quarantineTitle: 'In quarantine',
+  quarantineExplain:
+    'This test still runs, but its result does not count in the health score or the traffic light for now.',
+  quarantinePassed: 'It passed in this run. If it is fixed, remove it from lumyn.quarantine.json.',
+  quarantineExpiredTitle: 'Quarantine expired',
+  quarantineExpiredExplain: (day: string) =>
+    `The quarantine ended on ${day}, so this test counts again. Fix it, or change the date in lumyn.quarantine.json.`,
+  quarantineReason: 'Reason',
+  quarantineKind: 'Kind of problem',
+  quarantineIssue: 'Issue',
+  quarantineUntil: 'Until',
+  quarantineKinds: { product: 'Bug in the product', test: 'Problem in the test', environment: 'Environment' } as Record<
+    string,
+    string
+  >,
+  copyQuarantine: 'Copy quarantine entry',
+  copyQuarantineHint:
+    'Copies an entry for this test to paste under "tests" in lumyn.quarantine.json. While it is there, the test still runs, but it does not count in the health score or the traffic light.',
+  quarantinedFailures: (n: number) =>
+    n === 1 ? '1 failure in quarantine does not count' : `${n} failures in quarantine do not count`,
+  quarantineExpiredCount: (n: number) =>
+    n === 1
+      ? '1 quarantine has expired, so its test counts again'
+      : `${n} quarantines have expired, so their tests count again`,
+  quarantineUnmatched: (n: number) =>
+    n === 1
+      ? '1 entry of lumyn.quarantine.json matches no test (renamed or removed?)'
+      : `${n} entries of lumyn.quarantine.json match no test (renamed or removed?)`,
   copyAllForAi: 'Copy all for AI',
   failuresFileHint:
     'Copies every failure of this run as text for your AI assistant. The same text is saved as failures.md next to this report, for assistants that read your project files.',
@@ -474,6 +504,33 @@ const pt: Dict = {
   copyForAi: 'Copiar para IA',
   copyForAiHint:
     'Copia esta falha (erro, código, últimos passos, console e histórico) como texto para colar no seu assistente de IA.',
+  quarantineBadge: 'quarentena',
+  quarantineFilter: 'Quarentena',
+  quarantineTitle: 'Em quarentena',
+  quarantineExplain:
+    'Este teste continua rodando, mas por enquanto o resultado dele não conta no índice de saúde nem no semáforo.',
+  quarantinePassed: 'Ele passou nesta execução. Se já foi corrigido, remova do lumyn.quarantine.json.',
+  quarantineExpiredTitle: 'Quarentena vencida',
+  quarantineExpiredExplain: (day: string) =>
+    `A quarentena terminou em ${day}, então este teste voltou a contar. Corrija o teste ou mude a data no lumyn.quarantine.json.`,
+  quarantineReason: 'Motivo',
+  quarantineKind: 'Tipo de problema',
+  quarantineIssue: 'Issue',
+  quarantineUntil: 'Até',
+  quarantineKinds: { product: 'Bug no produto', test: 'Problema no teste', environment: 'Ambiente' },
+  copyQuarantine: 'Copiar entrada de quarentena',
+  copyQuarantineHint:
+    'Copia uma entrada deste teste para colar em "tests" no lumyn.quarantine.json. Enquanto ela estiver lá, o teste continua rodando, mas não conta no índice de saúde nem no semáforo.',
+  quarantinedFailures: (n: number) =>
+    n === 1 ? '1 falha em quarentena não conta' : `${n} falhas em quarentena não contam`,
+  quarantineExpiredCount: (n: number) =>
+    n === 1
+      ? '1 quarentena venceu, e o teste voltou a contar'
+      : `${n} quarentenas venceram, e os testes voltaram a contar`,
+  quarantineUnmatched: (n: number) =>
+    n === 1
+      ? '1 entrada do lumyn.quarantine.json não corresponde a nenhum teste (renomeado ou removido?)'
+      : `${n} entradas do lumyn.quarantine.json não correspondem a nenhum teste (renomeados ou removidos?)`,
   copyAllForAi: 'Copiar tudo para IA',
   failuresFileHint:
     'Copia todas as falhas desta execução como texto para o seu assistente de IA. O mesmo texto fica salvo em failures.md ao lado deste relatório, para assistentes que leem os arquivos do projeto.',

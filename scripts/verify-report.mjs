@@ -90,6 +90,11 @@ for (const rule of expected.tests ?? []) {
       if (rule[key] !== undefined)
         check(test[key] === rule[key], `${where}: ${key} expected ${rule[key]}, got ${test[key]}`);
     }
+    // In the demo's lumyn.quarantine.json (and only the tests that say so).
+    check(
+      !!test.quarantine === !!rule.quarantine,
+      `${where}: quarantine expected ${!!rule.quarantine}, got ${!!test.quarantine}`,
+    );
     if (rule.category) {
       const last = [...test.attempts].reverse().find((a) => a.category);
       check(last?.category === rule.category, `${where}: category expected ${rule.category}, got ${last?.category}`);

@@ -1,0 +1,10 @@
+{
+  "tests": [
+    {
+      "file": "tests/stability.spec.ts",
+      "test": "Stability › loads the shop eventually (flaky on purpose)",
+      "reason": "Flaky on slow machines: the shop needs a retry to load.",
+      "kind": "test"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { LumynGateReason, LumynReport, LumynTest } from '@lumyn/schema';
+import { inQuarantine, type LumynGateReason, type LumynReport, type LumynTest } from '@lumyn/schema';
 import { CircleHelp } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx } from '../utils';
@@ -48,6 +48,24 @@ export function ExecutiveSummary({
   const byId = new Map<string, LumynTest>();
   for (const spec of report.specs) for (const test of spec.tests) byId.set(test.id, test);
   const failingFeatures = features.filter((group) => group.failed > 0);
+  const tests = [...byId.values()];
+  const quarantined = tests.filter((test) => test.status === 'failed' && inQuarantine(test));
+  const expired = tests.filter((test) => test.quarantine?.expired);
+  const unmatched = report.quarantine?.unmatched ?? [];
+  const testButtons = (list: LumynTest[]) => (
+    <span className="mt-1 flex flex-wrap gap-1.5">
+      {list.slice(0, 5).map((test) => (
+        <button
+          key={test.id}
+          onClick={() => onSelect(test.id)}
+          className="max-w-full truncate rounded-md border border-slate-200 bg-white px-1.5 py-px text-xs text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        >
+          {test.title}
+        </button>
+      ))}
+      {list.length > 5 && <span className="text-xs text-slate-500">+{list.length - 5}</span>}
+    </span>
+  );
   const light = quality.status ? LIGHT[quality.status] : undefined;
 
   const reasonText = (reason: LumynGateReason) => {
@@ -114,6 +132,43 @@ export function ExecutiveSummary({
                 </span>
               </li>
             ))}
+          </ul>
+        )}
+        {(quarantined.length > 0 || expired.length > 0 || unmatched.length > 0) && (
+          <ul data-testid="quarantine-summary" className="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+            {quarantined.length > 0 && (
+              <li className="flex items-start gap-2">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-slate-400" />
+                <span className="min-w-0">
+                  {t.quarantinedFailures(quarantined.length)}
+                  {testButtons(quarantined)}
+                </span>
+              </li>
+            )}
+            {expired.length > 0 && (
+              <li className="flex items-start gap-2">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-rose-500" />
+                <span className="min-w-0">
+                  {t.quarantineExpiredCount(expired.length)}
+                  {testButtons(expired)}
+                </span>
+              </li>
+            )}
+            {unmatched.length > 0 && (
+              <li className="flex items-start gap-2">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-slate-400" />
+                <span className="min-w-0">
+                  {t.quarantineUnmatched(unmatched.length)}
+                  <span className="mt-1 block space-y-0.5 text-xs text-slate-500">
+                    {unmatched.slice(0, 5).map((entry) => (
+                      <span key={`${entry.file}\u0000${entry.test}`} className="block truncate">
+                        <span className="font-mono">{entry.file}</span>: {entry.test}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </li>
+            )}
           </ul>
         )}
         {failingFeatures.length > 0 && (

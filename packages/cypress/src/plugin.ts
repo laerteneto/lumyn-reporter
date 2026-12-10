@@ -25,6 +25,7 @@ import {
   generateReportSafely,
   normalizeStatus,
   resolveHistoryOptions,
+  resolveQuarantineOption,
   stableId,
   toPosix,
   type LumynAttachment,
@@ -71,6 +72,12 @@ export interface LumynOptions {
    * Use `npx lumyn gate` in CI to fail the build when it is red.
    */
   gates?: LumynGateOptions | false;
+  /**
+   * Tests in quarantine: they still run and show in the report, but their failures don't count in the health score
+   * or the traffic light. Path of the quarantine file (default: `lumyn.quarantine.json` in the project root, when it
+   * exists); `false` ignores the file.
+   */
+  quarantine?: string | false;
   /**
    * Replay: a recording of the page that plays back inside the report, step by step. `on-failure` (default) records
    * every test and keeps the recording of the attempts that failed; `always` keeps them all; `false` records
@@ -412,6 +419,7 @@ export default async function lumyn(
       generator: { name: '@lumyn/cypress', version: generatorVersion },
       history: resolveHistoryOptions(options.history, projectRoot),
       gates: options.gates,
+      quarantine: resolveQuarantineOption(options.quarantine, projectRoot),
     });
   });
 

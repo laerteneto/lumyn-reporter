@@ -183,7 +183,15 @@ function generateReport(): { url: string; failedId: string } {
         ci: { provider: 'GitHub Actions', branch: 'main', buildUrl: `https://ci.example.com/builds/${runId}` },
       },
     });
-    writeReport({ resultsDir: results, outDir: out, history: { storage: 'local', path: join(root, 'history.json') } });
+    writeReport({
+      resultsDir: results,
+      outDir: out,
+      history: { storage: 'local', path: join(root, 'history.json') },
+      // The flaky test is in quarantine: it counts for nothing, so the score is the failed and the passed test.
+      quarantine: [
+        { file: 'login.cy.js', test: 'Shop › signs in', reason: 'Login is flaky on the test server', kind: 'test' },
+      ],
+    });
   }
   return { url: pathToFileURL(join(out, 'index.html')).href, failedId };
 }
@@ -217,7 +225,7 @@ test('says at the top whether the run is ready for release, and why', async ({ p
   const errors = watchErrors(page);
   await page.goto(report.url);
   const summary = page.getByTestId('executive-summary');
-  // One failed test, one passed and one flaky: (0 + 1 + 0.5) / 3 = 50.
+  // One failed test and one passed, and the flaky one in quarantine does not count: (0 + 1) / 2 = 50.
   await expect(summary).toContainText('Not ready for release');
   await expect(summary).toContainText('Health score 50 is below 80');
   await expect(summary).toContainText('1 other test failed');
@@ -453,6 +461,29 @@ test('hands the failures to an AI assistant: a copy button and failures.md next 
   await page.goto(`${report.url}#/test/${report.failedId}`);
   await page.getByTestId('copy-for-ai').click();
   await expect(page.getByTestId('copy-for-ai')).toContainText('Copied!');
+  expect(errors).toEqual([]);
+});
+
+test('shows a test in quarantine with its reason, and gives the entry to quarantine another', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const list = page.getByRole('complementary'); // the test list
+  await list.getByRole('button', { name: 'Quarantine', exact: true }).click();
+  await expect(list.getByRole('button', { name: /calculates the cart total/ })).toHaveCount(0);
+  await expect(list.getByTestId('quarantine-badge')).toHaveCount(1);
+  await list.getByRole('button', { name: /signs in/ }).click();
+
+  const panel = page.getByTestId('quarantine-panel');
+  await expect(panel).toContainText('In quarantine');
+  await expect(panel).toContainText('Login is flaky on the test server');
+  await expect(panel).toContainText('Problem in the test');
+  // A test already in quarantine needs no entry.
+  await expect(page.getByTestId('copy-quarantine')).toHaveCount(0);
+
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  await expect(page.getByTestId('quarantine-panel')).toHaveCount(0);
+  await page.getByTestId('copy-quarantine').click();
+  await expect(page.getByTestId('copy-quarantine')).toContainText('Copied!');
   expect(errors).toEqual([]);
 });
 

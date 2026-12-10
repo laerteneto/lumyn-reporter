@@ -102,7 +102,14 @@ wanted, but not on the way to the launch.
    `near-timeout`), stored as `test.practices` by `checkPractices` in the core, with texts in `practiceText`
    (`@lumyn/schema`) and `i18n.tsx`, shown in each test and in the overview, and added to `failures.md`. Documented
    in the `@lumyn/core` README, section "Test practices to review". The rest of the item has no date._
-8. Quarantine through `lumyn.quarantine.json`. _Phase 5._
+8. Quarantine through `lumyn.quarantine.json`. Each entry can say what kind of problem it is (product, test or
+   environment) and link its issue, which covers the main need of the triage (item 18). _Done (Dec 2026). Decided
+   with the user: a test is found by its spec file and full title (the report has a button that copies the entry);
+   a test in quarantine counts for nothing in the health score and the traffic light, whatever its result; and
+   `until` is an optional last day, after which the test counts again and the report says the quarantine expired.
+   The test still runs and stays "failed" in the numbers ("3 failed (1 in quarantine)"), and Lumyn never skips a
+   test or changes the framework's exit code. `quarantine.ts` in the core (`loadQuarantine`, `applyQuarantine`),
+   the `quarantine` option in the 4 adapters and `--quarantine` / `--no-quarantine` in the CLI._
 9. "Top 10 most expensive" ranking (wasted CI time). _No date._
 
 ### Painless history
@@ -183,9 +190,11 @@ wanted, but not on the way to the launch.
     comment, found by a hidden marker per key (default: the report title), and the same text goes to the GitHub
     Actions job summary. Posting never fails the build. This repository's CI comments on its own pull requests.
     Other providers (GitLab merge requests…) are under "Other CI providers" below the roadmap._
-17. Slack / Teams / Discord notifications. _Phase 5._
+17. Slack / Teams / Discord notifications. _No date (moved out of Phase 5 in Dec 2026, see the roadmap). The pull
+    request comment already makes GitHub notify whoever follows the pull request._
 18. Failure triage (product / test / environment) plus a link to Jira/GitHub. There is no server, so the decisions
-    are kept in a file in the repository, like the quarantine. _Phase 5._
+    are kept in a file in the repository, like the quarantine. _No date (moved out of Phase 5 in Dec 2026, see the
+    roadmap). The quarantine entries carry the kind of problem and the issue link in the meantime._
 19. Deep links. _Done: a link to a test, to an attempt, to a step of its timeline and to a moment of its replay
     (`#/test/<id>?attempt=2&step=14`, `#/test/<id>?attempt=2&t=3500`)._
 
@@ -239,7 +248,7 @@ examples/
 | **2. Unit tests**                 | `@lumyn/jest` and `@lumyn/vitest` adapters, optional `lumyn.step()` API                                                                                                                                          | Cover unit/integration tests too, in JS and TS |
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                                 | What the launch needs                          |
 | **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
-| **5. Team**                       | PR comment, notifications, triage, quarantine                                                                                                                                                                    | Daily use on CI                                |
+| **5. Team**                       | PR comment, quarantine                                                                                                                                                                                           | Daily use on CI                                |
 | **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                                     | Scale                                          |
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 
@@ -257,22 +266,33 @@ Cypress replay (item 1) with links to a step and to a moment of the replay (item
 for Playwright, which reuses the file format, the writer and the player. All of these are done, so Phase 4 is
 complete.
 
-Order inside Phase 5 (Dec 2026), from the simplest to the one that needs the most design:
+Phase 5 was cut down in Dec 2026 to launch sooner with only what can be validated now. It has two items, both
+done:
 
 1. The automatic PR comment on GitHub (item 16). It reuses the quality traffic light, the failure groups and the
    pre-analysis. Decided (Dec 2026): a CLI command (`lumyn comment`), a compact summary, one comment updated on each
    run, and the same text on the GitHub Actions job summary. Done.
-2. Notifications (item 17) for Slack, Teams and Discord: the same summary sent to a webhook.
-3. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates, so it
-   needs the user's decisions first.
-4. Failure triage (item 18), the item with the most interface and file format design.
+2. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates. Each
+   entry can carry the kind of problem (product, test or environment) and the issue link. Done.
+
+Notifications (item 17) left Phase 5 in Dec 2026 and have no date: each service (Slack, Teams, Discord) has its own
+message format and needs a real workspace to be tested, and the user wants to launch sooner with only what is
+validated. When they come back, they send the summary of `summarizeRun` (already used by the PR comment) to a
+webhook.
+
+Failure triage (item 18) left Phase 5 too and has no date. The report is a static file and cannot write decisions
+to the repository, so people would copy JSON from the report into a file and commit it, and each decision has to be
+matched with the same failure in later runs. That is a lot of interface and file format design for a flow that may
+not feel good without a server. The kind of problem and the issue link on the quarantine entries cover the main
+need until real use shows whether the full triage is worth it.
 
 Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
 other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
 without them.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
-the ranking of the most expensive tests (9), export to PDF (14), `npx lumyn init` (22) and the integrations (23).
+the ranking of the most expensive tests (9), export to PDF (14), the notifications (17), the failure triage (18),
+`npx lumyn init` (22) and the integrations (23).
 They get a phase after the launch, when real use shows which ones matter.
 
 ### Other CI providers

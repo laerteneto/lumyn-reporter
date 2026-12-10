@@ -29,6 +29,7 @@ import {
   metaFromAnnotations,
   normalizeStatus,
   resolveHistoryOptions,
+  resolveQuarantineOption,
   stableId,
   toPosix,
   type LumynAttachment,
@@ -70,6 +71,12 @@ export interface LumynPlaywrightOptions {
    * Use `npx lumyn gate` in CI to fail the build when it is red.
    */
   gates?: LumynGateOptions | false;
+  /**
+   * Tests in quarantine: they still run and show in the report, but their failures don't count in the health score
+   * or the traffic light. Path of the quarantine file (default: `lumyn.quarantine.json` in the project root, when it
+   * exists); `false` ignores the file.
+   */
+  quarantine?: string | false;
   /**
    * Replay: a recording of the page that plays back inside the report, step by step. It needs the optional fixture
    * (`@lumyn/playwright/fixture`), which is what records the page. `on-failure` (default) keeps the recording of the
@@ -429,6 +436,7 @@ export default class LumynReporter implements Reporter {
       generator: { name: '@lumyn/playwright', version: adapterVersion() },
       history: resolveHistoryOptions(this.options.history, this.baseDir),
       gates: this.options.gates,
+      quarantine: resolveQuarantineOption(this.options.quarantine, this.baseDir),
     });
   }
 }

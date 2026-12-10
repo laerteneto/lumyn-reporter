@@ -414,7 +414,10 @@ const en = {
   showAllRuns: (n: number) => `Show all ${n} runs`,
   showFewerRuns: 'Show fewer',
   openRunBuild: 'Open the CI build of this run',
-  trendBuildHint: 'Click a run to open its CI build, where the report of that run is kept.',
+  trendHint: 'Click a past run to compare this one with it: the overview shows what changed.',
+  tabs: { overview: 'Overview', insights: 'Insights', run: 'Run' },
+  compareWithRun: 'Compare with this run',
+  filters: 'Filters',
 };
 
 type Dict = typeof en;
@@ -643,7 +646,10 @@ const pt: Dict = {
   showAllRuns: (n) => `Mostrar as ${n} execuções`,
   showFewerRuns: 'Mostrar menos',
   openRunBuild: 'Abrir o build de CI desta execução',
-  trendBuildHint: 'Clique numa execução para abrir o build da CI, onde fica o relatório daquela execução.',
+  trendHint: 'Clique numa execução anterior para comparar esta com ela: a visão geral mostra o que mudou.',
+  tabs: { overview: 'Visão geral', insights: 'Análises', run: 'Execução' },
+  compareWithRun: 'Comparar com esta execução',
+  filters: 'Filtros',
 };
 
 export type Locale = 'en' | 'pt';

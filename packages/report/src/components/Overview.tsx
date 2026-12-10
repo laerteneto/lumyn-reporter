@@ -24,7 +24,7 @@ import { CopyButton } from './CopyButton';
 import { EnvironmentPanel } from './EnvironmentPanel';
 import { ExecutiveSummary } from './ExecutiveSummary';
 import { FailureGroups } from './FailureGroups';
-import { HistoryOverview } from './HistoryOverview';
+import { HistoryTrends, RunComparison } from './HistoryOverview';
 import { groupResults, ResultBars } from './ResultBars';
 import { ProjectBadge, StatusDot } from './StatusBadge';
 import { PracticesOverview } from './TestPractices';
@@ -38,8 +38,14 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   other: XCircle,
 };
 
+/** The three views of a run: what failed, how it compares over time, and what ran where. */
+export type OverviewTab = 'overview' | 'insights' | 'run';
+export const OVERVIEW_TABS: OverviewTab[] = ['overview', 'insights', 'run'];
+
 export function Overview({
   report,
+  tab,
+  onTab,
   baseline,
   onBaseline,
   changes,
@@ -51,6 +57,8 @@ export function Overview({
   onGroup,
 }: {
   report: LumynReport;
+  tab: OverviewTab;
+  onTab: (tab: OverviewTab) => void;
   baseline: number;
   onBaseline: (baseline: number) => void;
   changes: Changes;
@@ -144,227 +152,274 @@ export function Overview({
 
   return (
     <div className="space-y-8">
-      <ExecutiveSummary report={report} features={featureGroups} onSelect={onSelect} onFeature={onFeature} />
-
-      <HistoryOverview
-        report={report}
-        baseline={baseline}
-        onBaseline={onBaseline}
-        changes={changes}
-        onChange={onChange}
-        onSelect={onSelect}
-      />
-
-      {specErrors.map((spec) => (
-        <div
-          key={spec.id}
-          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/5"
-        >
-          <p className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300">
-            <FileCode2 className="size-4" /> {t.specError}: {spec.relativePath}
-          </p>
-          <pre className="mt-2 overflow-x-auto font-mono text-xs whitespace-pre-wrap text-rose-700/80 dark:text-rose-300/80">
-            {spec.error}
-          </pre>
-        </div>
-      ))}
-
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.overviewTitle}</h3>
-          {failures.length > 0 && (
-            <CopyButton
-              text={allFailuresText}
-              label={t.copyAllForAi}
-              title={t.failuresFileHint}
-              testId="copy-all-for-ai"
-              className="border border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-200"
-            />
-          )}
-        </div>
-        {failures.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/5 dark:text-emerald-300">
-            <PartyPopper className="size-5 shrink-0" />
-            {t.overviewEmpty}
-          </div>
-        ) : (
-          <ul className="space-y-2">{failures.map((f) => row(f, 'failed'))}</ul>
-        )}
-      </section>
-
-      <FailureGroups report={report} onGroup={onGroup} />
-
-      {categoryCounts.size > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.failureReasons}</h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {CATEGORY_ORDER.filter((c) => categoryCounts.has(c)).map((category) => {
-              const Icon = CATEGORY_ICONS[category] ?? XCircle;
-              const [label, explanation] = t.categories[category] ?? [category, ''];
-              return (
-                <button
-                  key={category}
-                  onClick={() => onCategory(category)}
-                  className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/40"
-                >
-                  <span className="rounded-lg bg-rose-50 p-2 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-900 dark:text-white">{label}</span>
-                      <span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                        {categoryCounts.get(category)}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">{explanation}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {flaky.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <Zap className="size-4 text-amber-500" />
-            {t.flaky}
-          </h3>
-          <ul className="space-y-2">{flaky.map((f) => row(f, 'flaky'))}</ul>
-        </section>
-      )}
-
-      <PracticesOverview report={report} onSelect={onSelect} />
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <Clock className="size-4 text-slate-400" />
-            {t.slowest}
-          </h3>
-          <ul className="space-y-1.5">
-            {slowest.map(({ test, spec, project }) => (
-              <li key={test.id}>
-                <button
-                  onClick={() => onSelect(test.id)}
-                  className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                >
-                  <span className="flex items-center justify-between gap-3 text-xs">
-                    <span className="truncate text-slate-700 dark:text-slate-300">
-                      {test.title}
-                      <span className="ml-1.5 text-slate-400">
-                        {spec}
-                        {project ? ` · ${project}` : ''}
-                      </span>
-                    </span>
-                    <span className="shrink-0 tabular-nums text-slate-500">{formatDuration(test.durationMs)}</span>
-                  </span>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <span
-                      className={cx(
-                        'block h-full rounded-full',
-                        test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400',
-                      )}
-                      style={{ width: `${(test.durationMs / maxDuration) * 100}%` }}
-                    />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <Tag className="size-4 text-slate-400" />
-            {t.byTag}
-          </h3>
-          {tagGroups.length === 0 ? (
-            <p className="text-xs text-slate-500">{t.noTags}</p>
-          ) : (
-            <ResultBars groups={tagGroups} onSelect={onTag} />
-          )}
-        </section>
+      <div role="tablist" className="-mt-1 flex gap-1 border-b border-slate-200 dark:border-slate-800">
+        {OVERVIEW_TABS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => onTab(key)}
+            className={cx(
+              '-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm transition',
+              tab === key
+                ? 'border-violet-600 font-semibold text-slate-900 dark:border-violet-400 dark:text-white'
+                : 'border-transparent font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+            )}
+          >
+            {t.tabs[key]}
+            {key === 'overview' && failures.length > 0 && (
+              <span className="rounded-full bg-rose-50 px-1.5 text-[11px] font-semibold text-rose-600 tabular-nums dark:bg-rose-500/10 dark:text-rose-400">
+                {failures.length}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
-      {featureGroups.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <Layers3 className="size-4 text-slate-400" />
-            {t.byFeature}
-          </h3>
-          <ResultBars groups={featureGroups} onSelect={onFeature} />
-        </section>
+      {tab === 'overview' && (
+        <>
+          <ExecutiveSummary report={report} features={featureGroups} onSelect={onSelect} onFeature={onFeature} />
+
+          <RunComparison
+            report={report}
+            baseline={baseline}
+            onBaseline={onBaseline}
+            changes={changes}
+            onChange={onChange}
+          />
+
+          {specErrors.map((spec) => (
+            <div
+              key={spec.id}
+              className="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/5"
+            >
+              <p className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-300">
+                <FileCode2 className="size-4" /> {t.specError}: {spec.relativePath}
+              </p>
+              <pre className="mt-2 overflow-x-auto font-mono text-xs whitespace-pre-wrap text-rose-700/80 dark:text-rose-300/80">
+                {spec.error}
+              </pre>
+            </div>
+          ))}
+
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.overviewTitle}</h3>
+              {failures.length > 0 && (
+                <CopyButton
+                  text={allFailuresText}
+                  label={t.copyAllForAi}
+                  title={t.failuresFileHint}
+                  testId="copy-all-for-ai"
+                  className="border border-violet-200 text-violet-700 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-200"
+                />
+              )}
+            </div>
+            {failures.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/5 dark:text-emerald-300">
+                <PartyPopper className="size-5 shrink-0" />
+                {t.overviewEmpty}
+              </div>
+            ) : (
+              <ul className="space-y-2">{failures.map((f) => row(f, 'failed'))}</ul>
+            )}
+          </section>
+
+          <FailureGroups report={report} onGroup={onGroup} />
+
+          {categoryCounts.size > 0 && (
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.failureReasons}</h3>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {CATEGORY_ORDER.filter((c) => categoryCounts.has(c)).map((category) => {
+                  const Icon = CATEGORY_ICONS[category] ?? XCircle;
+                  const [label, explanation] = t.categories[category] ?? [category, ''];
+                  return (
+                    <button
+                      key={category}
+                      onClick={() => onCategory(category)}
+                      className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/40"
+                    >
+                      <span className="rounded-lg bg-rose-50 p-2 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-slate-900 dark:text-white">{label}</span>
+                          <span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                            {categoryCounts.get(category)}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs text-slate-500">{explanation}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {flaky.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Zap className="size-4 text-amber-500" />
+                {t.flaky}
+              </h3>
+              <ul className="space-y-2">{flaky.map((f) => row(f, 'flaky'))}</ul>
+            </section>
+          )}
+        </>
       )}
 
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.specsTitle}</h3>
-        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full text-sm">
-            <tbody>
-              {report.specs.map((spec) => {
-                const s = spec.stats;
-                const ok = s.failed === 0 && !spec.error;
-                return (
-                  <tr key={spec.id} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800/80">
-                    <td className="py-2.5 pl-3">
-                      {ok ? (
-                        <CheckCircle2 className="size-4 text-emerald-500" />
-                      ) : (
-                        <XCircle className="size-4 text-rose-500" />
-                      )}
-                    </td>
-                    <td className="w-full px-3 py-2.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                      <span className="inline-flex items-center gap-2">
-                        {spec.relativePath}
-                        {spec.project && <ProjectBadge project={spec.project} />}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-3 text-xs tabular-nums">
-                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                          <StatusDot status="passed" /> {s.passed}
+      {tab === 'insights' && (
+        <>
+          {/* A click on a past run of the trend goes back to the first tab, where the comparison is shown. */}
+          <HistoryTrends
+            report={report}
+            baseline={baseline}
+            onBaseline={(index) => {
+              onBaseline(index);
+              onTab('overview');
+            }}
+            onSelect={onSelect}
+          />
+
+          <PracticesOverview report={report} onSelect={onSelect} />
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Clock className="size-4 text-slate-400" />
+                {t.slowest}
+              </h3>
+              <ul className="space-y-1.5">
+                {slowest.map(({ test, spec, project }) => (
+                  <li key={test.id}>
+                    <button
+                      onClick={() => onSelect(test.id)}
+                      className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <span className="flex items-center justify-between gap-3 text-xs">
+                        <span className="truncate text-slate-700 dark:text-slate-300">
+                          {test.title}
+                          <span className="ml-1.5 text-slate-400">
+                            {spec}
+                            {project ? ` · ${project}` : ''}
+                          </span>
                         </span>
+                        <span className="shrink-0 tabular-nums text-slate-500">{formatDuration(test.durationMs)}</span>
+                      </span>
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <span
                           className={cx(
-                            'inline-flex items-center gap-1',
-                            s.failed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400',
+                            'block h-full rounded-full',
+                            test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400',
                           )}
-                        >
-                          <StatusDot status="failed" /> {s.failed}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-slate-400">
-                          <StatusDot status="skipped" /> {s.skipped + s.pending}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-xs whitespace-nowrap text-slate-400 tabular-nums">
-                      <span className="flex items-center justify-end gap-2">
-                        <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-800">
-                          <span
-                            className="block h-full rounded-full bg-violet-400"
-                            style={{ width: `${(spec.durationMs / maxSpecDuration) * 100}%` }}
-                          />
-                        </span>
-                        {formatDuration(spec.durationMs)}
+                          style={{ width: `${(test.durationMs / maxDuration) * 100}%` }}
+                        />
                       </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="space-y-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <Server className="size-4 text-slate-400" />
-          {t.environment}
-        </h3>
-        <EnvironmentPanel environment={report.environment} />
-      </section>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Tag className="size-4 text-slate-400" />
+                {t.byTag}
+              </h3>
+              {tagGroups.length === 0 ? (
+                <p className="text-xs text-slate-500">{t.noTags}</p>
+              ) : (
+                <ResultBars groups={tagGroups} onSelect={onTag} />
+              )}
+            </section>
+          </div>
+
+          {featureGroups.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Layers3 className="size-4 text-slate-400" />
+                {t.byFeature}
+              </h3>
+              <ResultBars groups={featureGroups} onSelect={onFeature} />
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === 'run' && (
+        <>
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.specsTitle}</h3>
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full text-sm">
+                <tbody>
+                  {report.specs.map((spec) => {
+                    const s = spec.stats;
+                    const ok = s.failed === 0 && !spec.error;
+                    return (
+                      <tr key={spec.id} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800/80">
+                        <td className="py-2.5 pl-3">
+                          {ok ? (
+                            <CheckCircle2 className="size-4 text-emerald-500" />
+                          ) : (
+                            <XCircle className="size-4 text-rose-500" />
+                          )}
+                        </td>
+                        <td className="w-full px-3 py-2.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-2">
+                            {spec.relativePath}
+                            {spec.project && <ProjectBadge project={spec.project} />}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-3 text-xs tabular-nums">
+                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                              <StatusDot status="passed" /> {s.passed}
+                            </span>
+                            <span
+                              className={cx(
+                                'inline-flex items-center gap-1',
+                                s.failed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400',
+                              )}
+                            >
+                              <StatusDot status="failed" /> {s.failed}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-slate-400">
+                              <StatusDot status="skipped" /> {s.skipped + s.pending}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-xs whitespace-nowrap text-slate-400 tabular-nums">
+                          <span className="flex items-center justify-end gap-2">
+                            <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-800">
+                              <span
+                                className="block h-full rounded-full bg-violet-400"
+                                style={{ width: `${(spec.durationMs / maxSpecDuration) * 100}%` }}
+                              />
+                            </span>
+                            {formatDuration(spec.durationMs)}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="space-y-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <Server className="size-4 text-slate-400" />
+              {t.environment}
+            </h3>
+            <EnvironmentPanel environment={report.environment} />
+          </section>
+        </>
+      )}
     </div>
   );
 }

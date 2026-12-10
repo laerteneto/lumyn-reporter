@@ -3,6 +3,7 @@ import { CircleHelp } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx } from '../utils';
 import type { ResultGroup } from './ResultBars';
+import { ProjectBadge } from './StatusBadge';
 
 export const QUALITY_DOCS_URL =
   'https://github.com/laerteneto/lumyn-reporter/blob/main/packages/lumyn/README.md#health-score-and-quality-gates';
@@ -46,7 +47,14 @@ export function ExecutiveSummary({
   if (!quality || (quality.score === undefined && !quality.status)) return null;
 
   const byId = new Map<string, LumynTest>();
-  for (const spec of report.specs) for (const test of spec.tests) byId.set(test.id, test);
+  // The same test can be here once per framework or browser: its project tells the entries apart.
+  const projectOf = new Map<string, string | undefined>();
+  for (const spec of report.specs) {
+    for (const test of spec.tests) {
+      byId.set(test.id, test);
+      projectOf.set(test.id, spec.project);
+    }
+  }
   const failingFeatures = features.filter((group) => group.failed > 0);
   const tests = [...byId.values()];
   const quarantined = tests.filter((test) => test.status === 'failed' && inQuarantine(test));
@@ -58,9 +66,10 @@ export function ExecutiveSummary({
         <button
           key={test.id}
           onClick={() => onSelect(test.id)}
-          className="max-w-full truncate rounded-md border border-slate-200 bg-white px-1.5 py-px text-xs text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200 bg-white px-1.5 py-px text-xs text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
         >
-          {test.title}
+          <span className="truncate">{test.title}</span>
+          {projectOf.get(test.id) && <ProjectBadge project={projectOf.get(test.id)!} />}
         </button>
       ))}
       {list.length > 5 && <span className="text-xs text-slate-500">+{list.length - 5}</span>}
@@ -119,9 +128,10 @@ export function ExecutiveSummary({
                         <button
                           key={id}
                           onClick={() => onSelect(id)}
-                          className="max-w-full truncate rounded-md border border-rose-200 bg-white px-1.5 py-px text-xs text-rose-700 transition hover:border-rose-400 dark:border-rose-500/30 dark:bg-slate-900 dark:text-rose-300"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-rose-200 bg-white px-1.5 py-px text-xs text-rose-700 transition hover:border-rose-400 dark:border-rose-500/30 dark:bg-slate-900 dark:text-rose-300"
                         >
-                          {byId.get(id)?.title ?? id}
+                          <span className="truncate">{byId.get(id)?.title ?? id}</span>
+                          {projectOf.get(id) && <ProjectBadge project={projectOf.get(id)!} />}
                         </button>
                       ))}
                       {reason.tests.length > 5 && (

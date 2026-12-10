@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { LumynTest } from '@lumyn/schema';
-import { ChevronRight, FileCode2, Search, X } from 'lucide-react';
+import { ChevronRight, FileCode2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import {
   cx,
@@ -85,6 +85,23 @@ export function TestList({
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const selectedRef = useRef<HTMLButtonElement | null>(null);
+  // The filter menus stay behind a button, so the list starts with the search and the status tabs only. A filter set
+  // from the overview (a failure reason, a tag…) opens them, so the reader sees what is narrowing the list.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [lastFacets, setLastFacets] = useState(facets);
+  const activeFacets = Object.values(facets).filter(Boolean).length;
+  if (lastFacets !== facets) {
+    setLastFacets(facets);
+    if (activeFacets > 0) setFiltersOpen(true);
+  }
+  const hasFacets =
+    options.tags.length > 0 ||
+    options.changes.length > 0 ||
+    options.groups.length > 0 ||
+    options.features.length > 0 ||
+    options.severities.length > 0 ||
+    options.projects.length > 1 ||
+    options.categories.length > 0;
 
   useEffect(() => {
     selectedRef.current?.scrollIntoView({ block: 'nearest' });
@@ -110,28 +127,52 @@ export function TestList({
   return (
     <aside className="card flex min-h-0 flex-col overflow-hidden">
       <div className="space-y-3 border-b border-slate-200/80 p-3 dark:border-slate-800">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            placeholder={t.search}
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-400/20 dark:border-slate-800 dark:bg-slate-950 dark:focus:border-violet-500"
-          />
-          {query ? (
+        <div className="flex gap-2">
+          <label className="relative block min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => onQuery(e.target.value)}
+              placeholder={t.search}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-400/20 dark:border-slate-800 dark:bg-slate-950 dark:focus:border-violet-500"
+            />
+            {query ? (
+              <button
+                onClick={() => onQuery('')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+              >
+                <X className="size-4" />
+              </button>
+            ) : (
+              <kbd className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[10px] text-slate-400 dark:border-slate-700">
+                /
+              </kbd>
+            )}
+          </label>
+          {hasFacets && (
             <button
-              onClick={() => onQuery('')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              data-testid="filters-toggle"
+              className={cx(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition',
+                filtersOpen || activeFacets > 0
+                  ? 'border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/50',
+              )}
             >
-              <X className="size-4" />
+              <SlidersHorizontal className="size-3.5" />
+              {t.filters}
+              {activeFacets > 0 && (
+                <span className="rounded-full bg-violet-600 px-1.5 text-[10px] leading-4 text-white tabular-nums">
+                  {activeFacets}
+                </span>
+              )}
             </button>
-          ) : (
-            <kbd className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[10px] text-slate-400 dark:border-slate-700">
-              /
-            </kbd>
           )}
-        </label>
+        </div>
         <div className="flex flex-wrap gap-1">
           {filters.map((f) => (
             <button
@@ -148,14 +189,8 @@ export function TestList({
             </button>
           ))}
         </div>
-        {(options.tags.length > 0 ||
-          options.changes.length > 0 ||
-          options.groups.length > 0 ||
-          options.features.length > 0 ||
-          options.severities.length > 0 ||
-          options.projects.length > 1 ||
-          options.categories.length > 0) && (
-          <div className="flex flex-wrap gap-1.5">
+        {hasFacets && filtersOpen && (
+          <div className="flex flex-wrap gap-1.5" data-testid="filters">
             <FacetSelect
               value={facets.group}
               onChange={(group) => onFacets({ ...facets, group })}

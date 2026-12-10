@@ -172,7 +172,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
     of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,
-    issue templates); the quality gates and the commit check always run.
+    issue templates, the `marketing/` folder); the quality gates and the commit check always run.
+  - `marketing/` holds the user's promotional images (LinkedIn cover and the like). Nothing in the project uses it,
+    it is not in any package, and the README images stay in `docs/images`.
   - Supported versions: Node 22+, Cypress 16+, Playwright 1.42+, Jest 29+, Vitest 5+. Change the `engines` and
     `peerDependencies` only together with what CI runs.
 

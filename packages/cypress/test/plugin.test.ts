@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
 import lumyn, { type LumynOptions } from '../src/plugin';
 import type { CollectorMessage, TestEndMessage } from '../src/shared/protocol';
@@ -217,12 +217,22 @@ describe('@lumyn/cypress plugin (Node side)', () => {
   it('answers 400 to invalid messages and 404 to unknown routes, and keeps working', async () => {
     const { handlers, send, post, port } = await setup();
     handlers.get('before:run')!();
-    const garbage = await post('not json');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const garbage = await post('::error::not json');
     expect(garbage.status).toBe(400);
     // Valid JSON that is not a message of the protocol.
-    for (const body of ['[]', '{"type":"test:end"}', JSON.stringify({ ...base({}), type: 'other' })]) {
+    for (const body of ['[]', '{"type":"test:end"}', JSON.stringify({ ...base({}), type: '::error::other\n' })]) {
       expect((await post(body)).status).toBe(400);
     }
+    // The log says what was wrong in words of its own: text of the sender could pass for a line of the CI log.
+    const logged = warn.mock.calls.map((call) => call.join(' '));
+    warn.mockRestore();
+    expect(logged).toEqual([
+      '[lumyn] Invalid message from browser: it is not valid JSON.',
+      '[lumyn] Invalid message from browser: it is not an object.',
+      '[lumyn] Invalid message from browser: it has no spec or no test title.',
+      '[lumyn] Invalid message from browser: its type is unknown.',
+    ]);
     const unknown = await fetch(`http://127.0.0.1:${port}/other`);
     expect(unknown.status).toBe(404);
     await send(base({}));

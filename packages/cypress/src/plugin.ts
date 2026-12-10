@@ -150,24 +150,30 @@ function pickMeta(raw: unknown): LumynTestMeta | undefined {
 }
 
 /**
+ * A message that is not one of the protocol. Its text is always one written here, never a part of the message: it
+ * goes to the log of the run, where text chosen by the sender could pass for a line of the log itself.
+ */
+class ProtocolError extends Error {}
+
+/**
  * Reads a message of the browser side and keeps only the fields of the protocol. Anything else is dropped, so a
  * message can never set what the plugin works out by itself (the final status of a test, the path of a file).
  * Throws when the message is not one of the protocol.
  */
 function parseMessage(raw: unknown): CollectorMessage {
-  if (!isRecord(raw)) throw new Error('the message is not an object');
+  if (!isRecord(raw)) throw new ProtocolError('it is not an object');
   const { spec, titlePath, attempt } = raw;
   if (typeof spec !== 'string' || !Array.isArray(titlePath) || !titlePath.every((part) => typeof part === 'string')) {
-    throw new Error('the message has no spec or no test title');
+    throw new ProtocolError('it has no spec or no test title');
   }
   if (typeof attempt !== 'number' || !Number.isInteger(attempt) || attempt < 0) {
-    throw new Error('the message has no attempt number');
+    throw new ProtocolError('it has no attempt number');
   }
   const titles = titlePath as string[];
   if (raw.type === 'request:update') {
     const { index, request } = raw;
     if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || !isRecord(request)) {
-      throw new Error('the request update has no request or no position');
+      throw new ProtocolError('the request update has no request or no position');
     }
     return {
       type: 'request:update',
@@ -178,7 +184,7 @@ function parseMessage(raw: unknown): CollectorMessage {
       request: request as unknown as LumynRequest,
     };
   }
-  if (raw.type !== 'test:end') throw new Error(`unknown message type: ${String(raw.type)}`);
+  if (raw.type !== 'test:end') throw new ProtocolError('its type is unknown');
   const location = isRecord(raw.location) && typeof raw.location.file === 'string' ? raw.location : undefined;
   const attachments = listOf<unknown>(raw.attachments)?.filter(
     (a) =>
@@ -241,7 +247,9 @@ class Collector {
         .get(message.spec)
         ?.get(key)
         ?.find((m) => m.attempt === message.attempt);
-      if (sent?.requests?.[message.index]) sent.requests[message.index] = message.request;
+      const requests = sent?.requests;
+      // `index` is a whole number, zero or more (see `parseMessage`): it replaces a request that is already there.
+      if (requests && message.index < requests.length) requests.splice(message.index, 1, message.request);
       return;
     }
     this.lastSpec = message.spec;
@@ -335,7 +343,9 @@ function startServer(collector: Collector, token: string): Promise<{ server: Ser
         collector.handle(parseMessage(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
         res.writeHead(204).end();
       } catch (error) {
-        console.warn('[lumyn] Invalid message from browser:', error);
+        // Never the error of the parser or a part of the message: both hold text chosen by the sender.
+        const reason = error instanceof ProtocolError ? error.message : 'it is not valid JSON';
+        console.warn(`[lumyn] Invalid message from browser: ${reason}.`);
         res.writeHead(400).end();
       }
     });

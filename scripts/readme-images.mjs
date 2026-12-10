@@ -160,7 +160,9 @@ function shrinkPng(file) {
     'split[a][b];[a]palettegen=max_colors=256:stats_mode=single[p];[b][p]paletteuse=dither=none',
     small,
   ]);
-  if (statSync(small).size < statSync(file).size) writeFileSync(file, readFileSync(small));
+  // Each file is read once and the sizes compared in memory, so nothing depends on a check made earlier.
+  const [before, after] = [readFileSync(file), readFileSync(small)];
+  if (after.length < before.length) writeFileSync(file, after);
   rmSync(small);
 }
 

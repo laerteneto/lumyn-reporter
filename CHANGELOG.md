@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.9.0...v0.10.0) (2026-12-10)
+
+
+### Features
+
+* **lumyn:** quarantine for known failures ([2e732d4](https://github.com/laerteneto/lumyn-reporter/commit/2e732d49d57a592f2d6f5873ad1a6400a7443758))
+
 ## [0.9.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 

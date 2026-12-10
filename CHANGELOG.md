@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.3](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.2...v0.11.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **report:** register the keyboard shortcuts with the first render ([#20](https://github.com/laerteneto/lumyn-reporter/issues/20)) ([35b7e6a](https://github.com/laerteneto/lumyn-reporter/commit/35b7e6a59b0bc70bcfafe3fa744b3818914df3a3))
+
 ## [0.11.2](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.1...v0.11.2) (2026-12-10)
 
 

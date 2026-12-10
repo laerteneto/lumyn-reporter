@@ -47,7 +47,7 @@ const ANALYSIS_NOTE =
 function fence(text: string, language = 'text'): string {
   const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   const marks = '`'.repeat(longest + 1);
-  return `${marks}${language}\n${text.replace(/\s+$/, '')}\n${marks}`;
+  return `${marks}${language}\n${text.trimEnd()}\n${marks}`;
 }
 
 function cut(text: string, max: number): string {

@@ -54,6 +54,11 @@ function generateReport(): { url: string; failedId: string } {
     const failing = makeTest('cart.cy.js', 'calculates the cart total', {
       status: total ? 'failed' : 'passed',
       tags: ['smoke'],
+      links: [
+        { type: 'issue', url: 'https://tracker.example.com/SHOP-12' },
+        { type: 'tms', url: 'SHOP-77' },
+        { type: 'link', url: 'javascript:alert(1)', name: 'Notes' },
+      ],
       attempts: [
         !total
           ? attempt()
@@ -225,6 +230,13 @@ test('shows why a test failed, with its screenshot loaded from the attachments f
   await expect(detail.getByText('expected 27.1 to equal 25.4 </script><b>not html</b>').first()).toBeVisible();
   await expect(detail.getByText('expect(total).to.equal(25.4);')).toBeVisible();
   await expect(detail.getByText('#total').first()).toBeVisible();
+  // Links of the test: only an http(s) address is followed, anything else is shown as text.
+  await expect(detail.getByRole('link', { name: 'tracker.example.com/SHOP-12' })).toHaveAttribute(
+    'href',
+    'https://tracker.example.com/SHOP-12',
+  );
+  await expect(detail.getByTestId('test-link-text')).toHaveText(['SHOP-77', 'Notes']);
+  await expect(detail.getByRole('link', { name: /SHOP-77|Notes/ })).toHaveCount(0);
   const screenshot = detail.locator('img').first();
   await expect(screenshot).toBeVisible();
   // Visible comes before loaded: wait for the image itself (Firefox in CI was once a moment behind).

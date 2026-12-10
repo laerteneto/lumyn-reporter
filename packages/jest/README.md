@@ -64,6 +64,9 @@ test('calculates the cart total', async () => {
 });
 ```
 
+`issue`, `tms` and `links` take full addresses (`https://…`). Anything else, such as an issue key alone, is shown as
+text and not as a link.
+
 Jest runs tests in separate worker processes, so the API passes its data to the reporter through temporary files. That
 means it only works when `@lumyn/jest` is listed in `reporters`. Importing the API in a test file also marks
 the start of every attempt, which is how steps get split per retry.

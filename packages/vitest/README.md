@@ -62,6 +62,9 @@ test('calculates the cart total', async () => {
 });
 ```
 
+`issue`, `tms` and `links` take full addresses (`https://…`). Anything else, such as an issue key alone, is shown as
+text and not as a link.
+
 Vitest's own annotations work too: the value comes first, then the kind. Annotations that carry an attachment show up
 in the report as well.
 

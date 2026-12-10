@@ -111,13 +111,70 @@ function findStatus(context: FailureContext, pattern: RegExp): string | undefine
   return short(one(line).slice(at));
 }
 
+/**
+ * Where the call that opens at `open` (the index of its `(`) closes: the index after its `)`. Parentheses inside
+ * the call are counted, and with `quotes` the ones inside a quoted text are not. Nothing is found past the end of
+ * the line, or when the call never closes.
+ */
+function callEnd(text: string, open: number, quotes: boolean): number | undefined {
+  let depth = 0;
+  let quote = '';
+  for (let i = open; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\n') return undefined;
+    if (quote) {
+      if (char === '\\') i += 1;
+      else if (char === quote) quote = '';
+    } else if (quotes && (char === "'" || char === '"' || char === '`')) quote = char;
+    else if (char === '(') depth += 1;
+    else if (char === ')' && --depth === 0) return i + 1;
+  }
+  return undefined;
+}
+
+const CHAINED_CALL = /\.\w+\(/y;
+
+/**
+ * A Playwright locator written in an error message, with the calls chained to it:
+ * `locator('.list').getByText('Pay (now)').first()`. It is read one character at a time, in a single pass: error
+ * messages hold text of the page under test, so they must never cost more than their length to read.
+ */
+function locatorAt(text: string, start: number): string | undefined {
+  let end = start;
+  let open = text.indexOf('(', start);
+  while (open !== -1) {
+    // A text with an odd quote in it (`it's`) would never close: count the parentheses alone then.
+    const closed = callEnd(text, open, true) ?? callEnd(text, open, false);
+    if (closed === undefined) break;
+    end = closed;
+    CHAINED_CALL.lastIndex = end;
+    open = CHAINED_CALL.test(text) ? CHAINED_CALL.lastIndex - 1 : -1;
+  }
+  return end > start ? text.slice(start, end) : undefined;
+}
+
+/** How many places of a message are tried for a locator: one that never closes is read to the end of its line. */
+const LOCATOR_TRIES = 20;
+
+/** The first locator of the text that `pattern` (a global one, matching up to the opening parenthesis) finds. */
+function firstLocator(text: string, pattern: RegExp, offset: number): string | undefined {
+  let tries = 0;
+  for (const match of text.matchAll(pattern)) {
+    const found = locatorAt(text, match.index + offset);
+    if (found) return found;
+    if (++tries >= LOCATOR_TRIES) break;
+  }
+  return undefined;
+}
+
 /** The selector in an "element not found" error, when the message names it. */
 function selectorOf(text: string): string | undefined {
-  const match =
-    /Expected to find (?:element|content): `([^`]+)`/.exec(text) ??
-    /waiting for ((?:locator|getBy\w+)\(.+?\)(?:\.\w+\(.*?\))*)(?:\s|$)/.exec(text) ??
-    /\b(locator\(.+?\))(?:\s|$)/.exec(text);
-  return match ? short(match[1]) : undefined;
+  const cypress = /Expected to find (?:element|content): `([^`]+)`/.exec(text);
+  const selector =
+    cypress?.[1] ??
+    firstLocator(text, /waiting for (?:locator|getBy\w+)\(/g, 'waiting for '.length) ??
+    firstLocator(text, /\blocator\(/g, 0);
+  return selector ? short(selector) : undefined;
 }
 
 const NAVIGATION_STEP = /^(visit|go|reload|navigate|goto|goBack|goForward|page load|new url|form sub)$/i;

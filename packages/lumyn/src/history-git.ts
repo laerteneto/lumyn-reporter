@@ -131,10 +131,8 @@ function runFileTime(name: string): number | undefined {
 
 /** Code branch names from CI variables come as `refs/heads/x` or `origin/x`. */
 function cleanBranch(branch: string | undefined, remote: string): string | undefined {
-  const name = branch
-    ?.trim()
-    .replace(/^refs\/heads\//, '')
-    .replace(new RegExp(`^${remote}/`), '');
+  let name = branch?.trim().replace(/^refs\/heads\//, '');
+  if (name?.startsWith(`${remote}/`)) name = name.slice(remote.length + 1);
   return name && name !== 'HEAD' ? name : undefined;
 }
 
@@ -226,6 +224,18 @@ export function readGitHistory(
     removeAfterDays: options.removeAfterDays ?? DEFAULT_GIT_REMOVE_AFTER_DAYS,
   };
   const cwd = options.root;
+  // git reads a value that starts with a dash as one of its own options, whatever it was meant to be.
+  for (const [option, value] of [
+    ['remote', resolved.remote],
+    ['branch', resolved.branch],
+  ]) {
+    if (!value || value.startsWith('-')) {
+      return {
+        runs: [],
+        warnings: [`the history ${option} "${value}" is not a valid name, so the history was not used.`],
+      };
+    }
+  }
   const top = git(cwd, ['rev-parse', '--show-toplevel']);
   if (top.missing) return { runs: [], warnings: ['git is not installed, so the history in git was not used.'] };
   if (!top.ok) return { runs: [], warnings: [`${cwd} is not inside a git repository, so the history was not used.`] };

@@ -169,6 +169,17 @@ describe('git history storage', () => {
     expect(messages).toMatch(/could not reach the remote "origin"/);
   });
 
+  it('refuses a remote or a branch that git would read as one of its options', () => {
+    const { clone } = setup();
+    const project = clone();
+    for (const options of [{ remote: '--upload-pack=touch pwned' }, { branch: '-x' }, { remote: '' }]) {
+      const read = readGitHistory({ root: project, ...options }, 'main', 10);
+      expect(read.runs).toEqual([]);
+      expect(read.session).toBeUndefined();
+      expect(read.warnings.join('\n')).toMatch(/is not a valid name/);
+    }
+  });
+
   it('names folders and files so they are safe, sorted by time and different for different branches', () => {
     expect(branchFolder('main')).toBe('main');
     expect(branchFolder('feature/login')).toMatch(/^feature_login-[0-9a-f]{6}$/);

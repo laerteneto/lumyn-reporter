@@ -25,7 +25,7 @@ import {
 import { useI18n } from '../i18n';
 import { replayMarks } from '../replay';
 import { buildTimeline, itemMoment } from '../timeline';
-import { assetUrl, cx, formatDate, formatDuration, isTextLike, severityTone, type ReportSpec } from '../utils';
+import { assetUrl, cx, formatDate, formatDuration, httpUrl, isTextLike, severityTone, type ReportSpec } from '../utils';
 import { HistoryDot } from './HistoryOverview';
 import { AttemptTimeline } from './AttemptTimeline';
 import { CopyButton } from './CopyButton';
@@ -240,16 +240,32 @@ export function TestDetail({
         <div className="flex flex-wrap gap-2">
           {test.links.map((link) => {
             const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
+            const label = link.name ?? link.url.replace(/^https?:\/\//, '');
+            const url = httpUrl(link.url);
+            // Like every address read from the results, only http(s) is followed. Anything else (an issue key
+            // such as `SHOP-12`, another kind of address) is shown as text.
+            if (!url) {
+              return (
+                <span
+                  key={`${link.type}-${link.url}`}
+                  data-testid="test-link-text"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </span>
+              );
+            }
             return (
               <a
                 key={`${link.type}-${link.url}`}
-                href={link.url}
+                href={url}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
               >
                 <Icon className="size-3.5" />
-                {link.name ?? link.url.replace(/^https?:\/\//, '')}
+                {label}
               </a>
             );
           })}

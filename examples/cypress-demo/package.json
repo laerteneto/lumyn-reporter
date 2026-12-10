@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "cypress run",
-    "open": "cypress open",
+    "test": "cypress run --browser chrome",
+    "open": "cypress open --e2e --browser chrome",
     "report": "lumyn generate --open",
     "typecheck": "tsc -p ."
   },

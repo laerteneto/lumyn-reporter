@@ -90,8 +90,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 ## Current state
 
 - **Phases 0 to 5 done and published (0.10.0). Phase 6 (more adapters) has no date. Phases 7 (README images and
-  comparison table) and 7.1 (no Electron) are done. Left before the public announcement: more browser tests of the
-  report itself, which the user asked for, then a last read of the READMEs.** PLAN.md is the source of
+  comparison table) and 7.1 (no Electron) are done. Only the public announcement is left, which is the
+  user's to make.** PLAN.md is the source of
   truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
@@ -145,10 +145,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   - **Before the announcement:** the `git` history push is checked on GitHub Actions by the `merged-report` job of
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
-    recording off on the "without" side, since the demo tests import the fixture either way. What is left, in
-    order: more browser tests of the report itself in `packages/lumyn/e2e` (start only when the user says the
-    interface is final), a last read of the READMEs as a newcomer, then the
-    announcement.
+    recording off on the "without" side, since the demo tests import the fixture either way. The browser tests of
+    the report's controls and the last read of the READMEs are done (Dec 2026). Only the announcement is left, and
+    it is the user's to make.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
     for the user, heavier repository, more code); ask before bringing it back.
@@ -166,7 +165,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     provider from Lumyn.
   - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 198 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
-    `pnpm build` first).
+    `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
+    (status tabs and cards, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
+    merged report, a narrow screen, a run with no failures). Wait for the report to be on screen before pressing a
+    key: the shortcuts only exist after the first render.
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
     Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also

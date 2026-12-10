@@ -257,12 +257,9 @@ Where it stands (Dec 2026): Phases 0 to 5 are done and published (0.10.0, quietl
 Phase 6 has no date. Phases 7 and 7.1 are done: the READMEs have the images of the interface and the comparison
 table, and nothing uses Electron.
 
-What is left before the announcement, in order:
-
-1. More browser tests of the report itself (filters, tabs, search, buttons), asked by the user after the review of
-   the interface.
-2. A last read of the READMEs as someone who arrives from the announcement would read them.
-3. The announcement.
+Only the announcement is left. The two steps before it are done (Dec 2026): browser tests of the report's controls
+(filters, tabs, search, shortcuts, theme, a merged report, a narrow screen), and a last read of the READMEs as someone
+who arrives from the announcement, which added a quick start and fixed the CI examples.
 
 The launch was first recommended for the end of Phase 3, with the replay as the first big release after it. The
 user chose to finish Phases 4 and 5 first, so the announcement shows the replay, the PR comment and the quarantine.
@@ -382,8 +379,8 @@ variables again, its comment API where it has one, and a way to test it for real
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
 - **Phase 6: no date.** More adapters wait for the launch and for what users ask for.
-- **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. Left
-  before the announcement: more browser tests of the report itself, then the last read of the READMEs.
+- **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
+  browser tests of the report's controls and the last read of the READMEs followed. Only the announcement is left.
 - **Phase 7.1: done (Dec 2026).** No use of Electron is left: the Cypress demo, its CI jobs and the benchmark name
   their browser (Chrome for the demo and the benchmark; Chrome, Edge, Firefox and WebKit on CI).
 - **Review in the middle of Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the

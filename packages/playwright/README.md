@@ -17,6 +17,8 @@ What you get:
 - the reason behind each failure in plain words (assertion, element not found, timeout…);
 - severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
   with `testInfo.attach()`;
+- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
+  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - an optional fixture that records the browser console, page errors, the requests of the application and a replay
   of each failed test, played back inside the report.
 
@@ -42,6 +44,12 @@ export default defineConfig({
 ```
 
 Run `npx playwright test` and the report is written to `lumyn-report/index.html`, next to the config file.
+Screenshots, videos and replays are saved in the same folder, so share the whole `lumyn-report` folder, not only the
+HTML file.
+
+The reporter alone has no access to the browser. For the console, the requests and the replay of failed tests, also
+import `test` from the Lumyn fixture in your tests, as shown in
+[Browser console, requests and replay](#browser-console-requests-and-replay-optional).
 
 ## Metadata (annotations)
 
@@ -116,3 +124,5 @@ holds and what it leaves out. Three things are specific to Playwright:
 - Requires Playwright 1.42 or later, the first version with `tag` and `annotation` in the test details. CI runs the
   latest version; older ones use the same reporter API but are not part of the CI runs.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the core package, [`@lumyn/core`](../lumyn/README.md), installed with this adapter.
+  With pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`: they only expose the commands of
+  direct dependencies.

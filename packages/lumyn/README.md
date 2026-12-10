@@ -16,7 +16,8 @@ results, add the adapter for your test framework:
 | Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)         |
 
 The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
-or later.
+or later. To use the `lumyn` command with pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`:
+they only expose the commands of direct dependencies.
 
 How Lumyn compares with Allure, Mochawesome, the Playwright HTML report, Cypress Cloud and ReportPortal is in
 [a table in the repository's README](https://github.com/laerteneto/lumyn-reporter#how-lumyn-compares).
@@ -25,6 +26,20 @@ The report folder holds `index.html` and, next to it, an `attachments` folder wi
 traces, `report.json` with the same data, and `failures.md` with the failures written for an AI assistant (see
 [Handing failures to your AI assistant](#handing-failures-to-your-ai-assistant)). To share a report, send or publish
 the whole folder.
+
+The report has three tabs: Overview (the release verdict, what changed since the last run and the failures),
+Insights (the trend of the last runs and the rankings: most unstable, slowest, by tag and by feature) and Run (the
+spec files and the environment). The list of tests stays on the left, and a click on a test opens its details.
+
+In this page:
+
+- [CLI](#cli)
+- [Health score and quality gates](#health-score-and-quality-gates)
+- [Quarantine](#quarantine)
+- [History](#history)
+- [Using it in CI](#using-it-in-ci)
+- [Why it failed](#why-it-failed): the timeline, the replay, the likely cause and the test practices
+- [Writing an adapter](#writing-an-adapter)
 
 ## CLI
 
@@ -74,7 +89,7 @@ score = 100 × (weight of passed tests + half the weight of flaky tests) / (weig
 ```
 
 Skipped tests don't count, since they didn't run, and neither do tests in [quarantine](#quarantine). The result is rounded down, so a run with a failure never shows 100.
-If no test sets a severity, the score is simply the pass rate with flaky tests counting half.
+If no test sets a severity, the score is the pass rate with flaky tests counting half.
 
 An example with 100 tests: 94 passed, 4 were flaky and 2 failed. If all of them are `normal`, the score is
 (94 + 4 × 0.5) / 100 = 96. If one of the failed tests is a `blocker`, that test weighs 4 instead of 1, and the score
@@ -114,7 +129,7 @@ and exits with 1 when the light is red (`--fail-on yellow` fails on yellow too):
 
 ```yaml
 # GitHub Actions
-- run: npx cypress run
+- run: npx cypress run --browser chrome
   continue-on-error: true
 - run: npx lumyn gate lumyn-report
 ```
@@ -178,7 +193,7 @@ What a quarantine does:
 - A mistake in the file never breaks the report. An entry without `file` or `test`, with an unknown `kind` or with a
   date that isn't `YYYY-MM-DD` is skipped with a warning.
 
-Lumyn doesn't skip the test and doesn't change the exit code of your test framework: `npx cypress run` still exits
+Lumyn doesn't skip the test and doesn't change the exit code of your test framework: the test command still exits
 with an error when a quarantined test fails. To let the traffic light decide instead, see
 [Failing the build on red](#failing-the-build-on-red).
 
@@ -194,8 +209,7 @@ merges suites that each have their own file.
 ## History
 
 Each run is compared with the previous ones, inside the report of the current run. You don't have to open older
-reports and compare them by hand. The report has three tabs: Overview (the verdict, what changed and the failures),
-Insights (the trend and the rankings below) and Run (the spec files and the environment). It shows:
+reports and compare them by hand. The report shows:
 
 - what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests. The
   "Compared with" menu picks another run of the report instead, for example the last release or the last run where
@@ -211,10 +225,12 @@ Insights (the trend and the rankings below) and Run (the spec files and the envi
   or fixed, doesn't count;
 - tests that got much slower than their usual (median) duration.
 
-History is on by default. It is kept in `.lumyn/history.json` inside your project, with the last 20 runs, so it works
+History is on by default in the adapters. (`lumyn generate` only uses it with `--history <file>` or
+`--history-storage git`.) It is kept in `.lumyn/history.json` inside your project, with the last 20 runs, so it works
 right away on your machine. Add `.lumyn/` to your `.gitignore`. For each test and run the history stores the result,
 the duration and, for failures, a short error message (up to 200 characters). Screenshots, videos and steps of older
-runs are not kept. The report shows the last 30 runs, and a copy of them named `history.json` is written next to it.
+runs are not kept. The report shows up to 30 runs (with the default local storage, the 20 it keeps plus the current
+one), and a copy of them named `history.json` is written next to it.
 
 ```js
 // in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/jest, @lumyn/vitest)
@@ -232,7 +248,7 @@ the last runs of each test and no flaky score. Everything else in the report sta
 ### History in CI
 
 A CI job starts on a clean machine, so the history has to be kept somewhere from one run to the next. If Lumyn runs in
-CI and `history.storage` is not set, it prints a warning with a link to this section. There are two ways:
+CI and `history.storage` is not set, it prints a warning with a link to this page. There are two ways:
 
 - **In your repository** (`storage: 'git'`, recommended): permanent and free. The CI needs permission to push to the
   repository.
@@ -311,6 +327,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      # … set up Node and install your dependencies and browsers
       - run: npx playwright test
 ```
 
@@ -326,15 +343,23 @@ Keep the `.lumyn` folder in your CI cache and set `history: { storage: 'local' }
 
 ```yaml
 # GitHub Actions: restore the latest history of the branch (a new branch starts from main's), then save the new one
-- uses: actions/cache@v6
+- uses: actions/cache/restore@v6
   with:
     path: .lumyn
     key: lumyn-history-${{ github.ref_name }}-${{ github.run_id }}
     restore-keys: |
       lumyn-history-${{ github.ref_name }}-
       lumyn-history-main-
-- run: npx cypress run
+- run: npx cypress run --browser chrome
+- uses: actions/cache/save@v6
+  if: always() # a run with failed tests has to be saved too
+  with:
+    path: .lumyn
+    key: lumyn-history-${{ github.ref_name }}-${{ github.run_id }}
 ```
+
+The two steps are separate on purpose: `actions/cache` alone only saves the cache when the job passes, so the history
+would hold green runs only.
 
 CI caches can expire (on GitHub, after 7 days without use). When that happens the history starts over and the report
 keeps working.
@@ -346,8 +371,9 @@ Download it before the tests and upload it after them, with `storage: 'local'`:
 
 ```bash
 aws s3 cp s3://my-bucket/lumyn/history.json .lumyn/history.json || true   # the first run has no file yet
-npx playwright test
+npx playwright test || failed=1                                           # go on when tests fail
 aws s3 cp .lumyn/history.json s3://my-bucket/lumyn/history.json
+exit ${failed:-0}
 ```
 
 Use one file per branch (for example `lumyn/history-$BRANCH.json`) if you want each branch to have its own history.
@@ -361,8 +387,8 @@ finds, so the scope of the history depends on where that file is kept.
 
 On your machine there is one history for the project folder, whatever branch you are on. If you switch branches and
 run the tests, the results go into the same history, and "since the last run" may show differences that come from the
-branch switch. Each run stores its branch and commit (in CI), which you can see by hovering over the trend bars. The
-"Compared with" menu shows the branch of each run too, so you can pick a run of the branch you care about.
+branch switch. Runs made on your machine store no branch. Runs made in CI do: it shows when you hover over a bar of
+the trend and in the "Compared with" menu, so you can pick a run of the branch you care about.
 
 In CI the scope comes from the cache key. The examples above include the branch, so each branch gets its own history.
 That's what we recommend: "new failure" and "fixed" then compare runs of the same line of work, and an experimental
@@ -426,7 +452,7 @@ Actions the report header also shows the branch, the commit and a link to the bu
 
 ```yaml
 # GitHub Actions
-- run: npx cypress run # or: npx playwright test
+- run: npx cypress run --browser chrome # or: npx playwright test
 - uses: actions/upload-artifact@v7
   if: always() # keep the report when tests fail
   with:
@@ -448,21 +474,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # history in git
+    steps:
+      - uses: actions/checkout@v7
+      # … set up Node and install your dependencies and browsers
+      - run: npx playwright test
+      - uses: actions/upload-pages-artifact@v4
+        if: always() && github.ref == 'refs/heads/main'
+        with:
+          path: lumyn-report
+  # A job of its own: the Pages environment only accepts the default branch, and the tests run on every branch.
+  publish:
+    needs: e2e
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - run: npx playwright test
-      - uses: actions/upload-pages-artifact@v4
-        if: always() && github.ref == 'refs/heads/main'
-        with:
-          path: lumyn-report
       - uses: actions/deploy-pages@v4
         id: deploy
-        if: always() && github.ref == 'refs/heads/main'
 ```
 
 Only the latest report is online. Older ones stay with their CI builds: pick a past run in the report's trend and
@@ -493,7 +526,8 @@ jobs:
       pull-requests: write # lets the job comment on the pull request
     steps:
       - uses: actions/checkout@v7
-      - run: npx playwright test # or: npx cypress run
+      # … set up Node and install your dependencies and browsers
+      - run: npx playwright test # or: npx cypress run --browser chrome
       - uses: actions/upload-artifact@v7
         id: upload
         if: always()

@@ -8,7 +8,22 @@ no server needed.
 
 ![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](docs/images/overview.png)
 
-> **Status: early development.** The packages are not on npm yet. The product vision and roadmap are in
+## Quick start
+
+Install the adapter for your test framework and register it as its README shows (a few lines of config):
+
+```bash
+npm i -D @lumyn/cypress      # or @lumyn/playwright, @lumyn/jest, @lumyn/vitest
+```
+
+- [Cypress](packages/cypress/README.md#install)
+- [Playwright](packages/playwright/README.md#install)
+- [Jest](packages/jest/README.md#install)
+- [Vitest](packages/vitest/README.md#install)
+
+Run your tests as usual, then open `lumyn-report/index.html`.
+
+> **Status: 0.x.** The packages are on npm, and options may still change between minor versions. The roadmap is in
 > [PLAN.md](PLAN.md).
 
 ## What you get
@@ -33,8 +48,8 @@ no server needed.
   step. It is a recording of the HTML, not a video, so it is small and stays on your machine.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
-  slower, compared with the last run or any older one you pick in the report. It works locally out of the box and
-  can be kept in CI.
+  slower, compared with the last run or any older one you pick in the report. It works on your machine with no
+  setup and can be kept in CI.
 - Test metadata: severity, owner, description, links to issues and test cases, parameters of data-driven tests,
   epic, feature and story, custom steps, attachments and your own environment values.
 - Search and filters (status, tag, feature, severity, browser, failure reason), plus charts for the slowest tests
@@ -59,7 +74,7 @@ the dark theme.
 
 ![The timeline of a test in the dark theme: steps grouped by hook, with a console warning and a request between them](docs/images/timeline.png)
 
-A failed Cypress or Playwright test has a replay of the page, which you can play or walk through one step at a
+A E2E test has a replay of the page, which you can play or walk through one step at a
 time.
 
 ![The replay of a failed test, moving through the steps of the test inside the report](docs/images/replay.gif)
@@ -174,13 +189,13 @@ and the `lumyn` CLI.
 ```bash
 pnpm install
 pnpm build              # report UI, then lumyn, then the adapters
-pnpm test               # unit tests (Vitest) for the core and the four adapters
+pnpm test               # unit tests (Vitest) for the core, the report's helpers and the four adapters
 pnpm test:ui            # opens a generated report from disk in Chromium, Firefox and WebKit (after pnpm build)
 pnpm typecheck          # TypeScript in every package and demo, JavaScript demo files included
 pnpm lint               # ESLint
 pnpm format             # Prettier (CI runs format:check)
 pnpm lint:md            # markdownlint
-pnpm check              # all of the above
+pnpm check              # typecheck, lint, format:check, lint:md and test
 pnpm demo:cypress       # runs on Chrome, writes examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright    # writes examples/playwright-demo/lumyn-report/index.html
 pnpm demo:jest          # writes examples/jest-demo/lumyn-report/index.html
@@ -189,7 +204,7 @@ pnpm demo:merged        # all demos in one report: examples/merged-report/index.
 pnpm verify:demos       # checks each demo report against its lumyn.expected.json
 pnpm bench:report       # report for a synthetic suite of 5,000 tests: prints sizes and where to open it
 pnpm bench:overhead     # run time of each demo with and without Lumyn (--extra 100 adds tests)
-pnpm readme:images      # retakes the images in docs/images from the Cypress demo (after pnpm build and demo:cypress)
+pnpm readme:images      # retakes the images in docs/images, except pr-comment.png (after pnpm build and demo:cypress)
 pnpm dev:report         # report UI with hot reload, using packages/report/dev/sample-report.json
 ```
 

@@ -6,6 +6,8 @@ Lumyn is a test report that tells you **why** your tests failed. Anyone on the t
 developers and QA get everything they need to debug. The report is a single HTML file you open with a double click,
 no server needed.
 
+![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](docs/images/overview.png)
+
 > **Status: early development.** The packages are not on npm yet. The product vision and roadmap are in
 > [PLAN.md](PLAN.md).
 
@@ -43,6 +45,96 @@ no server needed.
   tested yet: [docs/other-ci-providers.md](docs/other-ci-providers.md) has examples to start from.
 - English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`).
 
+## A look at the report
+
+The images come from the demo suite of this repository, which fails on purpose.
+
+A failed test opens on what went wrong: the error, the code around the failing line, and a likely cause with a
+suggested fix.
+
+![A failed test in the report: the error with the code around the failing line, then the likely cause and a suggested fix](docs/images/failure.png)
+
+The steps, the requests and the console of a test share one timeline, in the order they happened. This one is in
+the dark theme.
+
+![The timeline of a test in the dark theme: steps grouped by hook, with a console warning and a request between them](docs/images/timeline.png)
+
+A failed Cypress or Playwright test has a replay of the page, which you can play or walk through one step at a
+time.
+
+![The replay of a failed test, moving through the steps of the test inside the report](docs/images/replay.gif)
+
+Each test keeps its last runs, with the error of each failure, so you can see when it broke and whether the error
+is still the same.
+
+![The last runs of one test: passing until four runs ago, then failing with a new error that stays the same](docs/images/test-history.png)
+
+The Insights tab puts the run next to the ones before it: the pass-rate trend, the most unstable tests, the ones
+that got slower, the test habits to review and the slowest tests.
+
+![The Insights tab: the pass-rate trend, the most unstable tests, tests that became slower, practices to review, the slowest tests and results by tag](docs/images/insights.png)
+
+On GitHub, `lumyn comment` posts the summary on the pull request and keeps it up to date on every run.
+
+![A pull request comment written by Lumyn: the release verdict, the counts and a table of failed tests with the likely cause of each](docs/images/pr-comment.png)
+
+## How Lumyn compares
+
+The table lists only what Lumyn already does, so it is not a full picture of the other tools. Each of them does
+things Lumyn doesn't: Allure and ReportPortal have adapters for many more frameworks and languages, Cypress Cloud
+runs tests in parallel across machines, and ReportPortal learns from the failures your team has already triaged.
+
+|                                                                              | Lumyn | Allure Report 3 | Mochawesome | Playwright HTML report | Cypress Cloud | ReportPortal |
+| ---------------------------------------------------------------------------- | :---: | :-------------: | :---------: | :--------------------: | :-----------: | :----------: |
+| Free, with no account and no server to run                                   |  ✅   |       ✅        |     ✅      |           ✅           |      🟡       |      🟡      |
+| Opens from disk with a double click                                          |  ✅   |       🟡        |     ✅      |           🟡           |      ❌       |      ❌      |
+| One report for end-to-end and unit tests (Cypress, Playwright, Jest, Vitest) |  ✅   |       ✅        |     🟡      |           ❌           |      ❌       |      ✅      |
+| History and trends between runs                                              |  ✅   |       ✅        |     ❌      |           ❌           |      ✅       |      ✅      |
+| A flaky score for each test                                                  |  ✅   |       🟡        |     ❌      |           🟡           |      🟡       |      ✅      |
+| Failures with the same cause grouped together                                |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      ✅      |
+| A likely cause and a suggested fix for each failure                          |  ✅   |       ❌        |     ❌      |           ❌           |      🟡       |      🟡      |
+| A replay of the page of a failed test, inside the report                     |  ✅   |       ❌        |     ❌      |           🟡           |      ✅       |      ❌      |
+| Steps, requests and console on one timeline                                  |  ✅   |       ❌        |     ❌      |           🟡           |      🟡       |      ❌      |
+| A release verdict with quality gates you set                                 |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      🟡      |
+
+✅ yes · 🟡 partly, with limits or on a paid plan (see the notes) · ❌ no
+
+- Lumyn: the replay, the requests and the browser console come from Cypress and Playwright tests. Jest and Vitest
+  tests have no page to record.
+- Allure Report (3.34): the report is a folder that `allure open` serves from a local web server, and a single HTML
+  file is [an option](https://allurereport.org/docs/v3/configure/). Flaky tests get
+  [a mark, not a number](https://allurereport.org/docs/test-stability/). Failures are grouped
+  [by error message](https://allurereport.org/docs/categories/), and named causes need rules you write. Playwright
+  traces open in Playwright's online Trace Viewer. [Quality gates](https://allurereport.org/docs/quality-gate/) are
+  in Allure 3, not in Allure 2.
+- Mochawesome (8.1): a [reporter for Mocha](https://github.com/adamgruber/mochawesome), so it covers Mocha and
+  Cypress tests. The other features marked ❌ appear nowhere in its documentation.
+- Playwright HTML report (1.65): the list of tests opens from disk, but
+  [traces need a local server](https://playwright.dev/docs/ci-intro#viewing-the-html-report)
+  (`npx playwright show-report`). A test that passes on a retry is
+  [marked as flaky](https://playwright.dev/docs/test-retries), with no score across runs. The replay of the page,
+  the network and the console are in the [Trace Viewer](https://playwright.dev/docs/trace-viewer), which the report
+  links to when tracing is on. Errors have a "Copy prompt" button for an AI assistant, like Lumyn's "Copy for AI".
+- Cypress Cloud: a hosted service for Cypress tests. It needs an account and has
+  [a free plan](https://www.cypress.io/pricing) with a monthly limit.
+  [Flaky test analytics](https://docs.cypress.io/cloud/features/flaky-test-management) are on the paid plans. Errors
+  are listed per run and in a report of the most common ones.
+  [AI error summaries](https://docs.cypress.io/cloud/features/cypress-ai-features) explain a failure, with no
+  suggested fix. [Test Replay](https://docs.cypress.io/cloud/features/test-replay) works for runs on Chrome and
+  Edge, not on Firefox or WebKit, and shows the commands, the network and the console of the same moment.
+  [Run Checks](https://docs.cypress.io/cloud/features/checks) set limits on failed and flaky tests, and failing the
+  build on them takes a script of your own.
+- ReportPortal (26.1): open source, but it is
+  [a server you host](https://reportportal.io/docs/installation-and-deployment/installation-steps/) with Docker or
+  Kubernetes and user accounts, or a paid service. The flaky rate is in
+  [a dashboard widget](https://reportportal.io/docs/dashboards-and-visualization/FlakyTestCasesTableTop50/) that
+  lists the 50 most unstable tests. [Auto-analysis](https://reportportal.io/docs/analysis/AutoAnalysisOfLaunches/)
+  gives a failure the defect type of similar failures your team has triaged before, not a cause or a fix.
+  [Quality gates](https://reportportal.io/docs/premium-features/) are a paid feature.
+
+Checked on December 10, 2026 against the official documentation of each tool. If something here is wrong or out of
+date, please [open an issue](https://github.com/laerteneto/lumyn-reporter/issues).
+
 ## Frameworks
 
 Lumyn works like Allure: a shared core plus a small adapter for each framework. End-to-end or unit tests, every
@@ -55,7 +147,7 @@ adapter produces the same report.
 | Jest 29+         | `@lumyn/jest`       | [packages/jest](packages/jest/README.md)             |
 | Vitest 5+        | `@lumyn/vitest`     | [packages/vitest](packages/vitest/README.md)         |
 
-Supported browsers are Chrome, Edge, Firefox, WebKit (Safari's engine) and Electron. Your tests can be written in
+Supported browsers are Chrome, Edge, Firefox and WebKit (Safari's engine). Your tests can be written in
 JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`@lumyn/core`](packages/lumyn/README.md), contains the report generator
 and the `lumyn` CLI.
 
@@ -89,7 +181,7 @@ pnpm lint               # ESLint
 pnpm format             # Prettier (CI runs format:check)
 pnpm lint:md            # markdownlint
 pnpm check              # all of the above
-pnpm demo:cypress       # writes examples/cypress-demo/lumyn-report/index.html
+pnpm demo:cypress       # runs on Chrome, writes examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright    # writes examples/playwright-demo/lumyn-report/index.html
 pnpm demo:jest          # writes examples/jest-demo/lumyn-report/index.html
 pnpm demo:vitest        # writes examples/vitest-demo/lumyn-report/index.html
@@ -97,11 +189,12 @@ pnpm demo:merged        # all demos in one report: examples/merged-report/index.
 pnpm verify:demos       # checks each demo report against its lumyn.expected.json
 pnpm bench:report       # report for a synthetic suite of 5,000 tests: prints sizes and where to open it
 pnpm bench:overhead     # run time of each demo with and without Lumyn (--extra 100 adds tests)
+pnpm readme:images      # retakes the images in docs/images from the Cypress demo (after pnpm build and demo:cypress)
 pnpm dev:report         # report UI with hot reload, using packages/report/dev/sample-report.json
 ```
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) first runs the checks above and validates the commit
-messages. Then it runs the Cypress demo on Electron, Chrome, Edge, Firefox and WebKit, the Playwright demo on
+messages. Then it runs the Cypress demo on Chrome, Edge, Firefox and WebKit, the Playwright demo on
 Chromium, Firefox and WebKit, and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
 report is verified, a generated report is opened from disk in the three browser engines, and a merged report of all
 the demos is kept as a build artifact. When a push or pull request only changes documentation (Markdown files,

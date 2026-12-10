@@ -3,6 +3,8 @@
 Playwright adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is
 a single HTML file you open with a double click, no server needed.
 
+![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+
 What you get:
 
 - a summary with the pass rate, failed, flaky and skipped tests, and the run duration;

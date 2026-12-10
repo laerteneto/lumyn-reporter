@@ -5,6 +5,8 @@ developers and QA, and also for teammates who don't write tests. The report is a
 double click, no server needed. If you also use Playwright, [`@lumyn/playwright`](../playwright/README.md)
 produces the same report.
 
+![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+
 What you get:
 
 - a summary with the pass rate, failed, flaky and skipped tests, and the run duration;
@@ -100,7 +102,7 @@ setupNodeEvents(on, config) {
 
 ## Browsers
 
-Electron, Chrome, Edge and Firefox work with no extra setup. For WebKit (Safari's engine):
+Chrome, Edge and Firefox work with no extra setup. For WebKit (Safari's engine):
 
 ```bash
 npm i -D playwright-webkit

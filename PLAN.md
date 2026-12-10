@@ -251,13 +251,16 @@ examples/
 | **5. Team**                       | PR comment, quarantine                                                                                                                                                                                           | Daily use on CI                                |
 | **6. Platform**                   | More adapters (WebdriverIO…). No date: moved out in Dec 2026, see below                                                                                                                                          | Scale, after the launch                        |
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
+| **7.1. No Electron**              | Remove Electron from the code, the demos, CI and the docs (Cypress is dropping it)                                                                                                                               | Nothing tied to a browser on its way out       |
 
 Where it stands (Dec 2026): Phases 0 to 5 are done and published (0.10.0, quietly, with no announcement yet).
-Phase 6 has no date. Phase 7 is next and is the last step before the public announcement.
+Phase 6 has no date. Phases 7 and 7.1 are done: the READMEs have the images of the interface and the comparison
+table, and nothing uses Electron.
 
 What is left before the announcement, in order:
 
-1. Phase 7: the screenshots and GIFs of the interface and the comparison table in the README.
+1. More browser tests of the report itself (filters, tabs, search, buttons), asked by the user after the review of
+   the interface.
 2. A last read of the READMEs as someone who arrives from the announcement would read them.
 3. The announcement.
 
@@ -300,9 +303,17 @@ order: WebdriverIO (which also covers mobile through Appium), Mocha, Cucumber.js
 Nightwatch, Jasmine/Karma and Detox. Each one is a thin adapter on top of the `@lumyn/core` API.
 
 Phase 7 was left for last on purpose (Dec 2026 decision): the interface and the features were still changing, and
-images or a comparison table made earlier would have gone out of date. With Phases 0 to 5 done, it is the next
-step. The comparison table lists only what is done, and each competitor feature is checked against official
-sources before it is published.
+images or a comparison table made earlier would have gone out of date. Done in Dec 2026, after a review of the
+interface that put the error first in a test, moved the filters behind a button and split the overview into three
+tabs (Overview, Insights, Run). The comparison table lists only what is done, and each competitor feature was
+checked against the official documentation. The images live in `docs/images` and `pnpm readme:images` retakes them
+from the Cypress demo, except the pull request comment, which is a screenshot of a real comment on GitHub.
+
+Phase 7.1 (Dec 2026 decision, done the same month, before the images of Phase 7): Electron left the project,
+because Cypress is going to remove it. Nothing uses it any more, and it is named only here and in the decision
+recorded in CLAUDE.md. The READMEs list Chrome, Edge, Firefox and WebKit, and CI runs the Cypress demo on those four.
+A plain `cypress run` picks Cypress's default browser, so every Cypress command of the project names one:
+`pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome. The README images are taken from that Chrome run.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
 the ranking of the most expensive tests (9), export to PDF (14), the notifications (17), the failure triage (18),
@@ -371,7 +382,10 @@ variables again, its comment API where it has one, and a way to test it for real
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
 - **Phase 6: no date.** More adapters wait for the launch and for what users ask for.
-- **Phase 7: next.** The README images and the comparison table, then the announcement.
+- **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. Left
+  before the announcement: more browser tests of the report itself, then the last read of the READMEs.
+- **Phase 7.1: done (Dec 2026).** No use of Electron is left: the Cypress demo, its CI jobs and the benchmark name
+  their browser (Chrome for the demo and the benchmark; Chrome, Edge, Firefox and WebKit on CI).
 - **Review in the middle of Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
   most recent result of each test (now each browser keeps its results and becomes a filter); a run of part of the
   suite marked every other test as removed and then as new (each test is now compared with the last run that
@@ -386,7 +400,7 @@ variables again, its comment API where it has one, and a way to test it for real
 ## Compatibility
 
 - **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
-  `experimentalWebKitSupport` plus `playwright-webkit`). Electron (Cypress' default) is covered too.
+  `experimentalWebKitSupport` plus `playwright-webkit`).
 - **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, Jest 29+, Vitest 5+. CI runs
   the latest version of each one, and Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
   adapter reads; versions between 1.42 and the latest are not run in CI (older Playwright releases don't start on
@@ -415,7 +429,8 @@ variables again, its comment API where it has one, and a way to test it for real
   be measured. Measured again with the Playwright replay (same month): the recording alone adds 3.1% to the demo,
   which runs in three browsers (5 runs each way), and reporter plus recording add 2.6% with 50 more tests per
   browser (3 runs each way, 21 s runs). The benchmark now turns the recording off on the "without" side, because
-  the demo tests import the fixture either way.
+  the demo tests import the fixture either way. Measured again with the Cypress demo on Chrome, the browser it runs
+  on since Phase 7.1 (same month, 3 runs each way): +1.2%.
 - `git` storage depends on the CI being allowed to push (token permissions, protected branches). A refused push only
   warns. On GitHub Actions it is checked by this repository's CI, which saves the history of its merged report.
 - Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the

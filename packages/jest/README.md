@@ -4,6 +4,8 @@ Jest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why
 single HTML file you open with a double click, no server needed. The Cypress, Playwright and Vitest adapters produce
 the same report, and reports from different frameworks can be merged into one.
 
+![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+
 What you get:
 
 - a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;

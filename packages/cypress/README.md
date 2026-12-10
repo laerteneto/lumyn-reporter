@@ -18,6 +18,8 @@ What you get:
 - retries shown as attempts, with flaky tests detected automatically;
 - the reason behind each failure in plain words (assertion, element not found, application error…);
 - severity, owner, description, links to issues and test cases, and your own attachments for each test;
+- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
+  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - search, filters, links to any test and keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`);
 - English and Portuguese, light and dark theme.
 
@@ -50,7 +52,8 @@ Then import the support file in `cypress/support/e2e.js`:
 import '@lumyn/cypress/support';
 ```
 
-Run `npx cypress run` and the report is written to `lumyn-report/index.html`.
+Run `npx cypress run --browser chrome` and the report is written to `lumyn-report/index.html`. Screenshots, videos
+and replays are saved in the same folder, so share the whole `lumyn-report` folder, not only the HTML file.
 
 ## Metadata and attachments
 
@@ -113,7 +116,8 @@ npx playwright install webkit
 export default defineConfig({ experimentalWebKitSupport: true /* … */ });
 ```
 
-Then run `npx cypress run --browser webkit`.
+Then run `npx cypress run --browser webkit`. On Linux, WebKit also needs system libraries:
+`npx playwright install --with-deps webkit` installs them.
 
 ## Options
 
@@ -133,7 +137,9 @@ Then run `npx cypress run --browser webkit`.
 
 ## CLI
 
-The CLI is part of the core package, [`@lumyn/core`](../lumyn/README.md), which is installed with this adapter:
+The CLI is part of the core package, [`@lumyn/core`](../lumyn/README.md), which is installed with this adapter.
+With pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`: they only expose the commands of
+direct dependencies.
 
 ```bash
 npx lumyn generate --results lumyn-results --output lumyn-report --title "Nightly" --open

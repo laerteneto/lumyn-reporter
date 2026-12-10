@@ -5,9 +5,14 @@ import { useI18n } from '../i18n';
 export function Lightbox({ src, caption, onClose }: { src: string; caption?: string; onClose: () => void }) {
   const { t } = useI18n();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Heard before the shortcuts of the report and stopped here: Escape closes the image, not the test behind it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   return (
     <div

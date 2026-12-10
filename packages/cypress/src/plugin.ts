@@ -312,8 +312,8 @@ function buildTests(
 /**
  * Registers Lumyn in `setupNodeEvents`. Returns the (modified) config: return it from `setupNodeEvents`.
  *
- * Note: Cypress keeps a single listener per event. If you also listen to `before:run`, `after:spec`,
- * `after:run` or `after:screenshot`, compose your handlers with a tool such as `cypress-on-fix`.
+ * Note: Cypress keeps a single listener per event. If you also listen to `before:run`, `before:spec`, `after:spec`,
+ * `after:run` or `after:screenshot`, wrap `on` with {@link composeOn} first, so your handlers and Lumyn's all run.
  */
 export default async function lumyn(
   on: PluginOn,

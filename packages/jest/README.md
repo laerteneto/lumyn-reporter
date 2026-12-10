@@ -11,6 +11,8 @@ What you get:
 - a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;
 - errors with the code around the failing line and colored `- Expected / + Received` diffs;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
+- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
+  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - retries (`jest.retryTimes`) shown as attempts, with flaky tests detected automatically;
 - severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
   and attachments, through an optional API;
@@ -30,7 +32,8 @@ module.exports = {
 };
 ```
 
-Run `npx jest` and the report is written to `lumyn-report/index.html` in Jest's `rootDir`.
+Run `npx jest` and the report is written to `lumyn-report/index.html` in Jest's `rootDir`. Attachments are saved in
+the same folder, so share the whole `lumyn-report` folder, not only the HTML file.
 
 ### Retries and flaky tests
 
@@ -84,3 +87,5 @@ the start of every attempt, which is how steps get split per retry.
 - Requires Jest 29 or later (CI runs the demo on Jest 29 and on Jest 30). Console output is not captured yet,
   because Jest only reports it per file.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the core package, [`@lumyn/core`](../lumyn/README.md), installed with this adapter.
+  With pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`: they only expose the commands of
+  direct dependencies.

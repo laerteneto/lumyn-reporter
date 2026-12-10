@@ -1,0 +1,520 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
+// The built package, as published: the report must work with the code and the template people install.
+import { ResultsWriter, SCHEMA_VERSION, stableId, writeReport, type LumynTest } from '../dist/index.js';
+import { PNG, attempt, makeTest, watchErrors } from './helpers';
+
+/**
+ * What a reader does with the report besides reading it: filter, search, move with the keyboard, switch theme and
+ * language, open the parts of a test. `report.spec.ts` covers what each feature shows; this file covers the controls.
+ */
+
+interface Run {
+  runId: string;
+  startedAt: number;
+  framework: string;
+  browser?: string;
+  specs: Array<{ path: string; tests: LumynTest[] }>;
+}
+
+function writeRun(dir: string, run: Run) {
+  const writer = new ResultsWriter(dir);
+  for (const spec of run.specs) {
+    writer.writeSpec({
+      schemaVersion: SCHEMA_VERSION,
+      id: stableId(spec.path),
+      runId: run.runId,
+      relativePath: spec.path,
+      name: spec.path,
+      startedAt: run.startedAt,
+      durationMs: 5_000,
+      tests: spec.tests,
+    });
+  }
+  writer.writeRun({
+    schemaVersion: SCHEMA_VERSION,
+    runId: run.runId,
+    title: 'Shop E2E',
+    startedAt: run.startedAt,
+    finishedAt: run.startedAt + 10_000,
+    environment: {
+      framework: { name: run.framework, version: '1.0.0' },
+      browser: run.browser ? { name: run.browser } : undefined,
+    },
+  });
+}
+
+const failed = (message: string, overrides = {}) =>
+  attempt({ status: 'failed', error: { name: 'AssertionError', message }, ...overrides });
+
+/**
+ * A suite with every kind of result, in two runs: the payment test passed in the first one and fails in the second.
+ * Six tests: three passed (one of them flaky), two failed, one skipped.
+ */
+function suiteReport(): { url: string; totalId: string } {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
+  const out = join(root, 'report');
+  let totalId = '';
+
+  for (const [runId, startedAt, last] of [
+    ['run-1', 1_800_000_000_000, false],
+    ['run-2', 1_800_000_600_000, true],
+  ] as const) {
+    const results = join(root, runId);
+    const writer = new ResultsWriter(results);
+    writer.prepare();
+    const shot = join(root, 'failure.png');
+    writeFileSync(shot, PNG);
+
+    const total = makeTest('cart.cy.js', 'calculates the cart total', {
+      status: 'failed',
+      tags: ['checkout'],
+      severity: 'critical',
+      owner: 'Ana Souza',
+      description: 'The total must be the sum of every item.',
+      links: [{ type: 'issue', url: 'https://github.com/example/shop/issues/7', name: 'SHOP-7' }],
+      parameters: [{ name: 'currency', value: 'EUR' }],
+      epic: 'Shop',
+      feature: 'Cart',
+      attempts: [
+        failed('expected 20.1 to equal 25.4'),
+        failed('expected 27.1 to equal 25.4', {
+          index: 1,
+          error: {
+            name: 'AssertionError',
+            message: 'expected 27.1 to equal 25.4',
+            stack: 'AssertionError: expected 27.1 to equal 25.4\n    at Context.eval (cart.cy.js:11:3)',
+          },
+          screenshots: [writer.copyAttachment(shot, 'cart.cy.js', { name: 'the cart when it failed' })!],
+          attachments: [writer.writeAttachment('{"items":2}', 'cart', 'application/json', 'cart.cy.js')],
+        }),
+      ],
+    });
+    totalId = total.id;
+    const specs = [
+      {
+        path: 'cart.cy.js',
+        tests: [
+          makeTest('cart.cy.js', 'adds a product', {
+            tags: ['smoke'],
+            severity: 'normal',
+            epic: 'Shop',
+            feature: 'Cart',
+          }),
+          total,
+          makeTest('cart.cy.js', 'pays with a saved card', {
+            tags: ['checkout'],
+            severity: 'blocker',
+            epic: 'Shop',
+            feature: 'Checkout',
+            ...(last
+              ? {
+                  status: 'failed' as const,
+                  attempts: [
+                    failed('Timed out retrying after 4000ms: Expected to find element: `#pay`, but never found it.'),
+                  ],
+                }
+              : {}),
+          }),
+        ],
+      },
+      {
+        path: 'login.cy.js',
+        tests: [
+          makeTest('login.cy.js', 'signs in', {
+            tags: ['auth', 'smoke'],
+            feature: 'Login',
+            flaky: true,
+            attempts: [failed("expected 'Lumyn Store' to equal 'Lumyn Shop'"), attempt({ index: 1 })],
+          }),
+          makeTest('login.cy.js', 'resets the password', { status: 'skipped', durationMs: 0, attempts: [] }),
+          makeTest('login.cy.js', 'logs out', { tags: ['auth'], feature: 'Login' }),
+        ],
+      },
+    ];
+    writeRun(results, { runId, startedAt, framework: 'cypress', browser: 'chrome', specs });
+    writeReport({
+      resultsDir: results,
+      outDir: out,
+      history: { storage: 'local', path: join(root, 'history.json') },
+      quarantine: false,
+    });
+  }
+  return { url: pathToFileURL(join(out, 'index.html')).href, totalId };
+}
+
+/** The same Cypress suite on two browsers, failing on Firefox only, merged with a Jest suite. */
+function mergedReport(): string {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
+  const total = (status: 'passed' | 'failed') =>
+    makeTest('tests/cart.cy.js', 'calculates the cart total', {
+      status,
+      severity: 'critical',
+      attempts: [status === 'failed' ? failed('expected 27.1 to equal 25.4') : attempt()],
+    });
+  const runs: Run[] = [
+    // Written in another order than the one the report shows.
+    {
+      runId: 'jest',
+      startedAt: 1_800_000_000_000,
+      framework: 'jest',
+      specs: [{ path: 'tests/cart.test.js', tests: [makeTest('tests/cart.test.js', 'adds the prices')] }],
+    },
+    {
+      runId: 'firefox',
+      startedAt: 1_800_000_000_000,
+      framework: 'cypress',
+      browser: 'firefox',
+      specs: [{ path: 'tests/cart.cy.js', tests: [total('failed')] }],
+    },
+    {
+      runId: 'chrome',
+      startedAt: 1_800_000_000_000,
+      framework: 'cypress',
+      browser: 'chrome',
+      specs: [{ path: 'tests/cart.cy.js', tests: [total('passed')] }],
+    },
+  ];
+  for (const run of runs) writeRun(join(root, run.runId), run);
+  const out = join(root, 'report');
+  writeReport({ resultsDir: runs.map((run) => join(root, run.runId)), outDir: out, history: false, quarantine: false });
+  return pathToFileURL(join(out, 'index.html')).href;
+}
+
+/** A first run where everything passed: no failures, no history. */
+function cleanReport(): string {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
+  const specs = [{ path: 'cart.cy.js', tests: [makeTest('cart.cy.js', 'adds a product', { tags: ['smoke'] })] }];
+  writeRun(join(root, 'run'), { runId: 'run', startedAt: 1_800_000_000_000, framework: 'cypress', specs });
+  const out = join(root, 'report');
+  writeReport({ resultsDir: join(root, 'run'), outDir: out, history: false, quarantine: false });
+  return pathToFileURL(join(out, 'index.html')).href;
+}
+
+let suite: { url: string; totalId: string };
+let merged: string;
+let clean: string;
+test.beforeAll(() => {
+  suite = suiteReport();
+  merged = mergedReport();
+  clean = cleanReport();
+});
+
+/** The test list on the left, and the tests shown in it. */
+const list = (page: Page) => page.getByRole('complementary');
+const TITLES = [
+  'adds a product',
+  'calculates the cart total',
+  'pays with a saved card',
+  'signs in',
+  'resets the password',
+  'logs out',
+];
+/** Checks that the list shows exactly these tests of the suite. */
+async function expectListed(page: Page, titles: string[]) {
+  for (const title of TITLES) {
+    await expect(list(page).getByRole('button', { name: new RegExp(title) })).toHaveCount(
+      titles.includes(title) ? 1 : 0,
+    );
+  }
+}
+/** A filter menu, found by the option it starts on. */
+const menu = (page: Page, all: string) =>
+  page
+    .getByTestId('filters')
+    .locator('select')
+    .filter({ has: page.locator('option', { hasText: all }) });
+
+test('filters the list by status, from the tabs, the summary cards and the f key', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const tab = (name: string) => list(page).getByRole('button', { name, exact: true });
+  await expectListed(page, TITLES);
+
+  await tab('Failed').click();
+  await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
+  await tab('Flaky').click();
+  await expectListed(page, ['signs in']);
+  // A flaky test passed in the end, so it is also among the passed ones.
+  await tab('Passed').click();
+  await expectListed(page, ['adds a product', 'signs in', 'logs out']);
+  await tab('Skipped').click();
+  await expectListed(page, ['resets the password']);
+  await tab('All').click();
+  await expectListed(page, TITLES);
+
+  // The numbers at the top are the same filters: a second click on a card goes back to every test.
+  const card = (name: RegExp) => page.locator('section').filter({ hasText: 'Pass rate' }).getByRole('button', { name });
+  await expect(card(/Failed$/)).toContainText('2');
+  await card(/Failed$/).click();
+  await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
+  await card(/Failed$/).click();
+  await expectListed(page, TITLES);
+  await card(/Skipped$/).click();
+  await expectListed(page, ['resets the password']);
+  await card(/Total$/).click();
+
+  await page.keyboard.press('f');
+  await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
+  await page.keyboard.press('f');
+  await expectListed(page, TITLES);
+  expect(errors).toEqual([]);
+});
+
+test('narrows the list with the filter menus, one or several at a time', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const toggle = page.getByTestId('filters-toggle');
+  await toggle.click();
+
+  await menu(page, 'All tags').selectOption({ label: '@smoke' });
+  await expectListed(page, ['adds a product', 'signs in']);
+  await menu(page, 'All tags').selectOption({ label: '@checkout' });
+  await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
+  await menu(page, 'All severities').selectOption({ label: 'Critical' });
+  await expectListed(page, ['calculates the cart total']);
+  await expect(toggle).toContainText('2');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expectListed(page, TITLES);
+
+  await menu(page, 'All features').selectOption({ label: 'Checkout' });
+  await expectListed(page, ['pays with a saved card']);
+  await menu(page, 'All features').selectOption({ label: 'All features' });
+  await menu(page, 'All failure reasons').selectOption({ label: 'Element not found' });
+  await expectListed(page, ['pays with a saved card']);
+  await menu(page, 'All failure reasons').selectOption({ label: 'All failure reasons' });
+  // The payment test passed in the run before: it is the new failure. The cart total was already failing.
+  await menu(page, 'All changes').selectOption({ label: 'New failures' });
+  await expectListed(page, ['pays with a saved card']);
+  await menu(page, 'All changes').selectOption({ label: 'Still failing' });
+  await expectListed(page, ['calculates the cart total']);
+
+  // The menus and the status tabs work together, and a combination with no test says so.
+  await list(page).getByRole('button', { name: 'Passed', exact: true }).click();
+  await expect(list(page).getByText('No tests match your filters')).toBeVisible();
+  await list(page).getByRole('button', { name: 'Clear filters' }).click();
+  await expectListed(page, TITLES);
+  await expect(toggle).not.toContainText(/\d/);
+  expect(errors).toEqual([]);
+});
+
+test('searches by title, file, tag, owner and error message', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const search = page.getByPlaceholder('Search tests, specs, tags, errors…');
+  await expect(page.getByRole('tablist')).toBeVisible(); // the report is on screen, so its shortcuts are ready
+
+  // The slash key goes to the search field, and is not typed into it.
+  await page.keyboard.press('/');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+
+  await page.keyboard.type('never found');
+  await expectListed(page, ['pays with a saved card']);
+  await search.fill('@auth');
+  await expectListed(page, ['signs in', 'logs out']);
+  await search.fill('ana souza');
+  await expectListed(page, ['calculates the cart total']);
+  await search.fill('LOGIN.cy');
+  await expectListed(page, ['signs in', 'resets the password', 'logs out']);
+  await search.fill('saved card');
+  await expectListed(page, ['pays with a saved card']);
+
+  // Escape leaves the field, and the letters typed in it never worked as shortcuts.
+  await search.fill('f');
+  await page.keyboard.press('Escape');
+  await expect(search).not.toBeFocused();
+  await search.fill('');
+  await expectListed(page, TITLES);
+  expect(errors).toEqual([]);
+});
+
+test('moves between tests with j and k, and closes a test with Escape', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const title = page.getByRole('main').getByRole('heading', { level: 2 });
+  await expect(page.getByRole('tablist')).toBeVisible(); // the report is on screen, so its shortcuts are ready
+
+  await page.keyboard.press('j');
+  await expect(title).toHaveText('adds a product');
+  await expect(page).toHaveURL(/#\/test\/[\w-]+$/);
+  await page.keyboard.press('j');
+  await expect(title).toHaveText('calculates the cart total');
+  await page.keyboard.press('ArrowDown');
+  await expect(title).toHaveText('pays with a saved card');
+  await page.keyboard.press('k');
+  await expect(title).toHaveText('calculates the cart total');
+
+  // With a filter on, the keys move through what the list shows.
+  await page.keyboard.press('f');
+  await page.keyboard.press('j');
+  await expect(title).toHaveText('pays with a saved card');
+  await page.keyboard.press('j');
+  await expect(title).toHaveText('pays with a saved card');
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tablist')).toBeVisible();
+  await expect(page).not.toHaveURL(/#\/test\//);
+  expect(errors).toEqual([]);
+});
+
+test('remembers the theme and the language', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const html = page.locator('html');
+  await expect(html).not.toHaveClass(/dark/);
+
+  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await expect(html).toHaveClass(/dark/);
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  await expect(html).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.getByRole('tab', { name: 'Análises' })).toBeVisible();
+
+  await page.reload();
+  await expect(html).toHaveClass(/dark/);
+  await expect(page.getByPlaceholder('Buscar testes, specs, tags, erros…')).toBeVisible();
+  await page.getByRole('button', { name: 'Alternar tema' }).click();
+  await expect(html).not.toHaveClass(/dark/);
+  expect(errors).toEqual([]);
+});
+
+test('shows who owns a test, its attempts, its screenshot, its attachment and the stack', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`${suite.url}#/test/${suite.totalId}`);
+  const detail = page.getByRole('main');
+  await expect(detail.getByText('Critical', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Ana Souza')).toBeVisible();
+  await expect(detail.getByText('@checkout')).toBeVisible();
+  await expect(detail.getByText('The total must be the sum of every item.')).toBeVisible();
+  await expect(detail.getByRole('link', { name: 'SHOP-7' })).toHaveAttribute(
+    'href',
+    'https://github.com/example/shop/issues/7',
+  );
+  await expect(detail.getByText('currency')).toBeVisible();
+  await expect(detail.getByText('EUR')).toBeVisible();
+
+  // The last attempt is the one shown; the others are one click away.
+  const error = detail.getByText(/expected [\d.]+ to equal 25\.4/).first();
+  await expect(error).toContainText('expected 27.1');
+  // The screenshot is there twice: in its own section and on the timeline, at the moment it was taken.
+  await expect(detail.getByRole('img', { name: 'the cart when it failed' })).toHaveCount(2);
+  await detail.getByRole('button', { name: /Attempt 1/ }).click();
+  await expect(error).toContainText('expected 20.1');
+  await expect(detail.getByRole('img', { name: 'the cart when it failed' })).toHaveCount(0);
+  await detail.getByRole('button', { name: /Attempt 2/ }).click();
+
+  // The screenshot opens large, and closes with Escape or with its button.
+  const large = page.getByRole('dialog');
+  await detail
+    .getByRole('button', { name: /the cart when it failed/ })
+    .first()
+    .click();
+  await expect(large.getByRole('img', { name: 'the cart when it failed' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(large).toHaveCount(0);
+  // Escape closed the image only: the test is still open.
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText('calculates the cart total');
+  await detail
+    .getByRole('button', { name: /the cart when it failed/ })
+    .first()
+    .click();
+  await large.getByRole('button', { name: 'Close' }).click();
+  await expect(large).toHaveCount(0);
+
+  await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeHidden();
+  await detail.getByText('Stack trace').click();
+  await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeVisible();
+
+  const attachment = detail.getByRole('listitem').filter({ hasText: 'application/json' });
+  await expect(attachment.getByRole('link', { name: 'Open' })).toHaveAttribute('href', /^attachments\/.+\.json$/);
+  await expect(attachment.getByRole('link', { name: 'Download' })).toHaveAttribute('download', '');
+
+  await detail.getByRole('button', { name: 'Copy link' }).click();
+  await expect(detail.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('folds the tests of a spec file in the list', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const file = list(page).getByRole('button', { name: /login\.cy\.js/ });
+  await file.click();
+  await expectListed(page, ['adds a product', 'calculates the cart total', 'pays with a saved card']);
+  await file.click();
+  await expectListed(page, TITLES);
+  expect(errors).toEqual([]);
+});
+
+test('keeps frameworks and browsers apart in a merged report', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(merged);
+  // The files of each framework together, and the browsers of one file side by side.
+  const files = list(page).getByRole('button', { name: /tests\/cart\./ });
+  await expect(files).toHaveCount(3);
+  await expect(files.nth(0)).toContainText('cypress · chrome');
+  await expect(files.nth(1)).toContainText('cypress · firefox');
+  await expect(files.nth(2)).toContainText('jest');
+
+  // The failure on Firefox is not hidden by the pass on Chrome, and the verdict says where it failed.
+  const summary = page.getByTestId('executive-summary');
+  await expect(summary).toContainText('1 test with a blocking severity');
+  await expect(summary.getByRole('button', { name: /calculates the cart total/ })).toContainText('cypress · firefox');
+
+  await page.getByTestId('filters-toggle').click();
+  await menu(page, 'All projects').selectOption({ label: 'cypress · firefox' });
+  await expect(files).toHaveCount(1);
+  await expect(files).toContainText('cypress · firefox');
+  await menu(page, 'All projects').selectOption({ label: 'jest' });
+  await expect(list(page).getByRole('button', { name: /adds the prices/ })).toBeVisible();
+  await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('says so when nothing failed and there is no history yet', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(clean);
+  const main = page.getByRole('main');
+  await expect(page.getByRole('heading', { name: 'All tests passed' })).toBeVisible();
+  await expect(page.getByTestId('executive-summary')).toContainText('Ready for release');
+  await expect(main.getByText('Nothing failed. Select a test on the left to see its steps.')).toBeVisible();
+  await expect(main.getByText('History starts now')).toBeVisible();
+  // No failures: no number on the first tab, and no trend without older runs.
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveText('Overview');
+  await page.getByRole('tab', { name: 'Insights' }).click();
+  await expect(main.getByText('Pass rate over the last runs')).toHaveCount(0);
+  await expect(main.getByText('Slowest tests')).toBeVisible();
+  // Only the filters that have something to offer are there.
+  await page.getByTestId('filters-toggle').click();
+  await expect(page.getByTestId('filters').locator('select')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test.describe('on a narrow screen', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test('stacks the list and the details, with nothing wider than the screen', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(suite.url);
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(await fits()).toBe(true);
+    await expect(page.getByRole('tablist')).toBeVisible();
+
+    // Opening a test brings its details into view, below the list.
+    await list(page)
+      .getByRole('button', { name: /calculates the cart total/ })
+      .click();
+    const title = page.getByRole('main').getByRole('heading', { level: 2 });
+    await expect(title).toHaveText('calculates the cart total');
+    await expect(title).toBeInViewport();
+    expect(await fits()).toBe(true);
+
+    await page.getByRole('button', { name: 'Back to overview' }).click();
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    await expect(page.getByRole('main').getByText('Slowest tests')).toBeVisible();
+    expect(await fits()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+});

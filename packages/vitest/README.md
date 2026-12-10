@@ -11,6 +11,8 @@ What you get:
 - a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;
 - errors with the code around the failing line and colored `- Expected / + Received` diffs;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
+- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
+  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - every retry as an attempt, with its own error, steps and console output, and flaky tests detected automatically;
 - the `console.log` and `console.error` output of each test;
 - severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
@@ -35,7 +37,8 @@ export default defineConfig({
 });
 ```
 
-Run `npx vitest run` and the report is written to `lumyn-report/index.html`, in the Vitest root folder.
+Run `npx vitest run` and the report is written to `lumyn-report/index.html`, in the Vitest root folder. Attachments
+are saved in the same folder, so share the whole `lumyn-report` folder, not only the HTML file.
 
 ## Steps, metadata and attachments (optional)
 
@@ -59,8 +62,14 @@ test('calculates the cart total', async () => {
 });
 ```
 
-Vitest's own annotations work too, for example `context.annotate('critical', 'severity')`. Annotations that carry an
-attachment show up in the report as well.
+Vitest's own annotations work too: the value comes first, then the kind. Annotations that carry an attachment show up
+in the report as well.
+
+```ts
+test('adds the prices', async ({ annotate }) => {
+  await annotate('critical', 'severity');
+});
+```
 
 ## Options
 
@@ -83,3 +92,5 @@ attachment show up in the report as well.
 - Console output goes to the attempt that printed it when the timestamps make that clear. When retries ran within the
   same millisecond, their output stays with the last attempt.
 - The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the core package, [`@lumyn/core`](../lumyn/README.md), installed with this adapter.
+  With pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`: they only expose the commands of
+  direct dependencies.

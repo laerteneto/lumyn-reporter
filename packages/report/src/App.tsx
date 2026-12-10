@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
-import { Overview } from './components/Overview';
+import { Overview, OVERVIEW_TABS, type OverviewTab } from './components/Overview';
 import { Summary } from './components/Summary';
 import { TestDetail, type TestTarget } from './components/TestDetail';
 import { TestList, type VisibleSpec } from './components/TestList';
@@ -36,6 +36,15 @@ function readTarget(): TestTarget | undefined {
   return { key: query, attempt: number('attempt'), step: number('step'), t: number('t') };
 }
 
+/** `#/insights` and `#/run` open that tab of the overview; anything else is the first tab. */
+function readTab(): OverviewTab | undefined {
+  const name = /^#\/(\w+)$/.exec(location.hash)?.[1];
+  return OVERVIEW_TABS.find((tab) => tab === name);
+}
+
+/** The address of the overview on a tab: no hash for the first one. */
+const tabUrl = (tab: OverviewTab) => (tab === 'overview' ? location.pathname + location.search : `#/${tab}`);
+
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -51,6 +60,8 @@ export function App({ report }: { report: LumynReport }) {
   const options = useMemo(() => facetOptions(report, changes), [report, changes]);
   const [selectedId, setSelectedId] = useState<string | undefined>(readHash);
   const [target, setTarget] = useState<TestTarget | undefined>(readTarget);
+  // Kept here, not in the overview, so it is still the same tab after a test is opened and closed.
+  const [tab, setTab] = useState<OverviewTab>(() => readTab() ?? 'overview');
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const searchRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -72,21 +83,32 @@ export function App({ report }: { report: LumynReport }) {
     const onHash = () => {
       setSelectedId(readHash());
       setTarget(readTarget());
+      const next = readTab();
+      if (next) setTab(next);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const select = useCallback((id: string | undefined) => {
-    setSelectedId(id);
-    setTarget(undefined);
-    history.replaceState(null, '', id ? `#/test/${id}` : location.pathname + location.search);
-    const main = mainRef.current;
-    main?.scrollTo({ top: 0 });
-    // Stacked layout (narrow screens): bring the details panel into view.
-    if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
-      main.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const select = useCallback(
+    (id: string | undefined) => {
+      setSelectedId(id);
+      setTarget(undefined);
+      history.replaceState(null, '', id ? `#/test/${id}` : tabUrl(tab));
+      const main = mainRef.current;
+      main?.scrollTo({ top: 0 });
+      // Stacked layout (narrow screens): bring the details panel into view.
+      if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
+        main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [tab],
+  );
+
+  const openTab = useCallback((next: OverviewTab) => {
+    setTab(next);
+    history.replaceState(null, '', tabUrl(next));
+    mainRef.current?.scrollTo({ top: 0 });
   }, []);
 
   const visible: VisibleSpec[] = useMemo(
@@ -183,6 +205,8 @@ export function App({ report }: { report: LumynReport }) {
             ) : (
               <Overview
                 report={report}
+                tab={tab}
+                onTab={openTab}
                 baseline={baseline}
                 onBaseline={setBaseline}
                 changes={changes}

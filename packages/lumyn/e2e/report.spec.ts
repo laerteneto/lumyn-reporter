@@ -285,7 +285,10 @@ test('shows why a test failed, with its screenshot loaded from the attachments f
 test('compares a test with its last runs inside the report', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(`${report.url}#/test/${report.failedId}`);
+  // The table of the last runs is closed at first: the squares give the short answer.
   const rows = page.getByTestId('test-timeline').getByRole('listitem');
+  await expect(rows).toHaveCount(0);
+  await page.getByRole('button', { name: 'Last runs of this test' }).click();
   await expect(rows).toHaveCount(3);
   // Newest first: failing again with the same error (the number differs), a new error before that, passing at first.
   await expect(rows.nth(0)).toContainText('expected 27.1 to equal 25.4');
@@ -298,9 +301,95 @@ test('compares a test with its last runs inside the report', async ({ page }) =>
   await expect(rows.nth(1).getByRole('link')).toHaveAttribute('href', 'https://ci.example.com/builds/run-2');
   await expect(rows.nth(0).getByRole('link')).toHaveCount(0);
 
+  // The overview links to the build of the run it compares with: the last one at first.
   await page.getByRole('button', { name: 'Back to overview' }).click();
-  await expect(page.getByText('Click a run to open its CI build')).toBeVisible();
-  await expect(page.locator('a[href="https://ci.example.com/builds/run-1"]')).toBeVisible();
+  await expect(page.getByTestId('compared-build')).toHaveAttribute('href', 'https://ci.example.com/builds/run-2');
+  expect(errors).toEqual([]);
+});
+
+test('picks the run to compare with by clicking it in the trend', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const insights = page.getByRole('tab', { name: 'Insights' });
+  await insights.click();
+  await expect(page.getByText('Click a past run to compare this one with it')).toBeVisible();
+  // Two past runs can be picked; the current one is not a button.
+  const pastRuns = page.getByRole('button', { name: /Compare with this run/ });
+  await expect(pastRuns).toHaveCount(2);
+  await expect(pastRuns.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+  // The first run, when the cart test still passed. The click goes back to the first tab, where the menu, the
+  // counts and the build link follow it.
+  await pastRuns.nth(0).click();
+  await expect(page.getByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('compare-with').locator('option:checked')).not.toContainText('Last run');
+  await expect(page.getByRole('button', { name: /New failures/ })).toContainText('1');
+  await expect(page.getByTestId('compared-build')).toHaveAttribute('href', 'https://ci.example.com/builds/run-1');
+  await insights.click();
+  await expect(pastRuns.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('keeps the filter menus behind a button until they are asked for', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const list = page.getByRole('complementary'); // the test list
+  const toggle = page.getByTestId('filters-toggle');
+  await expect(page.getByTestId('filters')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByTestId('filters').getByRole('combobox').first()).toBeVisible();
+  await toggle.click();
+  await expect(page.getByTestId('filters')).toHaveCount(0);
+
+  // A filter set from the overview opens the menus, so the reader sees what narrows the list.
+  await page.getByRole('button', { name: /^Assertion failed 1/ }).click();
+  await expect(page.getByTestId('filters').locator('option:checked', { hasText: 'Assertion failed' })).toHaveCount(1);
+  await expect(toggle).toContainText('1');
+  await expect(list.getByRole('button', { name: /signs in/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(list.getByRole('button', { name: /signs in/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('splits the run into three tabs, and a link opens one of them', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(report.url);
+  const main = page.getByRole('main');
+  const tab = (name: string | RegExp) => page.getByRole('tab', { name });
+  // The first tab: the verdict and the failures, with their number on the tab.
+  await expect(tab(/Overview/)).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(/Overview/)).toContainText('1');
+  await expect(page.getByTestId('executive-summary')).toBeVisible();
+  await expect(main.getByText('Failures at a glance')).toBeVisible();
+  await expect(main.getByText('Slowest tests')).toHaveCount(0);
+
+  // The second: the run next to the ones before it, and the rankings.
+  await tab('Insights').click();
+  await expect(page).toHaveURL(/#\/insights$/);
+  await expect(main.getByText('Pass rate over the last runs')).toBeVisible();
+  await expect(main.getByText('Slowest tests')).toBeVisible();
+  await expect(page.getByTestId('practices-overview')).toBeVisible();
+  await expect(page.getByTestId('executive-summary')).toHaveCount(0);
+
+  // A test opened from a tab comes back to that tab.
+  await page
+    .getByTestId('practices-overview')
+    .getByRole('button', { name: /adds a product/ })
+    .click();
+  await page.getByRole('button', { name: 'Back to overview' }).click();
+  await expect(tab('Insights')).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/#\/insights$/);
+
+  // The third: the spec files and the environment. Its link opens it directly.
+  await page.goto(`${report.url}#/run`);
+  await page.reload();
+  await expect(tab('Run')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByText('login.cy.js')).toBeVisible();
+  await expect(main.getByText('GitHub Actions')).toBeVisible();
+
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  await expect(tab('Análises')).toBeVisible();
+  await page.getByRole('button', { name: 'en', exact: true }).click();
   expect(errors).toEqual([]);
 });
 
@@ -420,9 +509,9 @@ test('opens a link to a moment of the replay and a link to a step', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('points out test practices to review, from the overview to the test, saying there is no AI', async ({ page }) => {
+test('points out test practices to review, from the insights to the test, saying there is no AI', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(report.url);
+  await page.goto(`${report.url}#/insights`);
   const overview = page.getByTestId('practices-overview');
   await expect(overview).toContainText('Test practices to review');
   await overview.getByRole('button', { name: /adds a product/ }).click();

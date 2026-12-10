@@ -31,12 +31,20 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     (`@lumyn/webdriverio`). The first `0.1.0` also went out under the old unscoped names
     (`cypress-lumyn-reporter` and the other three) before the switch.
   - Unlike Allure, the adapter generates the report by itself at the end of the run.
+- **No Electron (Dec 2026 decision, Phase 7.1 in PLAN.md, done)**: Cypress is going to drop it, so the user wants no
+  use or mention of Electron anywhere in the project (code, demos, CI, tests, docs). Don't add new ones. A plain
+  `cypress run` picks it as the default browser, so every Cypress command of the project names a browser
+  (`pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome, which has to be installed).
 - **Cypress: version 16+ only.** No compatibility with older versions.
-- **Browsers to cover**: Chrome, Edge, Firefox, WebKit (Safari) and Electron, in both Cypress and Playwright.
+- **Browsers to cover**: Chrome, Edge, Firefox and WebKit (Safari), in both Cypress and Playwright.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `@lumyn/jest` and `@lumyn/vitest`.
 - **Images in the README**: the user wants screenshots/GIFs of the interface in the README. They were left for the
-  last phase (Phase 7), since earlier images would go out of date. Phase 7 is now the next step.
+  last phase (Phase 7), since earlier images would go out of date. Done: seven images in `docs/images`, retaken
+  with `pnpm readme:images` (the Cypress demo on Chrome with a made-up history; `pr-comment.png` is a screenshot of
+  a real comment on GitHub, taken by hand). The root README uses relative paths; the package READMEs use
+  `raw.githubusercontent.com` URLs, because npm does not serve files from outside the package. Retake the images
+  when the interface changes.
 - **Comparison table in the README**: the user wants a very simple table with Lumyn's main advantages over
   competitors (Allure, Mochawesome, the Playwright HTML report, Cypress Cloud, ReportPortal…). Do it together with
   the images (Phase 7): list only what is already done, and check each competitor feature against official sources
@@ -60,7 +68,16 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   packages, tests and demos, Husky + lint-staged + commitlint. CI runs all of them before the demos.
 - **Interface**: a single self-contained HTML file (opens via `file://`); EN (first) and PT; light and dark theme; a
   large test detail panel (it takes almost the whole screen on narrow screens); the summary shrinks when a test is
-  open.
+  open. Simple first, depth on request (Dec 2026 review, with Cypress Cloud as the reference the user likes): the
+  test detail starts with the error and the likely cause, and the table of the test's last runs is closed
+  (`test-timeline-toggle`); the filter menus of the test list sit behind a "Filters" button and open by themselves
+  when the overview sets a filter; the right panel has three tabs instead of a sidebar (`OverviewTab` in
+  `Overview.tsx`, kept in `App.tsx` and in the link as `#/insights` and `#/run`): Overview (verdict, comparison,
+  failures, failure reasons, flaky), Insights (trend, most unstable, slower, practices, slowest, tags, features) and
+  Run (specs, environment); a click on a past run of the trend picks it as the compared run and goes back to the
+  Overview tab, and the link to its CI build is next to the "Compared with" menu. No settings section: there is
+  nothing to configure in a static report. A merged report lists specs by framework, then file, then browser
+  (`loadResults`).
 - **CI: GitHub Actions only** (Dec 2026 decision, to keep the project simple). `detectCi` reads branch, commit and
   build link from GitHub Actions only; any other CI is a generic `{ provider: 'CI' }` from the `CI` variable, which
   is enough for the history warning and for the `git` storage to push. `lumyn comment` only posts on GitHub. Don't
@@ -72,8 +89,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 ## Current state
 
-- **Phases 0 to 5 done and published (0.10.0). Phase 6 (more adapters) has no date. Phase 7 (README images and
-  comparison table) is next, and it is the last step before the public announcement.** PLAN.md is the source of
+- **Phases 0 to 5 done and published (0.10.0). Phase 6 (more adapters) has no date. Phases 7 (README images and
+  comparison table) and 7.1 (no Electron) are done. Left before the public announcement: more browser tests of the
+  report itself, which the user asked for, then a last read of the READMEs.** PLAN.md is the source of
   truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
@@ -128,7 +146,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
     recording off on the "without" side, since the demo tests import the fixture either way. What is left, in
-    order: Phase 7 (README images and the comparison table), a last read of the READMEs as a newcomer, then the
+    order: more browser tests of the report itself in `packages/lumyn/e2e` (start only when the user says the
+    interface is final), a last read of the READMEs as a newcomer, then the
     announcement.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
@@ -145,11 +164,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     any of them before the announcement, and afterwards let what users ask for decide the order.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 197 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 198 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first).
-  - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Electron,
-    Chrome, Edge, Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
+  - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
+    Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
     of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,
@@ -275,6 +294,7 @@ pnpm check               # types + ESLint + Prettier + Markdown + tests
 pnpm test:ui             # opens a generated report from disk in three browser engines (after pnpm build)
 pnpm bench:report        # report for a synthetic suite of 5,000 tests (sizes, and a file to open)
 pnpm bench:overhead      # run time of each demo with and without Lumyn (--extra N adds passing tests)
+pnpm readme:images       # retakes docs/images from the Cypress demo (after pnpm build and pnpm demo:cypress)
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
 pnpm demo:merged         # examples/merged-report/index.html

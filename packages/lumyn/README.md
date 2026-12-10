@@ -3,6 +3,8 @@
 Lumyn is a test report that tells you **why** a test failed. It is written for developers and QA, and also for
 teammates who don't write tests. The report is a single HTML file you open with a double click, no server needed.
 
+![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
 
@@ -15,6 +17,9 @@ results, add the adapter for your test framework:
 
 The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
 or later.
+
+How Lumyn compares with Allure, Mochawesome, the Playwright HTML report, Cypress Cloud and ReportPortal is in
+[a table in the repository's README](https://github.com/laerteneto/lumyn-reporter#how-lumyn-compares).
 
 The report folder holds `index.html` and, next to it, an `attachments` folder with the screenshots, videos and
 traces, `report.json` with the same data, and `failures.md` with the failures written for an AI assistant (see
@@ -36,7 +41,8 @@ npx lumyn generate -r lumyn-results --quarantine config/quarantine.json   # anot
 If your tests run on several CI machines, or with more than one framework, pass every results folder and you get a
 single report. Specs split across shards are put back together, and attachment names never clash. When the same
 Cypress suite ran in several browsers, each browser keeps its own results and the test list can be filtered by
-browser, so a failure on Firefox is never hidden by a pass on Chrome.
+browser, so a failure on Firefox is never hidden by a pass on Chrome. With more than one framework, the files of
+each framework are listed together.
 
 ```bash
 npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r playwright/lumyn-results
@@ -188,13 +194,15 @@ merges suites that each have their own file.
 ## History
 
 Each run is compared with the previous ones, inside the report of the current run. You don't have to open older
-reports and compare them by hand. The report shows:
+reports and compare them by hand. The report has three tabs: Overview (the verdict, what changed and the failures),
+Insights (the trend and the rankings below) and Run (the spec files and the environment). It shows:
 
 - what changed since the last run: new failures, fixed tests, tests still failing, new and removed tests. The
   "Compared with" menu picks another run of the report instead, for example the last release or the last run where
   everything passed. The counts, the badges in the test list and the change filter follow that choice;
-- the pass-rate trend of the last runs. A run made in CI is a link to its build, where the report of that run is
-  kept as an artifact;
+- the pass-rate trend of the last runs, in the Insights tab. Click a past run in the chart to compare with it, the
+  same as picking it in the menu. For a run made in CI, a link next to the menu opens its build, where the report
+  of that run is kept as an artifact;
 - for each test, its last runs: result, duration and, when it failed, the error. A failure is marked as a new error,
   the same error as the run before, or a different one. Two errors are the same when they are the same kind of
   failure with the same message once numbers and ids are ignored;
@@ -457,8 +465,8 @@ jobs:
         if: always() && github.ref == 'refs/heads/main'
 ```
 
-Only the latest report is online. Older ones stay with their CI builds, and each run in the report's trend links to
-its build.
+Only the latest report is online. Older ones stay with their CI builds: pick a past run in the report's trend and
+the link next to the "Compared with" menu opens its build.
 
 ### Commenting on pull requests
 
@@ -468,6 +476,8 @@ fixed tests, when the report has a history), up to ten failed tests with the kin
 and folded lists of the failure groups, the failures in [quarantine](#quarantine), the fixed tests and the flaky
 tests. It ends with a link to the report and
 to the CI build.
+
+![A pull request comment written by Lumyn: the release verdict, the counts and a table of failed tests with the likely cause of each](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/pr-comment.png)
 
 Each run updates the same comment instead of adding a new one, so the pull request always shows the latest result.
 The same text also goes to the summary page of the GitHub Actions job, which works on pushes to `main` and on pull
@@ -531,6 +541,8 @@ the order they happened. A failed request or a console error shows up right belo
 don't have to match times between sections. The buttons above the timeline hide or show each kind, for example to
 read only the requests.
 
+![The timeline of a test in the dark theme: steps grouped by hook, with a console warning and a request between them](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/timeline.png)
+
 Each item goes after the last step that started before it, and shows how long after the start of the attempt it
 happened. What has no time recorded goes at the end, which is the case of the screenshots Playwright takes when a
 test fails.
@@ -563,6 +575,8 @@ What each adapter captures:
 When a Cypress or Playwright test fails, the report can play back what the page did during that attempt. Press
 "Play the replay" in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
 on each row of the timeline takes the replay to that moment, and the row the replay is at stays marked.
+
+![The replay of a failed test, moving through the steps of the test inside the report](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/replay.gif)
 
 Two links help when you hand a failure to someone else. The copy button on a step of the timeline gives a link that
 opens the report at that step, and the copy button of the player gives a link to that moment of the replay.
@@ -662,7 +676,7 @@ browsers, and many tests broken by one shared helper or page object. `groupFailu
 
 Some habits make tests slow or flaky long before they fail. Lumyn looks for three of them in the steps of every
 Cypress and Playwright test, passed or failed, and lists what it finds in the test ("Test practices to review") and
-in the overview, with the tests that have the most at the top. Like the likely cause, **there is no AI behind it and
+in the Insights tab, with the tests that have the most at the top. Like the likely cause, **there is no AI behind it and
 it costs nothing**: fixed rules run where the report is generated, and nothing is sent anywhere.
 
 | Rule               | What it looks for                                                                                                                                                                                                          | What it suggests                                                                                   |

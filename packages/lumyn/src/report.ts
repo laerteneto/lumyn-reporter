@@ -170,8 +170,13 @@ export function loadResults(resultsDirs: string | string[]): LoadedResults {
       };
     });
   }
+  // Files of one framework stay together, and the browsers of one file stay side by side.
+  const frameworkOf = new Map(merged.map((spec) => [spec.id, framework(spec)]));
   merged.sort(
-    (a, b) => a.relativePath.localeCompare(b.relativePath) || (a.project ?? '').localeCompare(b.project ?? ''),
+    (a, b) =>
+      (frameworkOf.get(a.id) ?? '').localeCompare(frameworkOf.get(b.id) ?? '') ||
+      a.relativePath.localeCompare(b.relativePath) ||
+      (a.project ?? '').localeCompare(b.project ?? ''),
   );
   return { runs, specs: merged };
 }

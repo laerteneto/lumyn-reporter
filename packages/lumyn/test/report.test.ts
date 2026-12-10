@@ -249,6 +249,29 @@ describe('loadResults / buildReport', () => {
     expect(loadResults(dirs).specs.map((s) => s.project)).toEqual(['cypress · chrome', 'cypress · firefox', 'jest']);
   });
 
+  it('lists the files of each framework together, and the browsers of one file side by side', () => {
+    const write = (name: string, framework: string, browser: string | undefined, files: string[]) => {
+      const dir = tempDir();
+      const writer = new ResultsWriter(dir);
+      for (const file of files) writer.writeSpec(spec(file, [makeTest('total')], { runId: name }));
+      writer.writeRun(run(name, framework, browser));
+      return dir;
+    };
+    // Sorted by path alone, the Jest file would land between the two Cypress files.
+    const dirs = [
+      write('j', 'jest', undefined, ['tests/b.test.ts']),
+      write('f', 'cypress', 'firefox', ['tests/a.cy.ts', 'tests/c.cy.ts']),
+      write('c', 'cypress', 'chrome', ['tests/a.cy.ts', 'tests/c.cy.ts']),
+    ];
+    expect(loadResults(dirs).specs.map((s) => `${s.relativePath} (${s.project})`)).toEqual([
+      'tests/a.cy.ts (cypress · chrome)',
+      'tests/a.cy.ts (cypress · firefox)',
+      'tests/c.cy.ts (cypress · chrome)',
+      'tests/c.cy.ts (cypress · firefox)',
+      'tests/b.test.ts (jest)',
+    ]);
+  });
+
   it('skips results written by a newer version of Lumyn, with a warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dir = tempDir();

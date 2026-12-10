@@ -2,7 +2,7 @@
 /**
  * Measures what Lumyn adds to the run time of each demo suite: the same tests with and without the adapter (results
  * collection, report and history). Runs alternate between the two, and the median of each is compared. Run
- * `pnpm build` first.
+ * `pnpm build` first. The Cypress demo runs on Chrome, which has to be installed.
  *
  *   node scripts/bench-overhead.mjs                     # every framework, 5 runs each way
  *   node scripts/bench-overhead.mjs --runs 3 jest vitest
@@ -91,8 +91,8 @@ const frameworks = [
     name: 'cypress',
     dir: 'examples/cypress-demo',
     bin: 'cypress',
-    with: ['run'],
-    without: ['run', '--config-file', CYPRESS_BARE],
+    with: ['run', '--browser', 'chrome'],
+    without: ['run', '--browser', 'chrome', '--config-file', CYPRESS_BARE],
     setup: (dir) => {
       writeFileSync(join(dir, CYPRESS_BARE), cypressBare);
       writeFileSync(join(dir, CYPRESS_BARE_SUPPORT), cypressBareSupport);

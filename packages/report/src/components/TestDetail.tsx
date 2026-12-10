@@ -256,6 +256,44 @@ export function TestDetail({
         </div>
       )}
 
+      {/* What failed and why come first; the history, the review notes and the parameters follow. */}
+      {test.flaky && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <Zap className="mt-0.5 size-4 shrink-0" />
+          {t.flakyExplain}
+        </div>
+      )}
+
+      {test.attempts.length > 1 && (
+        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+          {test.attempts.map((a, i) => (
+            <button
+              key={i}
+              onClick={() => openAttempt(i)}
+              className={cx(
+                'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                i === attemptIndex
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+              )}
+            >
+              <span
+                className={cx(
+                  'size-1.5 rounded-full',
+                  a.status === 'passed' ? 'bg-emerald-500' : a.status === 'failed' ? 'bg-rose-500' : 'bg-slate-400',
+                )}
+              />
+              {t.attempt} {i + 1}
+              <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}
+
+      {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
+
       {testHistory && (
         <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -304,42 +342,7 @@ export function TestDetail({
         </section>
       )}
 
-      {test.flaky && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-          <Zap className="mt-0.5 size-4 shrink-0" />
-          {t.flakyExplain}
-        </div>
-      )}
-
-      {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
-
       {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
-
-      {test.attempts.length > 1 && (
-        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
-          {test.attempts.map((a, i) => (
-            <button
-              key={i}
-              onClick={() => openAttempt(i)}
-              className={cx(
-                'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
-                i === attemptIndex
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
-              )}
-            >
-              <span
-                className={cx(
-                  'size-1.5 rounded-full',
-                  a.status === 'passed' ? 'bg-emerald-500' : a.status === 'failed' ? 'bg-rose-500' : 'bg-slate-400',
-                )}
-              />
-              {t.attempt} {i + 1}
-              <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {test.parameters && test.parameters.length > 0 && (
         <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
@@ -357,8 +360,6 @@ export function TestDetail({
           </dl>
         </Section>
       )}
-
-      {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}
 
       {attempt && attempt.screenshots.length > 0 && (
         <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>

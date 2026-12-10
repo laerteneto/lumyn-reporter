@@ -27,7 +27,8 @@ per framework**. Unlike Allure, the adapter generates the report at the end of t
 ## Differentiating features
 
 Each item ends with its status: done, the phase it belongs to (see [Roadmap](#roadmap)), or no date. "No date" means
-wanted, but not on the way to the launch.
+wanted, but waiting for what users ask for after the launch: each one is described under [Future
+roadmap](#future-roadmap-no-date).
 
 ### Deep debugging
 
@@ -253,13 +254,14 @@ examples/
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 | **7.1. No Electron**              | Remove Electron from the code, the demos, CI and the docs (Cypress is dropping it)                                                                                                                               | Nothing tied to a browser on its way out       |
 
-Where it stands (Dec 2026): Phases 0 to 5 are done and published (0.10.0, quietly, with no announcement yet).
-Phase 6 has no date. Phases 7 and 7.1 are done: the READMEs have the images of the interface and the comparison
-table, and nothing uses Electron.
+Where it stands: **Lumyn was launched in Dec 2026, with version 0.11.1.** Phases 0 to 5, 7 and 7.1 are done: the
+READMEs have the images of the interface and the comparison table, and nothing uses Electron. Phase 6 has no date.
+Before the announcement came browser tests of the report's controls (filters, tabs, search, shortcuts, theme, a
+merged report, a narrow screen) and a last read of the READMEs as someone who arrives from the announcement, which
+added a quick start and fixed the CI examples.
 
-Only the announcement is left. The two steps before it are done (Dec 2026): browser tests of the report's controls
-(filters, tabs, search, shortcuts, theme, a merged report, a narrow screen), and a last read of the READMEs as someone
-who arrives from the announcement, which added a quick start and fixed the CI examples.
+There is no planned phase after the launch. What comes next is chosen from the [Future
+roadmap](#future-roadmap-no-date), by what users ask for in issues and by what real use shows.
 
 The launch was first recommended for the end of Phase 3, with the replay as the first big release after it. The
 user chose to finish Phases 4 and 5 first, so the announcement shows the replay, the PR comment and the quarantine.
@@ -282,22 +284,9 @@ done:
 2. Quarantine (item 8) through `lumyn.quarantine.json`. It changes the health score and the quality gates. Each
    entry can carry the kind of problem (product, test or environment) and the issue link. Done.
 
-Notifications (item 17) left Phase 5 in Dec 2026 and have no date: each service (Slack, Teams, Discord) has its own
-message format and needs a real workspace to be tested, and the user wants to launch sooner with only what is
-validated. When they come back, they send the summary of `summarizeRun` (already used by the PR comment) to a
-webhook.
-
-Failure triage (item 18) left Phase 5 too and has no date. The report is a static file and cannot write decisions
-to the repository, so people would copy JSON from the report into a file and commit it, and each decision has to be
-matched with the same failure in later runs. That is a lot of interface and file format design for a flow that may
-not feel good without a server. The kind of problem and the issue link on the quarantine entries cover the main
-need until real use shows whether the full triage is worth it.
-
-Phase 6 (more adapters) left the way to the launch in Dec 2026 and has no date. Cypress, Playwright, Jest and
-Vitest cover most of the people the announcement will reach, each new adapter needs its own demo, CI job and real
-tests on the framework, and after the launch the users themselves will say which one is missing. Candidates, in no
-order: WebdriverIO (which also covers mobile through Appium), Mocha, Cucumber.js, the Node test runner, TestCafe,
-Nightwatch, Jasmine/Karma and Detox. Each one is a thin adapter on top of the `@lumyn/core` API.
+Notifications (item 17) and failure triage (item 18) left Phase 5 in Dec 2026, and Phase 6 (more adapters) left the
+way to the launch the same month: the user wanted to launch sooner with only what could be validated. What each
+one is, and why it waits, is under [Future roadmap](#future-roadmap-no-date).
 
 Phase 7 was left for last on purpose (Dec 2026 decision): the interface and the features were still changing, and
 images or a comparison table made earlier would have gone out of date. Done in Dec 2026, after a review of the
@@ -312,21 +301,7 @@ recorded in CLAUDE.md. The READMEs list Chrome, Edge, Firefox and WebKit, and CI
 A plain `cypress run` picks Cypress's default browser, so every Cypress command of the project names one:
 `pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome. The README images are taken from that Chrome run.
 
-No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
-the ranking of the most expensive tests (9), export to PDF (14), the notifications (17), the failure triage (18),
-`npx lumyn init` (22), the integrations (23), more adapters (Phase 6) and other CI providers (below). They get a
-phase after the launch, when real use shows which ones matter.
-
-### Other CI providers
-
-Decided in Dec 2026: Lumyn is built, tested and validated on **GitHub Actions only**, to keep the project simple.
-The code reads the branch, the commit and the build link only from GitHub Actions (any other CI is just "a CI",
-from the `CI` variable), and `lumyn comment` only posts on GitHub pull requests. Examples for other providers stay
-in `docs/other-ci-providers.md`, marked as not tested.
-
-Wanted in the future, with no date: real support for GitLab CI (including the merge request comment), Jenkins,
-Bitbucket Pipelines, CircleCI, Azure DevOps, Buildkite and TeamCity. Each one means reading its environment
-variables again, its comment API where it has one, and a way to test it for real before calling it supported.
+Everything that is wanted but not scheduled is described under [Future roadmap](#future-roadmap-no-date).
 
 ### Repository automation (GitHub bots)
 
@@ -340,7 +315,7 @@ variables again, its comment API where it has one, and a way to test it for real
   trusted publishing (no npm token) and provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
   in their own folders but ship inside `@lumyn/core`, and release-please assigns commits to packages by folder, so
   separate versions would miss changes to the report. First version: `0.1.0`, published quietly to get real
-  installs and feedback; the public announcement comes later.
+  installs and feedback; the public announcement came with 0.11.1 (Dec 2026).
 
 ### Progress
 
@@ -378,9 +353,10 @@ variables again, its comment API where it has one, and a way to test it for real
   quarantine (`lumyn.quarantine.json`). Notifications and failure triage left this phase and have no date.
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
-- **Phase 6: no date.** More adapters wait for the launch and for what users ask for.
+- **Phase 6: no date.** More adapters wait for what users ask for (see Future roadmap).
 - **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
-  browser tests of the report's controls and the last read of the READMEs followed. Only the announcement is left.
+  browser tests of the report's controls and the last read of the READMEs followed.
+- **Launch: done (Dec 2026), with 0.11.1.**
 - **Phase 7.1: done (Dec 2026).** No use of Electron is left: the Cypress demo, its CI jobs and the benchmark name
   their browser (Chrome for the demo and the benchmark; Chrome, Edge, Firefox and WebKit on CI).
 - **Review in the middle of Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
@@ -393,6 +369,122 @@ variables again, its comment API where it has one, and a way to test it for real
 - **Off the roadmap (Dec 2026): Lumyn Server.** The project stays without infrastructure of its own: a static report
   plus history in an open-format file. A multi-project dashboard could be built on top of those files in the future,
   if there is real demand.
+
+## Future roadmap (no date)
+
+These items are wanted but not scheduled. Lumyn launched in Dec 2026 with only what was built and validated, and the
+order from here comes from what users ask for (issues, discussions, the frameworks they use). Each item says what it
+is, why it would help and what it would take. When one is picked, it moves to a phase in the roadmap table and its
+status changes in the list of features above.
+
+### More adapters (Phase 6)
+
+Cypress, Playwright, Jest and Vitest cover most JavaScript test suites. Each new framework is a thin adapter on top
+of the `@lumyn/core` API, like the four that exist, but it also needs its own demo, a CI job and real tests on that
+framework before it is called supported. Candidates, in no order:
+
+- WebdriverIO: browser end-to-end tests through WebDriver, and mobile apps through Appium. The one most likely to be
+  asked for first, since it is the third big end-to-end framework after Cypress and Playwright.
+- Mocha: the classic test runner for Node and the browser, still common in older projects and in libraries.
+- Cucumber.js: tests written in Gherkin (`Given / When / Then`), where each scenario and step would show up in the
+  report with its business wording. Related to the Gherkin integration below.
+- The Node test runner (`node --test`): the test runner built into Node, with no dependency to install, used more
+  and more by libraries.
+- TestCafe: end-to-end tests without WebDriver, still used by teams that adopted it before Playwright existed.
+- Nightwatch: end-to-end tests on WebDriver, popular in some older suites.
+- Jasmine and Karma: unit tests that run in real browsers, common in older Angular projects.
+- Detox: end-to-end tests for React Native apps on iOS and Android simulators.
+
+### Other CI providers
+
+Decided in Dec 2026: Lumyn is built, tested and validated on GitHub Actions only, to keep the project simple. The
+code reads the branch, the commit and the build link only from GitHub Actions (any other CI is just "a CI", from the
+`CI` variable), and `lumyn comment` only posts on GitHub pull requests. Examples for other providers live in
+`docs/other-ci-providers.md`, marked as not tested.
+
+Real support for another provider means reading its environment variables (branch, commit, link to the build), its
+comment API where it has one, and a way to run it for real in this repository's checks before calling it supported.
+Candidates: GitLab CI (including the comment on merge requests, the closest to what GitHub has today), Jenkins,
+Bitbucket Pipelines, CircleCI, Azure DevOps, Buildkite and TeamCity.
+
+### Slack, Teams and Discord notifications (item 17)
+
+A short message in the team's chat at the end of a CI run: the traffic light, the counts, what changed since the
+last run and a link to the report. It helps teams that don't live in pull requests, such as a nightly run on the main
+branch that nobody watches. It waits because each service has its own message format and needs a real workspace to
+be tested. The text already exists: `summarizeRun`, used by the pull request comment, would be sent to a webhook
+the user configures. Until then, the pull request comment makes GitHub notify whoever follows the pull request.
+
+### Failure triage (item 18)
+
+Recording a decision for each failure: is it a bug in the product, a problem in the test, or the environment (CI,
+network, test data)? Each decision would carry a link to its issue in Jira or GitHub, and the report would show it
+on the failure in later runs, so the team doesn't investigate the same failure twice. It waits because the report is
+a static file and cannot save anything: people would copy the decision from the report into a file in the
+repository and commit it, and Lumyn would have to recognize the same failure in later runs. That is a lot of design
+for a flow that may not feel good without a server. In the meantime, each quarantine entry can carry the kind of
+problem and the issue link.
+
+### Structural diff for objects and JSON (item 5)
+
+When an assertion compares two objects or two JSON documents, show only the fields that differ, as a tree, instead
+of the two full values side by side. Today the expected and received values are colored like in a terminal, which
+works for short values but gets hard to read for big API responses.
+
+### Likely cause of a flaky test (item 7)
+
+A test that passes and fails without any code change is flaky. Lumyn already gives each test a flaky score and points
+to bad practices in its code (fixed waits, brittle selectors, assertions close to the timeout). The rest of the item
+would guess the kind of cause from the history: it fails only when run after a certain other test (order), only in
+parallel runs (shared data), only with slow requests (network), only on one browser or machine (environment), or at
+random with timeouts (timing). Like the failure pre-analysis, it would be fixed rules, with no AI.
+
+### Ranking of the most expensive tests (item 9)
+
+A "top 10" of the tests that cost the most CI time: the slowest ones, the ones retried most often and the flaky ones
+whose retries add up over many runs. It shows where an hour of work saves the most minutes on every build. The
+history already has the durations and the retries, so it is mostly a new section in the Insights tab.
+
+### Export to PDF or a summary (item 14)
+
+A one or two page summary of a run (the traffic light, the health score, the counts, the failures with their likely
+cause) to attach to a release, send to a manager or keep for an audit, for people who will never open the full
+report. The browser can already print the report, but the result is not laid out for paper.
+
+### `npx lumyn init` (item 22)
+
+A command that sets Lumyn up in an existing project: it finds the framework, installs the right adapter, adds it to
+the config file (`cypress.config`, `playwright.config`, `jest.config`, `vitest.config`) and, if asked, writes a
+GitHub Actions workflow with the history, the gate and the pull request comment. Today this is done by hand by
+following the README, which takes a few minutes but is where new users are most likely to give up.
+
+### Integrations (item 23)
+
+Reading what other popular tools produce and showing it in the report:
+
+- cypress-axe and other accessibility checkers: the accessibility violations of each page, with the element and the
+  rule, next to the test that found them.
+- Cucumber and Gherkin: show features, scenarios and steps with their business wording, for tests written that way
+  through Cypress or Playwright plugins. Related to the Cucumber.js adapter above.
+- Visual testing: when a screenshot comparison fails, show the expected image, the new one and the difference
+  between them, side by side, inside the test.
+
+### Video in the timeline (item 2)
+
+The video of a test stays in its own section. Syncing it with the timeline would make a click on a step jump to that
+moment of the video, the way it already works with the replay. Useful mostly for tests without a replay, such as
+Playwright tests that don't use the fixture.
+
+### Considered and left out
+
+These were discussed and set aside on purpose. Bring one back only if real use asks for it:
+
+- Lumyn Server, or a dashboard across projects: the project stays without infrastructure of its own. A dashboard
+  could be built later on top of the history files, if there is real demand.
+- Calling an AI provider, or an MCP server: Lumyn prepares the failures for the AI the user already has
+  (`failures.md` and "Copy for AI") and stays free, with nothing to set up.
+- Publishing the last N full reports in a branch: the timeline inside the current report covers the need, and old
+  reports stay with their CI builds.
 
 ## Compatibility
 

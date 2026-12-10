@@ -89,12 +89,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 ## Current state
 
-- **Phases 0 to 5 done and published (0.10.0). Phase 6 (more adapters) has no date. Phases 7 (README images and
-  comparison table) and 7.1 (no Electron) are done. Only the public announcement is left, which is the
-  user's to make.** PLAN.md is the source of
-  truth: each of the 23 features there
-  ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
-  those statuses up to date when something is delivered.
+- **Launched in Dec 2026 with 0.11.1.** Phases 0 to 5, 7 (README images and comparison table) and 7.1 (no
+  Electron) are done; Phase 6 (more adapters) has no date. There is no planned phase after the launch: what is
+  wanted is described, item by item, under "Future roadmap (no date)" in PLAN.md, and the order comes from what
+  users ask for. PLAN.md is the source of truth: each of the 23 features there ends with its status (done, a phase,
+  or no date). Keep those statuses and the Future roadmap up to date when something is picked or delivered, and
+  give every new no-date item a description there.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
     the `history` option in all 4 adapters; CLI `--history`), failure groups (`grouping.ts`: signature = category +
     normalized message + `file:line`), the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short
@@ -142,12 +142,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
-  - **Before the announcement:** the `git` history push is checked on GitHub Actions by the `merged-report` job of
+  - **Before the announcement (done):** the `git` history push is checked on GitHub Actions by the `merged-report` job of
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
     recording off on the "without" side, since the demo tests import the fixture either way. The browser tests of
-    the report's controls and the last read of the READMEs are done (Dec 2026). Only the announcement is left, and
-    it is the user's to make.
+    the report's controls and the last read of the READMEs are done (Dec 2026), and the announcement followed.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
     for the user, heavier repository, more code); ask before bringing it back.
@@ -157,10 +156,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     and 90 days without a run before cleanup (both configurable), a failure never breaks the test run, and the CLI
     gets the same option. The report embeds the 30 most recent runs of each test. Publishing the report on Pages is
     a docs recipe, not an option in the code (no `branch: 'gh-pages'`).
-  - **After the launch (no date, Dec 2026 decisions):** more adapters (Phase 6: WebdriverIO, Mocha, Cucumber.js,
-    the Node test runner, TestCafe, Nightwatch, Jasmine/Karma, Detox), other CI providers, notifications (Slack,
-    Teams, Discord) and failure triage. The user wants to launch sooner with only what is validated: don't start
-    any of them before the announcement, and afterwards let what users ask for decide the order.
+  - **After the launch (no date, Dec 2026 decisions):** more adapters (Phase 6), other CI providers,
+    notifications, failure triage and the other no-date features, each described under "Future roadmap (no date)"
+    in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
   - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 198 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`

@@ -166,7 +166,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and cards, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
     merged report, a narrow screen, a run with no failures). Wait for the report to be on screen before pressing a
-    key: the shortcuts only exist after the first render.
+    key. The shortcuts are registered in a layout effect of `App.tsx`, so they exist as soon as the report is on
+    the page: with a plain effect a key pressed right after the first paint was lost (a WebKit test in CI lost one).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
     Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also

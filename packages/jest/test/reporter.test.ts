@@ -1,6 +1,15 @@
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LumynRunInfo, LumynSpecResult } from '@lumyn/core';
 import LumynJestReporter, { parseJestFailure } from '../src/index';
@@ -22,6 +31,21 @@ describe('@lumyn/jest', () => {
       name: 'TypeError',
       message: 'x is undefined',
     });
+  });
+
+  it('gives the workers a folder with a random name, made for this run', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lumyn-jest-'));
+    const folders = [1, 2].map(() => {
+      new LumynJestReporter({ rootDir: root } as any, { generateReport: false });
+      return process.env[RUNTIME_DIR_ENV]!;
+    });
+    for (const folder of folders) {
+      expect(basename(folder)).toMatch(/^lumyn-jest-\w{6}$/);
+      // Made by the reporter itself, so nobody else can have prepared it.
+      expect(statSync(folder).isDirectory()).toBe(true);
+      rmSync(folder, { recursive: true });
+    }
+    expect(folders[0]).not.toBe(folders[1]);
   });
 
   it('writes attempts, steps per attempt, metadata and flaky status', () => {

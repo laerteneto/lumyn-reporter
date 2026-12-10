@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LumynHistoryResult, LumynReportHistory } from '@lumyn/schema';
-import { changesSince, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
+import { assetUrl, changesSince, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
 
 const passed: LumynHistoryResult = { s: 'passed', d: 100 };
 const failed = (k?: string): LumynHistoryResult => ({ s: 'failed', d: 100, ...(k ? { k, e: 'boom' } : {}) });
@@ -23,6 +23,25 @@ describe('errorTrend', () => {
     expect(errorTrend([failed('a')], 0)).toBeUndefined(); // no earlier run
     expect(errorTrend([failed(), failed('a')], 1)).toBeUndefined(); // older history without error keys
     expect(errorTrend([passed, passed], 1)).toBeUndefined(); // not a failure
+  });
+});
+
+describe('assetUrl', () => {
+  it('encodes each part of the path of a file of the report', () => {
+    expect(assetUrl('attachments/1a2b/ab12-1-Cart total (failed).png')).toBe(
+      'attachments/1a2b/ab12-1-Cart%20total%20(failed).png',
+    );
+    expect(assetUrl('attachments/1a2b/ab12-2-replay.js')).toBe('attachments/1a2b/ab12-2-replay.js');
+  });
+
+  it('never leaves the report folder, whatever the results say', () => {
+    // A path starting with `//` would be read by the browser as another site.
+    expect(assetUrl('//attacker.example/x.js')).toBe('attacker.example/x.js');
+    expect(assetUrl('\\\\attacker.example\\x.js')).toBe('attacker.example/x.js');
+    expect(assetUrl('https://attacker.example/x.js')).toBe('https%3A/attacker.example/x.js');
+    expect(assetUrl('javascript:alert(1)')).toBe('javascript%3Aalert(1)');
+    expect(assetUrl('../../etc/passwd')).toBe('etc/passwd');
+    expect(assetUrl('attachments/./a/../b.png')).toBe('attachments/a/b.png');
   });
 });
 

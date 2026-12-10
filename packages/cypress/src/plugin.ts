@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { basename, join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import os from 'node:os';
 import {
   SCHEMA_VERSION,
@@ -32,14 +32,18 @@ import {
   type LumynGateOptions,
   type LumynHistoryOptions,
   type LumynAttempt,
+  type LumynError,
   type LumynReplay,
+  type LumynRequest,
   type LumynRunInfo,
   type LumynSpecResult,
   type LumynTest,
+  type LumynTestMeta,
 } from '@lumyn/core';
 import {
   PORT_KEY,
   REPLAY_KEY,
+  TOKEN_KEY,
   type CollectorMessage,
   type RecordedEvent,
   type ReplayMode,
@@ -125,6 +129,85 @@ function errorFromDisplay(displayError: string): LumynAttempt['error'] {
   };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const listOf = <T>(value: unknown): T[] | undefined => (Array.isArray(value) ? (value as T[]) : undefined);
+
+/** The metadata of `cy.lumyn()`, field by field: nothing else of a message is ever copied onto a test. */
+function pickMeta(raw: unknown): LumynTestMeta | undefined {
+  if (!isRecord(raw)) return undefined;
+  const meta: LumynTestMeta = {};
+  if (typeof raw.severity === 'string') meta.severity = raw.severity as LumynTestMeta['severity'];
+  for (const key of ['owner', 'description', 'epic', 'feature', 'story'] as const) {
+    const value = raw[key];
+    if (typeof value === 'string') meta[key] = value;
+  }
+  const links = listOf<unknown>(raw.links)?.filter((link) => isRecord(link) && typeof link.url === 'string');
+  if (links && links.length > 0) meta.links = links as LumynTestMeta['links'];
+  const parameters = listOf<unknown>(raw.parameters)?.filter((p) => isRecord(p) && typeof p.name === 'string');
+  if (parameters && parameters.length > 0) meta.parameters = parameters as LumynTestMeta['parameters'];
+  return Object.keys(meta).length > 0 ? meta : undefined;
+}
+
+/**
+ * Reads a message of the browser side and keeps only the fields of the protocol. Anything else is dropped, so a
+ * message can never set what the plugin works out by itself (the final status of a test, the path of a file).
+ * Throws when the message is not one of the protocol.
+ */
+function parseMessage(raw: unknown): CollectorMessage {
+  if (!isRecord(raw)) throw new Error('the message is not an object');
+  const { spec, titlePath, attempt } = raw;
+  if (typeof spec !== 'string' || !Array.isArray(titlePath) || !titlePath.every((part) => typeof part === 'string')) {
+    throw new Error('the message has no spec or no test title');
+  }
+  if (typeof attempt !== 'number' || !Number.isInteger(attempt) || attempt < 0) {
+    throw new Error('the message has no attempt number');
+  }
+  const titles = titlePath as string[];
+  if (raw.type === 'request:update') {
+    const { index, request } = raw;
+    if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || !isRecord(request)) {
+      throw new Error('the request update has no request or no position');
+    }
+    return {
+      type: 'request:update',
+      spec,
+      titlePath: titles,
+      attempt,
+      index,
+      request: request as unknown as LumynRequest,
+    };
+  }
+  if (raw.type !== 'test:end') throw new Error(`unknown message type: ${String(raw.type)}`);
+  const location = isRecord(raw.location) && typeof raw.location.file === 'string' ? raw.location : undefined;
+  const attachments = listOf<unknown>(raw.attachments)?.filter(
+    (a) =>
+      isRecord(a) && typeof a.name === 'string' && typeof a.contentType === 'string' && typeof a.content === 'string',
+  );
+  return {
+    type: 'test:end',
+    spec,
+    titlePath: titles,
+    title: typeof raw.title === 'string' ? raw.title : (titles[titles.length - 1] ?? ''),
+    attempt,
+    state: typeof raw.state === 'string' ? raw.state : 'failed',
+    startedAt: Number(raw.startedAt) || 0,
+    durationMs: Number(raw.durationMs) || 0,
+    error: isRecord(raw.error) ? (raw.error as unknown as LumynError) : undefined,
+    steps: listOf<TestEndMessage['steps'][number]>(raw.steps) ?? [],
+    console: listOf<TestEndMessage['console'][number]>(raw.console) ?? [],
+    requests: listOf<LumynRequest>(raw.requests),
+    body: typeof raw.body === 'string' ? raw.body : undefined,
+    location: location as TestEndMessage['location'],
+    meta: pickMeta(raw.meta),
+    attachments: attachments as TestEndMessage['attachments'],
+    replay:
+      isRecord(raw.replay) && Array.isArray(raw.replay.events)
+        ? { events: raw.replay.events as RecordedEvent[], truncated: raw.replay.truncated === true || undefined }
+        : undefined,
+  };
+}
+
 /** An attempt as the collector keeps it: the recording is written to disk on arrival, only its reference stays. */
 type StoredAttempt = TestEndMessage & { recording?: LumynReplay };
 
@@ -162,12 +245,14 @@ class Collector {
       return;
     }
     this.lastSpec = message.spec;
-    const stored: StoredAttempt = message;
-    if (message.replay) {
-      // A recording can be several megabytes: write it now and let go of the events.
-      stored.recording = this.storeReplay(message.replay.events, message.spec, message.replay.truncated);
-      stored.replay = undefined;
-    }
+    // A recording can be several megabytes: write it now and let go of the events.
+    const stored: StoredAttempt = {
+      ...message,
+      replay: undefined,
+      recording: message.replay
+        ? this.storeReplay(message.replay.events, message.spec, message.replay.truncated)
+        : undefined,
+    };
     if (this.pendingScreenshots.length > 0) {
       const bySpec = this.screenshots.get(message.spec) ?? new Map<string, Map<number, LumynAttachment[]>>();
       this.screenshots.set(message.spec, bySpec);
@@ -201,8 +286,24 @@ class Collector {
   }
 }
 
-function startServer(collector: Collector): Promise<{ server: Server; port: number }> {
+/**
+ * The largest message the collector reads. A recording stops at about 25 MB of JSON and the rest of an attempt is
+ * much smaller, so a real message stays far below this.
+ */
+const MAX_MESSAGE_BYTES = 200 * 1024 * 1024;
+
+/** Compares two texts in a time that does not depend on where they differ. */
+function sameText(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function startServer(collector: Collector, token: string): Promise<{ server: Server; port: number }> {
+  const path = `/event/${token}`;
   const server = createServer((req, res) => {
+    // The support file runs on the address of the application, so for the browser this is another site: without
+    // these headers it would refuse the answer. What keeps other pages out is the token in the address.
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -210,15 +311,28 @@ function startServer(collector: Collector): Promise<{ server: Server; port: numb
       res.writeHead(204).end();
       return;
     }
-    if (req.method !== 'POST' || req.url !== '/event') {
-      res.writeHead(404).end();
+    if (req.method !== 'POST' || !sameText(req.url ?? '', path)) {
+      // Not from the support file of this run: answer without keeping anything of what was sent.
+      res.writeHead(404, { Connection: 'close' }).end();
+      req.resume();
       return;
     }
     const chunks: Buffer[] = [];
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      if (size > MAX_MESSAGE_BYTES) return;
+      size += chunk.length;
+      if (size > MAX_MESSAGE_BYTES) {
+        chunks.length = 0;
+        res.writeHead(413, { Connection: 'close' }).end();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on('end', () => {
+      if (size > MAX_MESSAGE_BYTES) return;
       try {
-        collector.handle(JSON.parse(Buffer.concat(chunks).toString('utf8')) as CollectorMessage);
+        collector.handle(parseMessage(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
         res.writeHead(204).end();
       } catch (error) {
         console.warn('[lumyn] Invalid message from browser:', error);
@@ -334,7 +448,9 @@ export default async function lumyn(
       return undefined;
     }
   });
-  const { port } = await startServer(collector);
+  // Made for this run only: the browser side gets it with the port, and nothing else can send data to the collector.
+  const token = randomBytes(24).toString('hex');
+  const { port } = await startServer(collector, token);
 
   let runId = randomUUID();
   let runStartedAt = Date.now();
@@ -423,10 +539,10 @@ export default async function lumyn(
     });
   });
 
-  // Expose the collector port to the browser side (read there with `Cypress.expose()`).
+  // Expose the collector port and token to the browser side (read there with `Cypress.expose()`).
   const exposed = config as PluginConfig & { expose?: Record<string, unknown> };
   const replay: ReplayMode = options.replay === false ? 'off' : (options.replay ?? 'on-failure');
-  exposed.expose = { ...exposed.expose, [PORT_KEY]: port, [REPLAY_KEY]: replay };
+  exposed.expose = { ...exposed.expose, [PORT_KEY]: port, [TOKEN_KEY]: token, [REPLAY_KEY]: replay };
   return config;
 }
 

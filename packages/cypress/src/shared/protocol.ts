@@ -2,6 +2,12 @@ import type { LumynConsoleEntry, LumynError, LumynRequest, LumynStep, LumynTestM
 
 /** Key used to expose the collector port from the Node side to the browser side. */
 export const PORT_KEY = 'lumynPort';
+/**
+ * Key used to expose the collector token: a random value made for each run, part of the address the browser side
+ * sends to. The collector listens on the machine's own address, which any page open in a browser of that machine
+ * can reach, so it only accepts what comes with the token.
+ */
+export const TOKEN_KEY = 'lumynToken';
 /** Key used to expose the `replay` option: `on-failure`, `always` or `off`. */
 export const REPLAY_KEY = 'lumynReplay';
 

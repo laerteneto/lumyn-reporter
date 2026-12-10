@@ -17,15 +17,15 @@ async function setup(options: LumynOptions = {}) {
     ...options,
   });
   const port = (config as any).expose.lumynPort as number;
+  const token = (config as any).expose.lumynToken as string;
+  /** What the support file does: a POST to the address that carries the token of the run. */
+  const post = (body: string, path = `/event/${token}`) =>
+    fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body });
   const send = async (message: CollectorMessage) => {
-    const response = await fetch(`http://127.0.0.1:${port}/event`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(message),
-    });
+    const response = await post(JSON.stringify(message));
     expect(response.status).toBe(204);
   };
-  return { projectRoot, handlers, send, port, config, resultsDir: join(projectRoot, 'lumyn-results') };
+  return { projectRoot, handlers, send, post, port, token, config, resultsDir: join(projectRoot, 'lumyn-results') };
 }
 
 const base = (overrides: Partial<TestEndMessage>): TestEndMessage => ({
@@ -215,12 +215,79 @@ describe('@lumyn/cypress plugin (Node side)', () => {
   });
 
   it('answers 400 to invalid messages and 404 to unknown routes, and keeps working', async () => {
-    const { handlers, send, port } = await setup();
+    const { handlers, send, post, port } = await setup();
     handlers.get('before:run')!();
-    const garbage = await fetch(`http://127.0.0.1:${port}/event`, { method: 'POST', body: 'not json' });
+    const garbage = await post('not json');
     expect(garbage.status).toBe(400);
+    // Valid JSON that is not a message of the protocol.
+    for (const body of ['[]', '{"type":"test:end"}', JSON.stringify({ ...base({}), type: 'other' })]) {
+      expect((await post(body)).status).toBe(400);
+    }
     const unknown = await fetch(`http://127.0.0.1:${port}/other`);
     expect(unknown.status).toBe(404);
     await send(base({}));
+  });
+
+  it('only takes messages sent with the token of the run', async () => {
+    const { handlers, post, token, resultsDir } = await setup();
+    expect(token).toMatch(/^[0-9a-f]{48}$/);
+    // Every run gets its own.
+    expect((await setup()).token).not.toBe(token);
+    handlers.get('before:run')!();
+    handlers.get('before:spec')!({ relative: 'cypress/e2e/cart.cy.js' });
+
+    // Any page open in a browser of the machine can reach the port, but not guess the token.
+    const forged = JSON.stringify(base({ titlePath: ['Cart', 'forged'], title: 'forged' }));
+    for (const path of ['/event', '/event/', `/event/${'0'.repeat(48)}`, `/event/${token}x`, `/event/${token}?a=1`]) {
+      expect((await post(forged, path)).status).toBe(404);
+    }
+
+    handlers.get('after:spec')!(
+      { relative: 'cypress/e2e/cart.cy.js', name: 'cart.cy.js' },
+      { stats: { startedAt: new Date(1_000).toISOString(), duration: 3_000 }, tests: [] },
+    );
+    const file = readdirSync(resultsDir).find((name) => name.startsWith('spec-'))!;
+    expect((JSON.parse(readFileSync(join(resultsDir, file), 'utf8')) as LumynSpecResult).tests).toEqual([]);
+  });
+
+  it('keeps only the fields of the protocol, so a message cannot set what the plugin works out', async () => {
+    const { handlers, send, resultsDir } = await setup();
+    handlers.get('before:run')!();
+    handlers.get('before:spec')!({ relative: 'cypress/e2e/cart.cy.js' });
+
+    await send({
+      ...base({ state: 'failed', error: { name: 'AssertionError', message: 'expected 1 to equal 2' } }),
+      // Not part of the protocol: the path of a replay file and fields of the test itself.
+      recording: { id: 'x', path: '//attacker.example/x.js', startedAt: 0, durationMs: 1, events: 1 },
+      meta: {
+        owner: 'Ana',
+        status: 'passed',
+        flaky: false,
+        attempts: [],
+        id: 'forged',
+        links: [{ type: 'issue', url: 'https://jira/SHOP-1' }, { type: 'issue' }, 'not a link'],
+      },
+    } as unknown as CollectorMessage);
+    // A position that is not a whole number is refused instead of being used as a key of the list.
+    const update = { type: 'request:update', spec: 'cypress/e2e/cart.cy.js', titlePath: ['Cart', 'adds'], attempt: 0 };
+    const { post } = await setup();
+    for (const index of ['__proto__', -1, 1.5]) {
+      expect((await post(JSON.stringify({ ...update, index, request: { method: 'GET' } }))).status).toBe(400);
+    }
+
+    handlers.get('after:spec')!(
+      { relative: 'cypress/e2e/cart.cy.js', name: 'cart.cy.js' },
+      {
+        stats: { startedAt: new Date(1_000).toISOString(), duration: 3_000 },
+        tests: [{ title: ['Cart', 'adds'], state: 'failed', attempts: [{ state: 'failed' }] }],
+      },
+    );
+    const file = readdirSync(resultsDir).find((name) => name.startsWith('spec-'))!;
+    const [test] = (JSON.parse(readFileSync(join(resultsDir, file), 'utf8')) as LumynSpecResult).tests;
+    expect(test).toMatchObject({ status: 'failed', flaky: false, owner: 'Ana' });
+    expect(test.id).not.toBe('forged');
+    expect(test.links).toEqual([{ type: 'issue', url: 'https://jira/SHOP-1' }]);
+    expect(test.attempts).toHaveLength(1);
+    expect(test.attempts[0].replay).toBeUndefined();
   });
 });

@@ -75,6 +75,9 @@ test(
 );
 ```
 
+The `issue`, `tms` and `link` annotations take full addresses (`https://…`). Anything else, such as an issue key
+alone, is shown as text and not as a link.
+
 ## Browser console, requests and replay (optional)
 
 A Playwright reporter has no access to the browser. If you import `test` from the Lumyn fixture instead of

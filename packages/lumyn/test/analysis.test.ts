@@ -210,6 +210,44 @@ describe('causeHint: the error of the failed attempt', () => {
     ).toBe("locator('#buy')");
   });
 
+  it('reads a whole Playwright locator: chained calls, parentheses and quotes inside it', () => {
+    const selector = (locator: string, after = '') =>
+      causeHint(failed(`locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for ${locator}${after}`))
+        ?.evidence;
+    for (const locator of [
+      "locator('a:has(b)')",
+      "locator('.list').getByText('Pay (now)').first()",
+      "getByRole('button', { name: 'Buy now' })",
+      "getByText('1) one').nth(2)",
+      "getByRole('link', { name: /buy \\(now\\)/i }).filter({ hasText: \"it's (new)\" })",
+    ]) {
+      expect(selector(locator)).toBe(locator);
+      expect(selector(locator, ' to be visible')).toBe(locator);
+      expect(selector(locator, '\n  - locator resolved to <button>Buy</button>')).toBe(locator);
+    }
+    // A quote that never closes: the parentheses alone say where the locator ends.
+    expect(selector("getByText('it's here')")).toBe("getByText('it's here')");
+    // No closing parenthesis on the line: there is no selector to show, and the rule still applies.
+    expect(selector("locator('#buy'")).toBeUndefined();
+    expect(ruleOf(failed("locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('#buy'"))).toBe(
+      'element-missing',
+    );
+  });
+
+  it('reads a message made to be slow in a time that follows its length', () => {
+    // Error messages hold text of the page under test. These made the old pattern take hours.
+    const started = performance.now();
+    for (const text of [
+      `waiting for locator(${').a('.repeat(20_000)}x`,
+      `waiting for ${'locator('.repeat(20_000)}`,
+      `locator(${"'".repeat(50_000)}`,
+      `waiting for getBy${'a'.repeat(100_000)}`,
+    ]) {
+      causeHint(failed(`locator.click: Timeout 5000ms exceeded.\nCall log:\n  - ${text}`));
+    }
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
   it('tells a slow page from a test that ran out of time', () => {
     expect(
       ruleOf(failed('page.goto: Timeout 30000ms exceeded.\nnavigating to "http://app/", waiting until "load"')),

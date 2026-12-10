@@ -161,7 +161,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 198 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 206 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and cards, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
@@ -182,7 +182,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 - **Cypress 16 closed the internal `cy.task` channel** (`run:privileged`). The support file sends data to Node
   through a **synchronous** XHR to a local HTTP server started by the plugin; the port reaches the browser through
-  `config.expose` / `Cypress.expose()` (not `Cypress.env`).
+  `config.expose` / `Cypress.expose()` (not `Cypress.env`). Any page open in a browser of the machine can reach that
+  port, so the address carries a random token made for each run (`TOKEN_KEY`, exposed like the port), and
+  `parseMessage` keeps only the fields of the protocol: a message must never set what the plugin works out (the
+  status of a test, the path of a file).
 - **Cypress logs every `xhr`/`fetch` request in the Command Log**, so there is only one message per attempt (in
   `test:after:run`) and the support file filters out the collector's own URL. Those logs (`name: 'request'`) become
   `attempt.requests`, not steps. Cypress sends their `log:changed` late, sometimes during the next test: the support

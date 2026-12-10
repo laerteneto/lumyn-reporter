@@ -74,6 +74,9 @@ it('calculates the cart total', () => {
 });
 ```
 
+`issue`, `tms` and `links` take full addresses (`https://…`). Anything else, such as an issue key alone, is shown as
+text and not as a link.
+
 ## Custom steps
 
 You can group commands under a step with a name. The group shows up in the report and in the Cypress Command Log:

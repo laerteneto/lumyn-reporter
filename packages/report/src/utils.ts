@@ -88,9 +88,18 @@ export const statusTone: Record<LumynStatus | 'flaky', { text: string; bg: strin
   },
 };
 
-/** Encodes each path segment so attachment names with spaces or symbols load from disk or a server. */
+/**
+ * Address of a file of the report (a screenshot, a video, a recording), from its path in the results. Each segment
+ * is encoded, so names with spaces or symbols load from disk or a server. The path comes from files anyone could
+ * have edited, so the address always stays inside the report folder: empty segments (a path starting with `//`
+ * would name another site) and `.` / `..` are dropped.
+ */
 export function assetUrl(path: string): string {
-  return path.split('/').map(encodeURIComponent).join('/');
+  return path
+    .split(/[/\\]/)
+    .filter((segment) => segment !== '' && segment !== '.' && segment !== '..')
+    .map(encodeURIComponent)
+    .join('/');
 }
 
 export function osLabel(name?: string, version?: string): string | undefined {

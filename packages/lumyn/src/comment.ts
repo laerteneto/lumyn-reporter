@@ -52,7 +52,8 @@ const MAX_PAGES = 30;
  */
 export async function postGitHubComment(options: GitHubCommentOptions): Promise<CommentResult> {
   const call = options.fetch ?? fetch;
-  const api = (options.apiUrl ?? 'https://api.github.com').replace(/\/+$/, '');
+  let api = options.apiUrl ?? 'https://api.github.com';
+  while (api.endsWith('/')) api = api.slice(0, -1);
   const headers = {
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${options.token}`,

@@ -19,7 +19,14 @@ import type {
   LumynTestMeta,
 } from '@lumyn/core';
 import recorderSource from 'virtual:rrweb-record';
-import { PORT_KEY, REPLAY_KEY, type CollectorMessage, type RecordedEvent, type ReplayMode } from './shared/protocol';
+import {
+  PORT_KEY,
+  REPLAY_KEY,
+  TOKEN_KEY,
+  type CollectorMessage,
+  type RecordedEvent,
+  type ReplayMode,
+} from './shared/protocol';
 
 const MAX_TEXT = 2000;
 const MAX_STEPS = 2000;
@@ -68,9 +75,20 @@ function readPort(): number | undefined {
   }
 }
 
+/** The token the collector asks for, made by the plugin for this run. */
+function readToken(): string | undefined {
+  try {
+    const value = (Cypress as unknown as { expose: (key: string) => unknown }).expose(TOKEN_KEY);
+    return typeof value === 'string' && value ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function send(message: CollectorMessage): void {
   const port = readPort();
-  if (!port) {
+  const token = readToken();
+  if (!port || !token) {
     if (!warnedMissingPort) {
       warnedMissingPort = true;
 
@@ -84,7 +102,7 @@ function send(message: CollectorMessage): void {
   try {
     // Synchronous on purpose: guarantees the data reaches Node before Cypress moves to the next spec.
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `http://127.0.0.1:${port}/event`, false);
+    xhr.open('POST', `http://127.0.0.1:${port}/event/${token}`, false);
     xhr.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
     xhr.send(JSON.stringify(message));
   } catch (error) {

@@ -5,7 +5,7 @@
  *   testLocationInResults: true, // optional: shows the line of each test
  */
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -122,7 +122,9 @@ export default class LumynJestReporter {
     this.rootDir = globalConfig.rootDir;
     this.writer = new ResultsWriter(resolve(this.rootDir, this.options.resultsDir ?? 'lumyn-results'));
     // Workers inherit the environment of the main process, so the runtime API finds this folder.
-    this.runtimeDir = join(os.tmpdir(), `lumyn-jest-${process.pid}-${Date.now()}`);
+    // Created here with a random name, for this user only: on a machine shared with other users, a name that can
+    // be guessed in the temporary folder could be prepared by someone else.
+    this.runtimeDir = mkdtempSync(join(os.tmpdir(), 'lumyn-jest-'));
     process.env[RUNTIME_DIR_ENV] = this.runtimeDir;
   }
 

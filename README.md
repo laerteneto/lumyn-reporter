@@ -258,6 +258,10 @@ The five published packages (`@lumyn/core` and the four adapters) always share t
 The release pull request is opened by GitHub Actions, so the CI checks don't run on it (GitHub's rule for pull
 requests opened with the workflow token). They run on `main` after the merge, as for any other commit.
 
+If the publish job fails after the release was created (the tag and the GitHub release exist, npm has nothing), fix
+the cause on `main` and run the Release workflow by hand, in Actions › Release › Run workflow. It publishes the
+version that is on `main` and skips the packages that are already on npm.
+
 One-time setup: in the repository's Settings › Actions › General, allow GitHub Actions to create pull requests. On
 npmjs.com, in the settings of each of the five packages, add a trusted publisher for GitHub Actions with the
 repository `laerteneto/lumyn-reporter` and the workflow `release.yml`, and allow it to publish.

@@ -7,6 +7,10 @@ name: Release
 on:
   push:
     branches: [main]
+  # Run by hand to publish the version that is on `main` when the publish job failed after the release was created
+  # (the tag and the GitHub release exist, npm has nothing). Versions that are already on npm are skipped, so running
+  # it at any other time publishes nothing.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -36,7 +40,7 @@ jobs:
   build:
     name: Build and pack (${{ needs.release-please.outputs.tag_name }})
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -90,9 +94,10 @@ jobs:
           name: npm-tarballs
           path: tarballs
       # A version that is already on npm is skipped, so the job can be run again after a partial failure.
+      # The path starts with `./` on purpose: npm reads `folder/file.tgz` as a GitHub repository (`owner/name`).
       - name: Publish
         run: |
-          for file in tarballs/*.tgz; do
+          for file in ./tarballs/*.tgz; do
             name=$(tar -xOf "$file" package/package.json | jq -r .name)
             version=$(tar -xOf "$file" package/package.json | jq -r .version)
             if npm view "$name@$version" version >/dev/null 2>&1; then

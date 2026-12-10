@@ -291,9 +291,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     # Writes the history of the merged runs to the `lumyn-history` branch (`--history-storage git`): this job checks
-    # that the git storage works on a real provider. Pull requests from forks only read it.
+    # that the git storage works on a real provider. Pull requests from forks only read it. It also comments the
+    # summary on the pull request (`lumyn comment`), which checks the comment against the real GitHub API.
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -315,6 +317,12 @@ jobs:
           node packages/lumyn/dist/cli.js generate "${args[@]}" -o merged-report --title "Lumyn CI: all frameworks and browsers" \
             --history-storage git
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: merged-report
           path: merged-report
+      - name: Comment the summary on the pull request (and on the job summary)
+        run: node packages/lumyn/dist/cli.js comment merged-report --report-url "$REPORT_URL"
+        env:
+          REPORT_URL: ${{ steps.upload.outputs.artifact-url }}
+          GITHUB_TOKEN: ${{ github.token }}

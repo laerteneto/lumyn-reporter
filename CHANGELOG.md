@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **lumyn:** on CI providers other than GitHub Actions the report no longer shows the branch, the commit or a link to the build. The `git` history storage only saves runs by default when the `CI` variable is set (set `CI=true` or pass `push: true` where it is not).
+
+### Features
+
+* **lumyn:** comment the run summary on GitHub pull requests ([3c906a7](https://github.com/laerteneto/lumyn-reporter/commit/3c906a71aefd62c59c672949b9336a10e4e5a9d4))
+
+
+### Code Refactoring
+
+* **lumyn:** support GitHub Actions only ([bb87aca](https://github.com/laerteneto/lumyn-reporter/commit/bb87aca4f97102702e72ad479974f91c2af08cfa))
+
 ## [0.8.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.7.0...v0.8.0) (2026-12-09)
 
 

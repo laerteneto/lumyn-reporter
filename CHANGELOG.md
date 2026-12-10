@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.0...v0.11.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **report:** close only the enlarged screenshot on Escape, plus UI tests and README fixes ([#14](https://github.com/laerteneto/lumyn-reporter/issues/14)) ([d53a405](https://github.com/laerteneto/lumyn-reporter/commit/d53a4054cc2a0ffe79bdeccdbd31fa9947473ffc))
+
 ## [0.11.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.10.0...v0.11.0) (2026-12-10)
 
 

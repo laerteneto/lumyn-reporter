@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
 import { Overview, OVERVIEW_TABS, type OverviewTab } from './components/Overview';
@@ -139,7 +139,9 @@ export function App({ report }: { report: LumynReport }) {
     [report, selected],
   );
 
-  useEffect(() => {
+  // A layout effect, so the shortcuts exist as soon as the report is on the page. With a plain effect they were
+  // registered a moment after the first paint, and a key pressed in between was lost (a test in CI lost one).
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {

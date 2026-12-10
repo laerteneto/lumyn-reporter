@@ -332,6 +332,22 @@ test('searches by title, file, tag, owner and error message', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test('takes a key pressed at the very moment the report appears', async ({ page }) => {
+  const errors = watchErrors(page);
+  // The key is pressed by the page itself as soon as the tab list enters it, before the browser does anything
+  // else: no test can press it that early from outside. The shortcuts must already be there.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[role=tablist]')) return;
+      observer.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(suite.url);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText('adds a product');
+  expect(errors).toEqual([]);
+});
+
 test('moves between tests with j and k, and closes a test with Escape', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);

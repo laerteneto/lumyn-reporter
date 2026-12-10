@@ -1,6 +1,6 @@
 {
   "name": "@lumyn/jest",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Jest adapter for Lumyn, a test report anyone on the team can read: errors with code frames, retries, flaky tests, steps and metadata in a single HTML file.",
   "keywords": [
     "jest",

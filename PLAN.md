@@ -137,8 +137,8 @@ wanted, but not on the way to the launch.
         90 days is removed. Both are configurable. Cleaning up is deleting files.
       - **It never breaks the test run.** If git is missing, the push is refused (a pull request from a fork, a
         missing permission) or the network fails, Lumyn warns and the report is generated without the update.
-      - **The CLI gets the same option**, for the step that merges the results of several machines. Today it only
-        has `--history <file>`.
+      - **The CLI has the same option** (`--history-storage git`, next to `--history <file>`), for the step that
+        merges the results of several machines.
     - **Custom storage (S3, Azure Blob, a file server…):** no integration in the code. The docs give a recipe:
       download the file before the tests and upload it afterwards (`history.path`). _Done: a recipe in the README._
     - **Rules for any storage.** A run of part of the suite (one file, one shard) doesn't confuse the history: each
@@ -247,17 +247,24 @@ examples/
 | **1. Solid base + Allure parity** | CI with a browser matrix, automated tests, Cypress on WebKit, attachments, tags, filters, charts, merging parallel runs                                                                                          | Nothing basic missing, no regressions          |
 | **2. Unit tests**                 | `@lumyn/jest` and `@lumyn/vitest` adapters, optional `lumyn.step()` API                                                                                                                                          | Cover unit/integration tests too, in JS and TS |
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                                 | What the launch needs                          |
-| **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | The "wow" after the launch                     |
+| **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | Find the cause without running the test again  |
 | **5. Team**                       | PR comment, quarantine                                                                                                                                                                                           | Daily use on CI                                |
-| **6. Platform**                   | More adapters (WebdriverIO…)                                                                                                                                                                                     | Scale                                          |
+| **6. Platform**                   | More adapters (WebdriverIO…). No date: moved out in Dec 2026, see below                                                                                                                                          | Scale, after the launch                        |
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 
-Recommended public launch: at the end of Phase 3. Replay moved to Phase 4 (Dec 2026 review): it is the biggest and
-riskiest item, and launching without it brings feedback from real users sooner. It becomes the first big release
-after the launch.
+Where it stands (Dec 2026): Phases 0 to 5 are done and published (0.10.0, quietly, with no announcement yet).
+Phase 6 has no date. Phase 7 is next and is the last step before the public announcement.
 
-Phase 3 is done. Releases are automated (release-please, see Repository automation) and the collection overhead is
-measured (see Risks). The `git` history storage is checked on GitHub Actions by this repository's own CI.
+What is left before the announcement, in order:
+
+1. Phase 7: the screenshots and GIFs of the interface and the comparison table in the README.
+2. A last read of the READMEs as someone who arrives from the announcement would read them.
+3. The announcement.
+
+The launch was first recommended for the end of Phase 3, with the replay as the first big release after it. The
+user chose to finish Phases 4 and 5 first, so the announcement shows the replay, the PR comment and the quarantine.
+Releases are automated (release-please, see Repository automation), the collection overhead is measured (see Risks)
+and the `git` history storage is checked on GitHub Actions by this repository's own CI.
 
 Order inside Phase 4 (Dec 2026), from the smallest and surest to the biggest and riskiest, so each step ships on
 its own: the "Copy for AI" button and `failures.md` (item 4), the failure pre-analysis by rules (item 3, which then
@@ -286,14 +293,21 @@ matched with the same failure in later runs. That is a lot of interface and file
 not feel good without a server. The kind of problem and the issue link on the quarantine entries cover the main
 need until real use shows whether the full triage is worth it.
 
-Phase 7 is the last one on purpose (Dec 2026 decision): the interface and the features will still change until the
-other phases are done, and images or a comparison table made earlier would go out of date. The launch README goes out
-without them.
+Phase 6 (more adapters) left the way to the launch in Dec 2026 and has no date. Cypress, Playwright, Jest and
+Vitest cover most of the people the announcement will reach, each new adapter needs its own demo, CI job and real
+tests on the framework, and after the launch the users themselves will say which one is missing. Candidates, in no
+order: WebdriverIO (which also covers mobile through Appium), Mocha, Cucumber.js, the Node test runner, TestCafe,
+Nightwatch, Jasmine/Karma and Detox. Each one is a thin adapter on top of the `@lumyn/core` API.
+
+Phase 7 was left for last on purpose (Dec 2026 decision): the interface and the features were still changing, and
+images or a comparison table made earlier would have gone out of date. With Phases 0 to 5 done, it is the next
+step. The comparison table lists only what is done, and each competitor feature is checked against official
+sources before it is published.
 
 No date yet (wanted, not scheduled): the structural diff for objects (item 5), the likely cause of flaky tests (7),
 the ranking of the most expensive tests (9), export to PDF (14), the notifications (17), the failure triage (18),
-`npx lumyn init` (22) and the integrations (23).
-They get a phase after the launch, when real use shows which ones matter.
+`npx lumyn init` (22), the integrations (23), more adapters (Phase 6) and other CI providers (below). They get a
+phase after the launch, when real use shows which ones matter.
 
 ### Other CI providers
 
@@ -337,17 +351,28 @@ variables again, its comment API where it has one, and a way to test it for real
   attempts/retries and flaky detection, errors with a code snippet built from the source file, colored diff, console
   (Vitest), an optional `lumyn.meta / step / attach` API shared by both, JS and TS demos, tests and CI jobs. The core
   gained `codeFrameFromSource`, `createRuntimeApi` and keeping specs from different frameworks apart when merging.
-- **Phase 3: in progress.** Done: history across runs with local storage by default (`.lumyn/history.json`, 20 runs),
-  "since the last run" (new failures, fixed, still failing, new, removed), pass rate trend, flaky score (a retry, or
-  a result that flips and flips back; a single fix or regression doesn't count), tests that got slower, a filter by
+- **Phase 3: done.** History across runs with local storage by default (`.lumyn/history.json`, 20 runs), "since
+  the last run" (new failures, fixed, still failing, new, removed), pass rate trend, flaky score (a retry, or a
+  result that flips and flips back; a single fix or regression doesn't count), tests that got slower, a filter by
   change, the CI warning and documentation (including the CI cache). Failure groups for failures with the same cause
   (failure type + normalized message + code line), with a section in the summary and a filter. The per-test
   timeline of the last runs (result, duration and the error of each failure, marked as new, same or different) and
   the link from each run to its CI build. The `git` storage for the history (a `lumyn-history` branch, one file per
   run, saved from CI only, cleanup, retry on push conflicts, also in the CLI), the 30-run limit in the report, and
-  the recipes for custom storage and for publishing the report. What is left is listed, in order, under the roadmap
-  table.
-- **Review before continuing Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
+  the recipes for custom storage and for publishing the report. The "Compared with" menu, to compare the run with
+  any past run the report embeds. The Executive View with the health score, the traffic light, the quality gates
+  and `lumyn gate`.
+- **Phase 4: done.** "Copy for AI" and `failures.md`, the failure pre-analysis by rules (likely cause and suggested
+  fix, no AI), the bad practice detector, the unified timeline of an attempt (steps, requests, console,
+  screenshots), and the replay of failed tests inside the report for Cypress and Playwright (rrweb), with links to
+  a step and to a moment of the replay.
+- **Phase 5: done.** The pull request comment on GitHub (`lumyn comment`, also on the job summary) and the
+  quarantine (`lumyn.quarantine.json`). Notifications and failure triage left this phase and have no date.
+- **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
+  for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
+- **Phase 6: no date.** More adapters wait for the launch and for what users ask for.
+- **Phase 7: next.** The README images and the comparison table, then the announcement.
+- **Review in the middle of Phase 3 (Dec 2026).** Fixed: merging Cypress runs from several browsers kept only the
   most recent result of each test (now each browser keeps its results and becomes a filter); a run of part of the
   suite marked every other test as removed and then as new (each test is now compared with the last run that
   included it); results and history written by a newer version are no longer read as if they were the current
@@ -363,8 +388,7 @@ variables again, its comment API where it has one, and a way to test it for real
 - **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
   `experimentalWebKitSupport` plus `playwright-webkit`). Electron (Cypress' default) is covered too.
 - **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, Jest 29+, Vitest 5+. CI runs
-  the latest version of each one, and
-  Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
+  the latest version of each one, and Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
   adapter reads; versions between 1.42 and the latest are not run in CI (older Playwright releases don't start on
   current Node versions, so a job for the oldest one isn't practical).
 - **JavaScript and TypeScript:** the adapters are published compiled (JS) with types (`.d.ts`). The framework itself
@@ -378,7 +402,7 @@ variables again, its comment API where it has one, and a way to test it for real
   reports that have a recording. A recording stops at 50,000 events or 25 MB before compression.
 - Big suites. Measured in Dec 2026 with `pnpm bench:report` (12 steps per test, 20 runs of history): 5,000 tests
   give a 16 MB HTML that opens in 0.4 s; 20,000 tests give 64 MB and open in 1.2 to 1.7 s (Chromium and WebKit).
-  The interface holds up; the size is what to watch when replay data arrives.
+  The interface holds up; the size is what to watch in suites with many recordings.
 - Collection overhead under about 5% of run time. Measured in Dec 2026 with `pnpm bench:overhead` (the same suite
   with and without Lumyn, median of 3 to 5 runs each way, report and history included): Cypress +0.5% on the demo
   and +0.8% with 50 more tests (53 s runs), Playwright within the noise (between -3% and +0.6%), Jest +1% with 2,000

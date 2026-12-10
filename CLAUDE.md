@@ -35,8 +35,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - **Browsers to cover**: Chrome, Edge, Firefox, WebKit (Safari) and Electron, in both Cypress and Playwright.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `@lumyn/jest` and `@lumyn/vitest`.
-- **Images in the README**: the user wants screenshots/GIFs of the interface in the README. Moved to the last phase
-  (Phase 7, after all the others), since earlier images would go out of date. Remind the user when Phase 6 is done.
+- **Images in the README**: the user wants screenshots/GIFs of the interface in the README. They were left for the
+  last phase (Phase 7), since earlier images would go out of date. Phase 7 is now the next step.
 - **Comparison table in the README**: the user wants a very simple table with Lumyn's main advantages over
   competitors (Allure, Mochawesome, the Playwright HTML report, Cypress Cloud, ReportPortal…). Do it together with
   the images (Phase 7): list only what is already done, and check each competitor feature against official sources
@@ -72,7 +72,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 ## Current state
 
-- **Phases 0 to 5 done.** PLAN.md is the source of truth: each of the 23 features there
+- **Phases 0 to 5 done and published (0.10.0). Phase 6 (more adapters) has no date. Phase 7 (README images and
+  comparison table) is next, and it is the last step before the public announcement.** PLAN.md is the source of
+  truth: each of the 23 features there
   ends with its status (done, a phase, or no date), and the order of what is left is under the roadmap table. Keep
   those statuses up to date when something is delivered.
   - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
@@ -118,15 +120,16 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     quarantine is `expired` and the test counts again. An entry is "unmatched" only when its spec file ran. The
     4 adapters take `quarantine` (a path or `false`) and the CLI `--quarantine` (repeatable) / `--no-quarantine`.
     UI: `QuarantinePanel.tsx`, a list filter and lines in `ExecutiveSummary.tsx`. Each demo has a quarantine file
-    and `lumyn.expected.json` marks the test with `"quarantine": true`. Phase 6 (more adapters) is next. The rule
+    and `lumyn.expected.json` marks the test with `"quarantine": true`. The rule
     tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
     must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
     not list, so a new rule that flags a demo test needs its entry there.
   - **Before the announcement:** the `git` history push is checked on GitHub Actions by the `merged-report` job of
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
-    recording off on the "without" side, since the demo tests import the fixture either way. README images and
-    the comparison table are Phase 7, the last one.
+    recording off on the "without" side, since the demo tests import the fixture either way. What is left, in
+    order: Phase 7 (README images and the comparison table), a last read of the READMEs as a newcomer, then the
+    announcement.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need
     to open older reports. Publishing the last N full reports in a branch was considered and left out (more options
     for the user, heavier repository, more code); ask before bringing it back.
@@ -136,11 +139,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     and 90 days without a run before cleanup (both configurable), a failure never breaks the test run, and the CLI
     gets the same option. The report embeds the 30 most recent runs of each test. Publishing the report on Pages is
     a docs recipe, not an option in the code (no `branch: 'gh-pages'`).
-  - **After the launch:** Phase 4 has the replay (Cypress first, then Playwright), the network timeline, the bad
-    practice detector,
-    the failure pre-analysis (likely root cause and suggested fix, from static rules, no AI) and the hand-off to the
-    user's own AI (a "Copy for AI" button and a `failures.md` file next to the report). Phase 5 is team features,
-    Phase 6 more adapters, Phase 7 the README images and comparison table.
+  - **After the launch (no date, Dec 2026 decisions):** more adapters (Phase 6: WebdriverIO, Mocha, Cucumber.js,
+    the Node test runner, TestCafe, Nightwatch, Jasmine/Karma, Detox), other CI providers, notifications (Slack,
+    Teams, Discord) and failure triage. The user wants to launch sooner with only what is validated: don't start
+    any of them before the announcement, and afterwards let what users ask for decide the order.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
   - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 197 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`

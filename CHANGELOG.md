@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.1...v0.11.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* harden the Cypress collector, report links and error parsing ([#17](https://github.com/laerteneto/lumyn-reporter/issues/17)) ([6f5b451](https://github.com/laerteneto/lumyn-reporter/commit/6f5b451cc04ae82c8ddc0eb900b53d0557ac6ed1))
+
 ## [0.11.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.0...v0.11.1) (2026-12-10)
 
 

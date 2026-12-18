@@ -16,6 +16,13 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the
   GitHub Actions cache example and the CI warning, which links to that documentation.
 - The user decides names and scope. Ask before changing package names or the roadmap.
+- For UI and design work (the report app in `packages/report`, or a new page), use the `impeccable` skill, even when
+  building something new. Use another design skill only when the user names it. `.claude/skills/impeccable` and
+  `.claude/agents/impeccable-*.md` come from `npx impeccable install` (refresh them with `npx impeccable update`), so
+  the linters and Prettier ignore them; don't edit them by hand. Its hooks are in `.claude/settings.json`, shared
+  with the team. After `npx impeccable update`, check `.claude/settings.local.json`: the installer writes its hooks
+  there, and if it adds them again they run twice. Remove those entries (the whole file if nothing else is in it),
+  then run `pnpm check`.
 
 ## Decisions already made
 

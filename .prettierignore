@@ -9,6 +9,9 @@ playwright-report/
 packages/report/dev/sample-report.json
 examples/cypress-demo/cypress/screenshots/
 examples/cypress-demo/cypress/videos/
+# Installed by `npx impeccable install`.
+.claude/skills/impeccable/
+.claude/agents/impeccable-*.md
 # Written by release-please on every release.
 CHANGELOG.md
 .release-please-manifest.json

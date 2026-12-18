@@ -17,6 +17,7 @@ export default tseslint.config(
       '**/playwright-report/**',
       'examples/cypress-demo/cypress/screenshots/**',
       'examples/cypress-demo/cypress/videos/**',
+      '.claude/skills/impeccable/**', // installed by `npx impeccable install`
     ],
   },
   js.configs.recommended,

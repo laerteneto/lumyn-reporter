@@ -264,6 +264,18 @@ async function replay(browser, id) {
   const player = page.getByTestId('replay-player');
   await player.getByRole('button', { name: 'Play the replay' }).click();
   await page.locator('[data-testid="replay-player"][data-state="ready"]').waitFor();
+  // The button plays from the failing step to the end; the GIF walks the whole test, so it starts again from the
+  // first moment of the timeline, paused.
+  await page
+    .getByTestId('replay-time')
+    .filter({ hasText: /^(.+) \/ \1$/ })
+    .waitFor();
+  await page
+    .getByTestId('attempt-timeline')
+    .locator('li')
+    .first()
+    .getByRole('button', { name: 'Show this moment in the replay' })
+    .click();
   // The panel scrolls inside the window: bring the player to its top, clear of the header.
   await player.evaluate((element) => {
     const panel = element.closest('main');

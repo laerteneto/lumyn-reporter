@@ -3,7 +3,7 @@
 Lumyn is a test report that tells you **why** a test failed. It is written for developers and QA, and also for
 teammates who don't write tests. The report is a single HTML file you open with a double click, no server needed.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
@@ -65,8 +65,10 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r play
 
 ## Health score and quality gates
 
-The top of the report answers the question people outside the test team ask first: can we release? It shows a
-traffic light, the reasons behind it, a health score from 0 to 100 and the features that have failures.
+The top of the report answers the question people outside the test team ask first: can we release? It leads with a
+traffic light and a health score from 0 to 100 ("How is it calculated?" explains it in place), followed by the run in
+numbers. The overview lists the reasons behind the verdict ("Release checks", with the tests that block it) and the
+features that have failures.
 
 ### How the health score is calculated
 
@@ -180,9 +182,11 @@ What a quarantine does:
 
 - The test doesn't count in the health score or in the traffic light, whatever its result. `lumyn gate` follows the
   traffic light, so it no longer fails the build because of that test.
-- The test still runs and the numbers stay honest. The report shows it as failed, with a "quarantine" mark, a filter
-  in the test list and a panel with the reason, the kind of problem and the issue. The top of the report lists the
-  failures in quarantine, the counts read "3 failed (1 in quarantine)", the
+- The test still runs and the numbers stay honest. The report shows it as failed, in grey and with a "quarantine"
+  mark wherever it appears (the test list, the failures of the overview, the Run tab, the run comparison), with a
+  filter in the test list and a panel with the reason, the kind of problem and the issue. The release checks list
+  the failures in quarantine, the counts read "3 failed (1 in quarantine)", the number on the Overview tab and the
+  red counts of the test list leave them out, the
   [pull request comment](#commenting-on-pull-requests) lists them apart, and `failures.md` marks them.
 - An entry applies to its test in every browser or project.
 - After the `until` day (it ends at midnight UTC) the test counts again, and the report says that the quarantine

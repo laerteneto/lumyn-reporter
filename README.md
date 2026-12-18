@@ -6,7 +6,7 @@ Lumyn is a test report that tells you **why** your tests failed. Anyone on the t
 developers and QA get everything they need to debug. The report is a single HTML file you open with a double click,
 no server needed.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](docs/images/overview.png)
 
 ## Quick start
 
@@ -28,24 +28,25 @@ Run your tests as usual, then open `lumyn-report/index.html`.
 
 ## What you get
 
-- A summary anyone can read: pass rate, how many tests failed, were flaky or skipped, how long the run took, and the
-  failures at a glance.
-- A release answer at the top: a traffic light (ready, release with care, not ready) with its reasons and a health
-  score where blocker and critical tests count more. The rules are yours to set, and `lumyn gate` can fail the CI
-  build on red.
+- A release answer first, that anyone can read: a traffic light (ready, release with care, not ready) and a health
+  score where blocker and critical tests count more, explained in the report. Under it, the run in numbers (passed,
+  flaky, failed and skipped, each test counted once), the pass rate and the duration, and the reasons behind the
+  verdict. The rules are yours to set, and `lumyn gate` can fail the CI build on red.
 - Quarantine for known failures: list a test in `lumyn.quarantine.json` and it keeps running and showing in the
-  report, but stops counting in the health score and the traffic light until it is fixed or a date you set.
+  report, in grey and apart from the failures that count, but stops counting in the health score and the traffic
+  light until it is fixed or a date you set.
 - The reason behind each failure in plain words (assertion, element not found, application error, network,
   timeout). Failures with the same cause are grouped, so one bug that breaks ten tests shows up once.
 - Failures ready for your own AI assistant: a "Copy for AI" button on each failure and a `failures.md` file next to
   the report, with the error, the code, the last steps, the console and the history. Lumyn itself calls no AI.
 - A likely cause and a suggested fix for each failure, and the test habits that make tests slow or flaky (fixed
   waits, brittle selectors). Both come from fixed rules that run on your machine, with no AI.
-- Detail for debugging: one timeline per test with each command or action as a step (grouped by hook), the
-  requests the application made, the browser console, uncaught exceptions and screenshots in the order they
-  happened, plus the code around the failing line, videos and Playwright traces.
-- A replay of each failed Cypress or Playwright test: the page as it was, played back inside the report step by
-  step. It is a recording of the HTML, not a video, so it is small and stays on your machine.
+- Detail for debugging, starting with the error: the code around the failing line, the stack trace with the
+  project's first frame marked, and one timeline per test with each command or action as a step (grouped by hook),
+  the requests the application made, the browser console, uncaught exceptions and screenshots in the order they
+  happened, plus videos and Playwright traces. A test skipped because a hook failed says which test it was.
+- A replay of each failed Cypress or Playwright test: the page as it was, played back inside the report from the
+  step that failed, and step by step. It is a recording of the HTML, not a video, so it is small and stays on your machine.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
   slower, compared with the last run or any older one you pick in the report. It works on your machine with no
@@ -58,7 +59,8 @@ Run your tests as usual, then open `lumyn-report/index.html`.
 - Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a
   summary on the pull request, and the history can live in a branch of your repository. Other CI providers aren't
   tested yet: [docs/other-ci-providers.md](docs/other-ci-providers.md) has examples to start from.
-- English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`).
+- English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`),
+  WCAG 2.2 AA contrast and a layout for phones, where the test list folds into one bar.
 
 ## A look at the report
 

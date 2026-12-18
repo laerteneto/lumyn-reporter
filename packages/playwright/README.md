@@ -3,11 +3,12 @@
 Playwright adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is
 a single HTML file you open with a double click, no server needed.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 What you get:
 
-- a summary with the pass rate, failed, flaky and skipped tests, and the run duration;
+- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed and skipped
+  tests, each counted once, the pass rate and the duration;
 - every action and assertion as a step (`click locator('#checkout')`, `expect toHaveText`…), grouped by hook and
   nested by `test.step`;
 - errors with the code around the failing line;
@@ -17,7 +18,7 @@ What you get:
 - the reason behind each failure in plain words (assertion, element not found, timeout…);
 - severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
   with `testInfo.attach()`;
-- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
+- history between runs, a likely cause for each failure
   and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - an optional fixture that records the browser console, page errors, the requests of the application and a replay
   of each failed test, played back inside the report.

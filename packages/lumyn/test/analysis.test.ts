@@ -13,6 +13,7 @@ import {
   type LumynHistoryResult,
   type LumynReport,
   type LumynStep,
+  type LumynTest,
 } from '../src/index.js';
 import { attempt, spec, test as makeTest } from './fixtures.js';
 
@@ -360,8 +361,11 @@ describe('analyzeFailures: context from the rest of the report', () => {
     results: Array<LumynHistoryResult | null>,
     flakyScore = 0,
     attempt: LumynAttempt = notFoundAttempt(),
+    overrides: Partial<LumynTest> = {},
   ): LumynReport {
-    const report = reportWith(spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [attempt] })]));
+    const report = reportWith(
+      spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [attempt], ...overrides })]),
+    );
     const id = report.specs[0].tests[0].id;
     report.history = {
       runs: results.map((_, i) => ({
@@ -423,13 +427,31 @@ describe('analyzeFailures: context from the rest of the report', () => {
     const hints = withHistory([fail, fail, fail], 0, appError).specs[0].tests[0].analysis!;
     expect(hints.map((h) => h.rule)).toEqual(['app-exception', 'never-passed']);
     const neverPassed = hints.find((h) => h.rule === 'never-passed')!;
-    expect(neverPassed.inApp).toBe(true);
+    expect(neverPassed.keep).toBe('app');
     expect(hintText(neverPassed).fix).toContain('product bug');
     expect(hintText(neverPassed).fix).not.toContain('remove');
     // A test that fails on its own (an element not found) can still be the thing to fix or remove.
     const own = withHistory([fail, fail, fail]).specs[0].tests[0].analysis!.find((h) => h.rule === 'never-passed')!;
-    expect(own.inApp).toBeUndefined();
+    expect(own.keep).toBeUndefined();
     expect(hintText(own).fix).toContain('Fix it or remove it');
+  });
+
+  it('does not advise removing a quarantined or a critical test that never passed', () => {
+    const neverPassed = (overrides: Partial<LumynTest>) =>
+      withHistory([fail, fail, fail], 0, notFoundAttempt(), overrides).specs[0].tests[0].analysis!.find(
+        (h) => h.rule === 'never-passed',
+      )!;
+    const quarantined = neverPassed({ quarantine: { reason: 'Admin API not deployed', kind: 'environment' } });
+    expect(quarantined.keep).toBe('quarantine');
+    expect(hintText(quarantined).fix).toContain('It is in quarantine');
+    // An expired quarantine counts again: the test is no longer "known".
+    expect(neverPassed({ quarantine: { reason: 'old', expired: true } }).keep).toBeUndefined();
+    for (const severity of ['blocker', 'critical'] as const) {
+      const hint = neverPassed({ severity });
+      expect(hint.keep).toBe('severity');
+      expect(hintText(hint).fix).not.toContain('Fix it or remove it');
+    }
+    expect(neverPassed({ severity: 'normal' }).keep).toBeUndefined();
   });
 
   it('flags a test that never passed, and one that is unstable in the history', () => {

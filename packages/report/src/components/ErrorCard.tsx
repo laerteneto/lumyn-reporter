@@ -1,7 +1,7 @@
 import type { LumynError, LumynFailureCategory } from '@lumyn/schema';
 import { ChevronRight, FileCode2, XCircle } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { cx, errorHeadline } from '../utils';
+import { cx, errorHeadline, stackFrames } from '../utils';
 import { CopyButton } from './CopyButton';
 import { RichText } from './RichText';
 
@@ -123,8 +123,22 @@ export function ErrorCard({
                 <ChevronRight className="size-3.5 transition group-open:rotate-90" />
                 {t.stackTrace}
               </summary>
-              <pre className="scrollbar-thin mt-2 max-h-72 overflow-auto rounded-lg bg-white/70 p-3 font-mono text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
-                {error.stack}
+              <pre className="scrollbar-thin mt-2 max-h-72 overflow-auto rounded-lg bg-white/70 p-3 font-mono text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                {/* The project's frames stand out; the runner's and the dependencies' are dimmed (still AA). */}
+                {stackFrames(error.stack)?.map((frame, i) => (
+                  <span
+                    key={i}
+                    data-frame={frame.first ? 'first' : frame.internal ? 'internal' : 'own'}
+                    className={cx(
+                      'block',
+                      frame.internal && 'text-subtle',
+                      frame.first &&
+                        '-mx-1 rounded bg-rose-100 px-1 font-semibold text-rose-900 dark:bg-rose-500/20 dark:text-rose-200',
+                    )}
+                  >
+                    {frame.text}
+                  </span>
+                )) ?? error.stack}
               </pre>
             </details>
           )}

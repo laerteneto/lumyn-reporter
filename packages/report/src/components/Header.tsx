@@ -29,6 +29,8 @@ function Chip({ icon, children, title }: { icon: ReactNode; children: ReactNode;
   );
 }
 
+const HOUR = 60 * 60 * 1000;
+
 export function Header({
   report,
   dark,
@@ -48,8 +50,16 @@ export function Header({
         <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-800" />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{report.title}</h1>
+          {/* When the tests ran. The report can be generated again later from the same results: then that date
+              follows, so nobody takes it for the date of the run. */}
           <p className="text-xs text-muted">
-            {t.generatedAt} {formatDate(report.generatedAt, locale)}
+            {t.ranAt} {formatDate(report.startedAt, locale)}
+            {report.generatedAt - report.finishedAt > HOUR && (
+              <>
+                {' · '}
+                {t.generatedAt.toLowerCase()} {formatDate(report.generatedAt, locale)}
+              </>
+            )}
           </p>
         </div>
         <div className="hidden flex-1 flex-wrap items-center gap-2 sm:flex">

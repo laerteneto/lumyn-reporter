@@ -131,9 +131,14 @@ const ptHint: HintText = (hint) => {
     case 'never-passed':
       return {
         cause: `Falhou em todas as ${count} execuções do histórico.`,
-        fix: hint.inApp
-          ? 'A aplicação falhou aqui em todas essas execuções, então o teste está fazendo o trabalho dele. Trate como bug do produto: abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção, para que ele pare de esconder falhas novas.'
-          : 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
+        fix:
+          hint.keep === 'quarantine'
+            ? 'Está em quarentena, então não conta para a liberação. Acompanhe a issue ou o motivo da entrada de quarentena e tire o teste da quarentena quando for corrigido.'
+            : hint.keep === 'app'
+              ? 'A aplicação falhou aqui em todas essas execuções, então o teste está fazendo o trabalho dele. Trate como bug do produto: abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção, para que ele pare de esconder falhas novas.'
+              : hint.keep === 'severity'
+                ? 'É um teste bloqueante ou crítico, então removê-lo não é a resposta. Corrija o teste ou a aplicação; se for um bug conhecido do produto, abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção.'
+                : 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
       };
     case 'unstable': {
       const retried = hint.retried ? 'Falhou e depois passou numa nova tentativa, então a falha vai e volta.' : '';
@@ -204,6 +209,7 @@ const en = {
   specs: 'Specs',
   tests: 'tests',
   testList: 'Tests',
+  skipToDetails: 'Skip to the details',
   attempt: 'Attempt',
   error: 'Error',
   steps: 'Steps',
@@ -260,6 +266,8 @@ const en = {
   featuresWithFailures: 'Features with failures',
   releaseChecks: 'Release checks',
   aboutTest: 'About this test',
+  /** Around the hook name: "Not run: the `before each` hook of its suite failed in <test>". */
+  skippedByHook: ['Not run: the', 'hook of its suite failed in'] as [string, string],
   healthScore: 'Health score',
   healthScoreExplain:
     'The pass rate where each severity counts twice as much as the one below it, and a flaky test counts half.',
@@ -310,6 +318,7 @@ const en = {
     'Copies every failure of this run as text for your AI assistant. The same text is saved as failures.md next to this report, for assistants that read your project files.',
   specError: 'This spec failed to run',
   generatedAt: 'Generated',
+  ranAt: 'Ran',
   close: 'Close',
   exception: 'Uncaught exception',
   shortcuts: 'Shortcuts',
@@ -463,6 +472,7 @@ const pt: Dict = {
   specs: 'Specs',
   tests: 'testes',
   testList: 'Testes',
+  skipToDetails: 'Pular para os detalhes',
   attempt: 'Tentativa',
   error: 'Erro',
   steps: 'Passos',
@@ -517,6 +527,7 @@ const pt: Dict = {
   featuresWithFailures: 'Funcionalidades com falhas',
   releaseChecks: 'Critérios de liberação',
   aboutTest: 'Sobre este teste',
+  skippedByHook: ['Não rodou: o hook', 'da suíte falhou em'],
   healthScore: 'Índice de saúde',
   healthScoreExplain:
     'A taxa de sucesso em que cada severidade vale o dobro da anterior, e um teste flaky vale metade.',
@@ -564,6 +575,7 @@ const pt: Dict = {
     'Copia todas as falhas desta execução como texto para o seu assistente de IA. O mesmo texto fica salvo em failures.md ao lado deste relatório, para assistentes que leem os arquivos do projeto.',
   specError: 'Esta spec não conseguiu executar',
   generatedAt: 'Gerado em',
+  ranAt: 'Executado em',
   close: 'Fechar',
   exception: 'Exceção não tratada',
   shortcuts: 'Atalhos',

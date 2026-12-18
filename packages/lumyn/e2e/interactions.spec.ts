@@ -430,12 +430,24 @@ test('moves between tests with j and k, and closes a test with Escape', async ({
   expect(errors).toEqual([]);
 });
 
-test('keeps the keyboard focus where the reader is', async ({ page }) => {
+test('keeps the keyboard focus where the reader is', async ({ page, browserName }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);
   const main = page.getByRole('main');
   const tab = (name: string) => main.getByRole('tab', { name });
   await expect(page.getByRole('tablist')).toBeVisible();
+
+  // The first Tab reaches a link that skips the header, the summary and the list. (Safari only tabs to buttons
+  // with an option turned on, like WebKit here: there the link is focused directly.)
+  const skip = page.getByRole('button', { name: 'Skip to the details' });
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
+  // The whole list of tests is one tab stop.
+  const rows = page.getByRole('complementary').getByRole('listitem').getByRole('button');
+  expect(await rows.evaluateAll((buttons) => buttons.filter((b) => b.tabIndex === 0).length)).toBe(1);
 
   // The overview tabs move with the arrow keys, Home and End.
   await tab('Overview').focus();
@@ -530,8 +542,9 @@ test('shows who owns a test, its attempts, its screenshot, its attachment and th
   const errors = watchErrors(page);
   await page.goto(`${suite.url}#/test/${suite.totalId}`);
   const detail = page.getByRole('main');
-  await expect(detail.getByText('Critical', { exact: true })).toBeVisible();
-  await expect(detail.getByText('Ana Souza')).toBeVisible();
+  // Severity and owner sit next to the status, named for screen readers.
+  await expect(detail.getByText('Severity: Critical')).toBeVisible();
+  await expect(detail.getByText('Owner: Ana Souza')).toBeVisible();
   await expect(detail.getByText('@checkout')).toBeVisible();
   await expect(detail.getByText('The total must be the sum of every item.')).toBeVisible();
   await expect(detail.getByRole('link', { name: 'SHOP-7' })).toHaveAttribute(
@@ -572,6 +585,8 @@ test('shows who owns a test, its attempts, its screenshot, its attachment and th
   await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeHidden();
   await detail.getByText('Stack trace').click();
   await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeVisible();
+  // The first frame of the project's own code stands out from the runner's frames.
+  await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toHaveAttribute('data-frame', 'first');
 
   const attachment = detail.getByRole('listitem').filter({ hasText: 'application/json' });
   await expect(attachment.getByRole('link', { name: 'Open' })).toHaveAttribute('href', /^attachments\/.+\.json$/);

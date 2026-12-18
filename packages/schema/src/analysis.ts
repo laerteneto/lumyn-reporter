@@ -136,9 +136,14 @@ export function hintText(hint: LumynFailureHint): { cause: string; fix: string }
     case 'never-passed':
       return {
         cause: `It failed in every one of the ${count} runs in the history.`,
-        fix: hint.inApp
-          ? 'The application has failed here in all those runs, so the test is doing its job. Treat it as a product bug: open an issue, or put the test in quarantine with the kind "product" until the fix, so it stops hiding new failures.'
-          : 'It may have been broken for a long time, or it tests something that no longer exists. Fix it or remove it, so it stops hiding new failures.',
+        fix:
+          hint.keep === 'quarantine'
+            ? 'It is in quarantine, so it does not count for the release. Follow the issue or the reason of its quarantine entry, and take it out of quarantine once it is fixed.'
+            : hint.keep === 'app'
+              ? 'The application has failed here in all those runs, so the test is doing its job. Treat it as a product bug: open an issue, or put the test in quarantine with the kind "product" until the fix, so it stops hiding new failures.'
+              : hint.keep === 'severity'
+                ? 'It is a blocker or critical test, so removing it is not the answer. Fix the test or the application; if it is a known product bug, open an issue or put the test in quarantine with the kind "product" until the fix.'
+                : 'It may have been broken for a long time, or it tests something that no longer exists. Fix it or remove it, so it stops hiding new failures.',
       };
     case 'unstable': {
       const retried = hint.retried ? 'It failed, then passed on a retry, so the failure comes and goes.' : '';

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
+import { useI18n } from './i18n';
 import { Overview, OVERVIEW_TABS, type OverviewTab } from './components/Overview';
 import { Summary } from './components/Summary';
 import { TestDetail, type TestTarget } from './components/TestDetail';
@@ -52,6 +53,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 export function App({ report }: { report: LumynReport }) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [facets, setFacets] = useState<Facets>({});
@@ -210,6 +212,14 @@ export function App({ report }: { report: LumynReport }) {
 
   return (
     <div className="flex min-h-full flex-col lg:h-full">
+      {/* For keyboard users: straight to the details, past the header, the summary and the test list. */}
+      <button
+        type="button"
+        onClick={() => mainRef.current?.focus()}
+        className="sr-only z-50 rounded-lg bg-violet-700 px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        {t.skipToDetails}
+      </button>
       <Header report={report} dark={dark} onToggleTheme={() => setDark((d) => !d)} />
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:min-h-0 lg:flex-1 lg:p-5">
         <Summary
@@ -242,6 +252,7 @@ export function App({ report }: { report: LumynReport }) {
           </div>
           <main
             ref={mainRef}
+            tabIndex={-1}
             className="card scrollbar-thin scroll-mt-4 p-4 sm:scroll-mt-20 sm:p-5 lg:min-h-0 lg:overflow-y-auto lg:p-6"
           >
             {selected ? (
@@ -253,6 +264,7 @@ export function App({ report }: { report: LumynReport }) {
                 history={report.history}
                 aiText={aiText}
                 onBack={() => select(undefined)}
+                onOpenTest={(id) => select(id)}
               />
             ) : (
               <Overview

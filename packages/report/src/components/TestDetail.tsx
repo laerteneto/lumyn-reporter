@@ -14,6 +14,7 @@ import {
   Layers3,
   Film,
   Info,
+  SkipForward,
   Link2,
   ListChecks,
   MonitorPlay,
@@ -26,7 +27,17 @@ import {
 import { useI18n } from '../i18n';
 import { replayMarks } from '../replay';
 import { buildTimeline, itemMoment } from '../timeline';
-import { assetUrl, cx, formatDate, formatDuration, httpUrl, isTextLike, severityTone, type ReportSpec } from '../utils';
+import {
+  assetUrl,
+  cx,
+  formatDate,
+  formatDuration,
+  httpUrl,
+  isTextLike,
+  severityTone,
+  type ReportSpec,
+  skippedByHook,
+} from '../utils';
 import { HistoryDot } from './HistoryOverview';
 import { AttemptTimeline } from './AttemptTimeline';
 import { CopyButton } from './CopyButton';
@@ -83,6 +94,7 @@ export function TestDetail({
   aiText,
   target,
   onBack,
+  onOpenTest,
 }: {
   test: LumynTest;
   target?: TestTarget;
@@ -91,6 +103,8 @@ export function TestDetail({
   /** The failure as text for the user's AI assistant (failed and flaky tests). */
   aiText?: string;
   onBack: () => void;
+  /** Opens another test of the report (the one whose failed hook skipped this one). */
+  onOpenTest: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
   const testHistory = history?.tests[test.id];
@@ -105,6 +119,7 @@ export function TestDetail({
   const [replayOffset, setReplayOffset] = useState<number | undefined>(undefined);
 
   const attempt = test.attempts[attemptIndex];
+  const skipped = skippedByHook(test, spec);
   const replay = attempt?.replay;
   const marks = useMemo(
     () =>
@@ -194,8 +209,43 @@ export function TestDetail({
             <Clock className="size-3.5" />
             {formatDuration(test.durationMs)}
           </span>
+          {/* How much it matters and who to ask: the first questions of a triage, so they stay next to the status. */}
+          {test.severity && (
+            <span className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}>
+              <span className="sr-only">{t.severity}: </span>
+              {t.severities[test.severity] ?? test.severity}
+            </span>
+          )}
+          {test.owner && (
+            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300" title={t.owner}>
+              <User className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{t.owner}: </span>
+              {test.owner}
+            </span>
+          )}
         </div>
       </div>
+
+      {skipped && (
+        <p
+          data-testid="skipped-by-hook"
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+        >
+          <SkipForward className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          {t.skippedByHook[0]}
+          <code className="rounded bg-slate-200/70 px-1 font-mono text-[0.9em] text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+            {skipped.hook}
+          </code>
+          {t.skippedByHook[1]}
+          <button
+            type="button"
+            onClick={() => onOpenTest(skipped.test.id)}
+            className="font-medium text-violet-700 underline dark:text-violet-300"
+          >
+            {skipped.test.title}
+          </button>
+        </p>
+      )}
 
       <QuarantinePanel test={test} />
 
@@ -351,8 +401,6 @@ export function TestDetail({
       {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
 
       {(test.location ||
-        test.severity ||
-        test.owner ||
         test.tags.length > 0 ||
         test.epic ||
         test.feature ||
@@ -367,20 +415,6 @@ export function TestDetail({
                   <Link2 className="size-3.5" />
                   {test.location.file}
                   {test.location.line ? `:${test.location.line}` : ''}
-                </span>
-              )}
-              {test.severity && (
-                <span
-                  className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}
-                  title={t.severity}
-                >
-                  {t.severities[test.severity] ?? test.severity}
-                </span>
-              )}
-              {test.owner && (
-                <span className="inline-flex items-center gap-1" title={t.owner}>
-                  <User className="size-3.5" />
-                  {test.owner}
                 </span>
               )}
               {test.tags.map((tag) => (

@@ -128,6 +128,8 @@ export function TestList({
     });
 
   const shown = visible.reduce((count, group) => count + group.tests.length, 0);
+  const firstId = visible[0]?.tests[0]?.id;
+  const selectedShown = visible.some((group) => group.tests.some((x) => x.id === selectedId));
   const filters: Array<{ key: Filter; label: string }> = [
     { key: 'all', label: t.all },
     { key: 'failed', label: t.failed },
@@ -335,6 +337,8 @@ export function TestList({
                             ref={selected ? selectedRef : undefined}
                             onClick={() => onSelect(test.id)}
                             aria-current={selected ? 'true' : undefined}
+                            // One tab stop for all the tests: the selected one, or the first. Arrows and j / k move.
+                            tabIndex={(selectedShown ? selected : test.id === firstId) ? 0 : -1}
                             className={cx(
                               'flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition',
                               selected

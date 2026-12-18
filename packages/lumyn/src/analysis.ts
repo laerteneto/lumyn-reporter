@@ -8,6 +8,7 @@ import type {
   LumynStep,
   LumynTest,
 } from '@lumyn/schema';
+import { inQuarantine } from '@lumyn/schema';
 import { stripAnsi } from './codeframe.js';
 
 /**
@@ -344,9 +345,18 @@ function testHints(
   }
 
   if (history) {
-    // When the error points at the application, "remove the test" is the wrong advice for a test that never passed.
-    if (since?.rule === 'never-passed' && cause && APP_CAUSES.has(cause.rule)) hints.push({ ...since, inApp: true });
-    else if (since) hints.push(since);
+    // "Remove the test" is the wrong advice for a test that never passed when it is already in quarantine, when the
+    // application is what fails, or when the test is a blocker or a critical one.
+    if (since?.rule === 'never-passed') {
+      const keep = inQuarantine(test)
+        ? 'quarantine'
+        : cause && APP_CAUSES.has(cause.rule)
+          ? 'app'
+          : test.severity === 'blocker' || test.severity === 'critical'
+            ? 'severity'
+            : undefined;
+      hints.push(keep ? { ...since, keep } : since);
+    } else if (since) hints.push(since);
     if (history.flakyScore >= UNSTABLE_SCORE) {
       hints.push({ rule: 'unstable', count: Math.round(history.flakyScore * 100) });
     }

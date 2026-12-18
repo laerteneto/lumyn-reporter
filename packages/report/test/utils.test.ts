@@ -8,9 +8,12 @@ import {
   formatDuration,
   httpUrl,
   lastPastRun,
+  matchesFacets,
   matchesFilter,
   removedSince,
   setDurationLocale,
+  skippedByHook,
+  stackFrames,
 } from '../src/utils';
 
 const passed: LumynHistoryResult = { s: 'passed', d: 100 };
@@ -78,6 +81,81 @@ describe('matchesFilter', () => {
     expect(matchesFilter(test('passed', true), 'flaky')).toBe(true);
     expect(matchesFilter(test('pending'), 'skipped')).toBe(true);
     expect(matchesFilter(test('failed'), 'failed')).toBe(true);
+  });
+});
+
+describe('matchesFacets', () => {
+  it('lists only failed tests under a failure reason, like the counts of the overview', () => {
+    const withAssertion = (status: LumynTest['status'], flaky = false) =>
+      ({
+        status,
+        flaky,
+        tags: [],
+        attempts: [{ status: 'failed', category: 'assertion' }],
+      }) as unknown as LumynTest;
+    const spec = { tests: [] } as unknown as Parameters<typeof matchesFacets>[1];
+    expect(matchesFacets(withAssertion('failed'), spec, { category: 'assertion' }, {}, [])).toBe(true);
+    // Flaky: failed once with an assertion, then passed.
+    expect(matchesFacets(withAssertion('passed', true), spec, { category: 'assertion' }, {}, [])).toBe(false);
+  });
+});
+
+describe('stackFrames', () => {
+  it('marks the runner frames and finds the first frame of the project', () => {
+    const stack = [
+      "TypeError: Cannot read properties of undefined (reading 'shippingRate')",
+      '',
+      '    at HTMLButtonElement.<anonymous> (http://localhost:5000/index.html:104:36)',
+      '    at sendEvent (http://localhost:5000/__cypress/runner/cypress_runner.js:162343:32)',
+    ].join('\n');
+    expect(stackFrames(stack)).toEqual([
+      {
+        text: 'at HTMLButtonElement.<anonymous> (http://localhost:5000/index.html:104:36)',
+        internal: false,
+        first: true,
+      },
+      {
+        text: 'at sendEvent (http://localhost:5000/__cypress/runner/cypress_runner.js:162343:32)',
+        internal: true,
+        first: false,
+      },
+    ]);
+    // Only runner frames: none is the first of the project.
+    expect(stackFrames('at x (node_modules/a.js:1:1)')![0]).toMatchObject({ internal: true, first: false });
+    expect(stackFrames('no frames here')).toBeUndefined();
+  });
+});
+
+describe('skippedByHook', () => {
+  const make = (title: string, path: string[], status: LumynTest['status'], message?: string) =>
+    ({
+      id: title,
+      title,
+      titlePath: [...path, title],
+      status,
+      attempts: message ? [{ status: 'failed', error: { name: 'AssertionError', message } }] : [],
+    }) as unknown as LumynTest;
+  const hookFailure = make(
+    'lists users',
+    ['Stability', 'Admin area'],
+    'failed',
+    'Never found it.\n\nBecause this error occurred during a `before each` hook we are skipping the remaining tests in the current suite: `Admin area`',
+  );
+
+  it('names the hook and the failed test of the same suite', () => {
+    const skipped = make('removes a user', ['Stability', 'Admin area'], 'skipped');
+    expect(skippedByHook(skipped, { tests: [hookFailure, skipped] })).toEqual({
+      hook: 'before each',
+      test: hookFailure,
+    });
+  });
+
+  it('says nothing for a skipped test of another suite, or a failure that was not a hook', () => {
+    const elsewhere = make('signs in', ['Login'], 'skipped');
+    expect(skippedByHook(elsewhere, { tests: [hookFailure, elsewhere] })).toBeUndefined();
+    const plain = make('lists users', ['Stability', 'Admin area'], 'failed', 'Never found it.');
+    const skipped = make('removes a user', ['Stability', 'Admin area'], 'skipped');
+    expect(skippedByHook(skipped, { tests: [plain, skipped] })).toBeUndefined();
   });
 });
 

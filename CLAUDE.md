@@ -11,6 +11,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 - commitlint checks commit messages (the `commit-msg` hook and CI). Suggested scopes: lumyn, cypress, playwright,
   report, schema, demo, ci, deps, release.
+- A squash merge writes its commit on GitHub, past the `commit-msg` hook, and CI lints it once it lands on `main`
+  (the "Conventional Commits" job). Keep its title as the pull request title and every line of its body at 100
+  characters or less, or merge with an empty body (`gh pr merge <n> --squash --delete-branch --body ""`).
 - Before handing over any change, run `pnpm check` (types, ESLint, Prettier, Markdown, tests).
 - **A user-facing feature is only done when it is documented** (the README of the affected package and, for CI
   setup, the CI guide in `@lumyn/core`). Example: history documents the local default, the `history.storage` option, the

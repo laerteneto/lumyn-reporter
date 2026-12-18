@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 // The built package, as published: the report must work with the code and the template people install.
 import { ResultsWriter, SCHEMA_VERSION, stableId, writeReport, type LumynTest } from '../dist/index.js';
-import { PNG, attempt, makeTest, watchErrors } from './helpers';
+import { PNG, attempt, lowContrastText, makeTest, watchErrors } from './helpers';
 
 /**
  * What a reader does with the report besides reading it: filter, search, move with the keyboard, switch theme and
@@ -531,6 +531,26 @@ test('shows a failure in quarantine the same way everywhere, and keeps it out of
   await expect(skipped).toContainText('Not run: the before each hook of its suite failed in lists users');
   await skipped.getByRole('button', { name: 'lists users' }).click();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText('lists users');
+  expect(errors).toEqual([]);
+});
+
+test('keeps every visible text at WCAG 2.2 AA contrast, in the light and the dark theme', async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((value) => localStorage.setItem('lumyn:theme', value), theme);
+    // The overview, its three tabs, a failed test, and a failure in quarantine.
+    for (const hash of ['', '#/insights', '#/run', `#/test/${suite.totalId}`]) {
+      await page.goto(`${suite.url}${hash}`);
+      await expect(page.getByRole('main')).toBeVisible();
+      // Colours change with a short transition: measure once they are final.
+      await page.waitForTimeout(300);
+      expect(await lowContrastText(page), `${theme} ${hash || 'overview'}`).toEqual([]);
+    }
+    await page.goto(quarantined);
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await lowContrastText(page), `${theme} quarantine`).toEqual([]);
+  }
   expect(errors).toEqual([]);
 });
 

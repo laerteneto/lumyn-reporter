@@ -12,13 +12,14 @@ What you get:
   tests, each counted once, the pass rate and the duration;
 - errors with the code around the failing line and colored `- Expected / + Received` diffs;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
-- history between runs, a likely cause for each failure
-  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
+  [`@lumyn/core` README](../lumyn/README.md);
 - every retry as an attempt, with its own error, steps and console output, and flaky tests detected automatically;
 - the `console.log` and `console.error` output of each test;
 - severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
   and attachments, through an optional API or Vitest's own annotations;
-- support for JavaScript and TypeScript tests.
+- support for JavaScript and TypeScript tests;
+- WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).
 
 ## Install
 

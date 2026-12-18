@@ -757,6 +757,31 @@ tests. When nothing failed, it says so, so an old file never describes failures 
 `failuresMarkdown(report)` and `testFailureMarkdown(report, testId)` are exported if you want the same text in your
 own tools.
 
+## Accessibility
+
+The people who open a report are not only the developer at a desk. It is also whoever is on call, a manager reading
+a pull request comment on a phone, and anyone who uses a keyboard or a screen reader. The report is built to meet
+WCAG 2.2 level AA for all of them.
+
+- Every text has a contrast of at least 4.5:1 with its background (3:1 for large text), in the light and the dark
+  theme. A browser test measures every visible text of the overview, its three tabs, a failed test and a failure in
+  quarantine, in Chromium, Firefox and WebKit, so a change that lowers it fails CI.
+- The whole report works with the keyboard. The first Tab reaches "Skip to the details". The list of tests is one
+  tab stop: the arrow keys and `j`/`k` move in it, and the focus follows the selection. The Overview, Insights and
+  Run tabs move with the arrow keys, Home and End. Opening a test takes the focus to its title, and Escape brings it
+  back. `/` goes to the search and `f` shows only the failures. Every control has a visible focus ring.
+- A status is never told by colour alone. Passed is a dot, failed a square, flaky a diamond and skipped a ring, and
+  screen readers hear the status in words ("Failed (quarantine)" included). The selected test, the filters that are
+  on and the sections that are open say so to assistive technology.
+- Copying a failure is announced to screen readers, and smooth scrolling and movement on hover stop when the
+  system asks for reduced motion.
+- On a phone the list of tests folds into one bar, so the verdict and the failures come first, and nothing is wider
+  than the screen.
+
+What is not checked: no third party has audited the report, and its tests read the accessibility tree of the
+browsers, not a session with VoiceOver, NVDA or JAWS. If something gets in your way, please
+[open an issue](https://github.com/laerteneto/lumyn-reporter/issues).
+
 ## Writing an adapter
 
 Any test framework can produce a Lumyn report. Collect the results and use the core API:

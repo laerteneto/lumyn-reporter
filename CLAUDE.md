@@ -108,6 +108,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     "Skip to the details" link first, the overview tabs follow the WAI-ARIA tabs pattern, and focus moves to an
     opened test's title and back to the tab on close.
   - The header shows when the tests ran; the generation date only when the report was generated later.
+  - Accessibility is a documented selling point (the "Accessibility" section of the `@lumyn/core` README, WCAG 2.2
+    AA). Keep what it says true: the contrast is guarded by a browser test (`lowContrastText` in
+    `packages/lumyn/e2e/helpers.ts`), and the keyboard paths by the tests of `interactions.spec.ts`.
 - **CI: GitHub Actions only** (Dec 2026 decision, to keep the project simple). `detectCi` reads branch, commit and
   build link from GitHub Actions only; any other CI is a generic `{ provider: 'CI' }` from the `CI` variable, which
   is enough for the history warning and for the `git` storage to push. `lumyn comment` only posts on GitHub. Don't

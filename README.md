@@ -59,8 +59,10 @@ Run your tests as usual, then open `lumyn-report/index.html`.
 - Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a
   summary on the pull request, and the history can live in a branch of your repository. Other CI providers aren't
   tested yet: [docs/other-ci-providers.md](docs/other-ci-providers.md) has examples to start from.
-- English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`),
-  WCAG 2.2 AA contrast and a layout for phones, where the test list folds into one bar.
+- Made for everyone who reads it: WCAG 2.2 AA contrast in the light and the dark theme (a browser test measures
+  it), the whole report usable with the keyboard, statuses told by shape and not only by colour, and a layout for
+  phones. See [Accessibility](packages/lumyn/README.md#accessibility).
+- English and Portuguese, light and dark theme, links to any test, keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`).
 
 ## A look at the report
 

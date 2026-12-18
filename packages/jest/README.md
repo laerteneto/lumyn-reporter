@@ -12,12 +12,13 @@ What you get:
   tests, each counted once, the pass rate and the duration;
 - errors with the code around the failing line and colored `- Expected / + Received` diffs;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
-- history between runs, a likely cause for each failure
-  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
+  [`@lumyn/core` README](../lumyn/README.md);
 - retries (`jest.retryTimes`) shown as attempts, with flaky tests detected automatically;
 - severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
   and attachments, through an optional API;
-- support for JavaScript and TypeScript tests (ts-jest, Babel or SWC).
+- support for JavaScript and TypeScript tests (ts-jest, Babel or SWC);
+- WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).
 
 ## Install
 

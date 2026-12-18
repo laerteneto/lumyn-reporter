@@ -637,7 +637,6 @@ test('closes the export menu with Escape or a click outside, and leaves the open
   await expect(pdf).toBeVisible();
   for (const theme of ['light', 'dark']) {
     await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'dark');
-    await page.waitForTimeout(300);
     expect(await lowContrastText(page), theme).toEqual([]);
   }
   await pdf.focus();

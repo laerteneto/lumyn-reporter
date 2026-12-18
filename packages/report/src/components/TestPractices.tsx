@@ -6,7 +6,7 @@ import { ProjectBadge } from './StatusBadge';
 
 const RULE_STYLES: Record<LumynPractice['rule'], string> = {
   'fixed-wait': 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  'brittle-selector': 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  'brittle-selector': 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   'near-timeout': 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
 };
 
@@ -59,7 +59,7 @@ export function TestPractices({ practices }: { practices: LumynPractice[] }) {
         target="_blank"
         rel="noreferrer noopener"
         title={t.practicesNoticeHint}
-        className="inline-flex items-center gap-1 text-xs text-violet-600 hover:underline dark:text-violet-400"
+        className="inline-flex items-center gap-1 text-xs text-violet-700 hover:underline dark:text-violet-300"
       >
         <CircleHelp className="size-3.5" />
         {t.practicesNotice}

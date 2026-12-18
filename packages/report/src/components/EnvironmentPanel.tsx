@@ -27,7 +27,7 @@ export function EnvironmentPanel({ environment }: { environment: LumynEnvironmen
         href={httpUrl(ci?.buildUrl)}
         target="_blank"
         rel="noreferrer noopener"
-        className="inline-flex items-center gap-1 text-violet-600 hover:underline dark:text-violet-400"
+        className="inline-flex items-center gap-1 text-violet-700 hover:underline dark:text-violet-300"
       >
         {t.openBuild}
         <ExternalLink className="size-3" />

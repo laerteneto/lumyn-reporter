@@ -192,7 +192,7 @@ export function TestList({
               className={cx(
                 'rounded-full px-2.5 py-1 text-xs font-medium transition',
                 filter === f.key
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  ? 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200'
                   : 'text-muted hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
               )}
             >
@@ -249,7 +249,7 @@ export function TestList({
             {Object.values(facets).some(Boolean) && (
               <button
                 onClick={() => onFacets({})}
-                className="rounded-lg px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                className="rounded-lg px-2 py-1 text-xs font-medium text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
               >
                 {t.clearAll}
               </button>
@@ -269,7 +269,7 @@ export function TestList({
                 onFilter('all');
                 onFacets({});
               }}
-              className="text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
+              className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-300"
             >
               {t.clearFilters}
             </button>

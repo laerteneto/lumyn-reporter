@@ -24,7 +24,7 @@ export function ResultBars({ groups, onSelect }: { groups: ResultGroup[]; onSele
               className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
             >
               <span className="flex items-center justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate font-medium text-violet-700 dark:text-violet-300">{group.label}</span>
+                <span className="min-w-0 truncate font-medium text-slate-800 dark:text-slate-200">{group.label}</span>
                 <span className="shrink-0 tabular-nums text-muted">
                   {group.passed}/{total - group.other}
                   {group.other > 0 && ` · ${group.other} ${t.skipped.toLowerCase()}`}

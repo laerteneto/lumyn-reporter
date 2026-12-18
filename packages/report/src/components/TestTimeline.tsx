@@ -44,7 +44,7 @@ export function TestTimeline({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         data-testid="test-timeline-toggle"
-        className="flex items-center gap-1 text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
+        className="flex items-center gap-1 text-xs font-medium text-violet-700 hover:underline dark:text-violet-300"
       >
         <ChevronRight className={cx('size-3.5 transition', open && 'rotate-90')} />
         {t.timeline}
@@ -114,7 +114,7 @@ export function TestTimeline({
       {open && rows.length > COLLAPSED_ROWS && (
         <button
           onClick={() => setExpanded((value) => !value)}
-          className="text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
+          className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-300"
         >
           {expanded ? t.showFewerRuns : t.showAllRuns(rows.length)}
         </button>

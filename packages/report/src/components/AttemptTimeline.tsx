@@ -113,7 +113,7 @@ function StepRow({
               : step.name === 'assert'
                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                 : step.name === 'step'
-                  ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                  ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
                   : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
             step.state === 'failed' && 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
           )}
@@ -389,7 +389,7 @@ export function AttemptTimeline({
                         onClick={() => onSeek(moment)}
                         title={t.timelineSeek}
                         aria-label={t.timelineSeek}
-                        className="rounded-md p-[5px] text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                        className="rounded-md p-[5px] text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
                       >
                         <CirclePlay className="size-3.5" />
                       </button>

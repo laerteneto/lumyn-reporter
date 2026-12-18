@@ -379,7 +379,7 @@ export function TestDetail({
               {test.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 >
                   <Tag className="size-3" />@{tag}
                 </span>
@@ -391,7 +391,7 @@ export function TestDetail({
                 {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
                   <span key={i} className="inline-flex items-center gap-1.5">
                     {i > 0 && <ChevronRight className="size-3 text-subtle" />}
-                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    <span className="rounded-md px-2 py-0.5 font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {part}
                     </span>
                   </span>
@@ -513,7 +513,7 @@ export function TestDetail({
                     download
                     className={cx(
                       !isTextLike(file.contentType) && 'ml-auto',
-                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10',
+                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10',
                     )}
                   >
                     <Download className="size-3.5" />

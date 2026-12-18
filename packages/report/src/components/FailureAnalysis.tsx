@@ -47,7 +47,7 @@ export function FailureAnalysis({ hints }: { hints: LumynFailureHint[] }) {
         target="_blank"
         rel="noreferrer noopener"
         title={t.analysisNoticeHint}
-        className="inline-flex items-center gap-1 text-xs text-violet-600 hover:underline dark:text-violet-400"
+        className="inline-flex items-center gap-1 text-xs text-violet-700 hover:underline dark:text-violet-300"
       >
         <CircleHelp className="size-3.5" />
         {t.analysisNotice}

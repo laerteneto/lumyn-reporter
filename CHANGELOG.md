@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.12.0...v0.12.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **report:** tell screen readers what the report shows ([#29](https://github.com/laerteneto/lumyn-reporter/issues/29)) ([0412f59](https://github.com/laerteneto/lumyn-reporter/commit/0412f5938f257a296e1fc4806588ff4f86e2e111))
+
 ## [0.12.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.3...v0.12.0) (2026-12-18)
 
 

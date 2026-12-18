@@ -6,6 +6,16 @@ import { cx, formatDuration, formatNumber, type Filter } from '../utils';
 import { QUALITY_DOCS_URL, VERDICT_TONE } from './ExecutiveSummary';
 import { StatusDot } from './StatusBadge';
 
+/** A dot between the numbers of the run; screen readers hear a comma instead. */
+function Separator() {
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      <span className="sr-only">,</span>
+    </>
+  );
+}
+
 const SURFACE = 'rounded-2xl border shadow-sm';
 const PLAIN = 'border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900';
 
@@ -112,6 +122,7 @@ export function Summary({
     return (
       <section
         data-testid="release-verdict"
+        aria-label={headline}
         className={cx(SURFACE, tone?.box ?? PLAIN, 'flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5')}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -129,7 +140,11 @@ export function Summary({
   }
 
   return (
-    <section data-testid="release-verdict" className={cx(SURFACE, tone?.box ?? PLAIN, 'p-4 sm:p-5')}>
+    <section
+      data-testid="release-verdict"
+      aria-labelledby="release-verdict-title"
+      className={cx(SURFACE, tone?.box ?? PLAIN, 'p-4 sm:p-5')}
+    >
       {/* The headline and the score share the first row. The numbers of the run go under the headline on wide
           screens and across the whole card on phones, where the score column would squeeze them. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
@@ -137,6 +152,7 @@ export function Summary({
           <div className="flex items-center gap-3">
             {mark}
             <h2
+              id="release-verdict-title"
               className={cx(
                 'text-xl font-semibold tracking-tight sm:text-2xl',
                 tone?.text ?? 'text-slate-900 dark:text-white',
@@ -148,11 +164,11 @@ export function Summary({
         </div>
         <p className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700 sm:col-span-1 sm:col-start-1 dark:text-slate-300">
           {status && <span className="font-medium">{failedText}</span>}
-          {status && <span aria-hidden="true">·</span>}
+          {status && <Separator />}
           <span>{passRate}</span>
-          <span aria-hidden="true">·</span>
+          <Separator />
           <span>{formatDuration(s.wallClockMs)}</span>
-          <span aria-hidden="true">·</span>
+          <Separator />
           <span>
             {report.specs.length} {t.specs.toLowerCase()}, {s.total} {t.tests}
           </span>
@@ -169,7 +185,10 @@ export function Summary({
             <span className="text-xs font-medium text-muted">{t.healthScore}</span>
             <span className="text-3xl leading-none font-semibold text-slate-900 tabular-nums sm:text-4xl dark:text-white">
               {score}
-              <span className="text-base font-normal text-muted">/100</span>
+              <span aria-hidden="true" className="text-base font-normal text-muted">
+                /100
+              </span>
+              <span className="sr-only"> {t.outOf100}</span>
             </span>
             <button
               type="button"

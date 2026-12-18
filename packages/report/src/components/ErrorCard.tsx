@@ -84,6 +84,7 @@ export function ErrorCard({
   const categoryText = category ? t.categories[category] : undefined;
   return (
     <section className="overflow-hidden rounded-2xl border border-rose-200 bg-rose-50/60 dark:border-rose-500/30 dark:bg-rose-500/5">
+      <h3 className="sr-only">{t.error}</h3>
       <div className="flex items-start gap-2.5 p-3 sm:gap-3 sm:p-4">
         <XCircle className="mt-0.5 size-5 shrink-0 text-rose-500" />
         <div className="min-w-0 flex-1 space-y-3">
@@ -147,7 +148,6 @@ export function ErrorCard({
           )}
         </div>
       </div>
-      <span className="sr-only">{t.error}</span>
     </section>
   );
 }

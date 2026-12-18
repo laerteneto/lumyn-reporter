@@ -120,6 +120,23 @@ export function TestDetail({
 
   const attempt = test.attempts[attemptIndex];
   const skipped = skippedByHook(test, spec);
+  // The strip of past results in words, for screen readers: "18 failed, 2 not run, in the last 20 runs".
+  const historySummary = testHistory
+    ? t.historyStrip(
+        (
+          [
+            [t.passed, testHistory.results.filter((r) => r?.s === 'passed' && !r.f).length],
+            [t.flaky, testHistory.results.filter((r) => r?.s === 'passed' && r.f).length],
+            [t.failed, testHistory.results.filter((r) => r?.s === 'failed').length],
+            [t.notRun, testHistory.results.filter((r) => !r || r.s === 'skipped' || r.s === 'pending').length],
+          ] as Array<[string, number]>
+        )
+          .filter(([, n]) => n > 0)
+          .map(([label, n]) => `${n} ${label.toLowerCase()}`)
+          .join(', '),
+        testHistory.results.length,
+      )
+    : '';
   const replay = attempt?.replay;
   const marks = useMemo(
     () =>
@@ -159,7 +176,7 @@ export function TestDetail({
           <ArrowLeft className="size-3.5" />
           {t.back}
         </button>
-        <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-1 text-xs text-muted">
           <FileCode2 className="size-3.5" />
           <span className="font-mono">{spec.relativePath}</span>
           {spec.project && <ProjectBadge project={spec.project} />}
@@ -169,7 +186,7 @@ export function TestDetail({
               {part}
             </span>
           ))}
-        </nav>
+        </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2
             id="test-title"
@@ -267,6 +284,7 @@ export function TestDetail({
             <button
               key={i}
               onClick={() => openAttempt(i)}
+              aria-pressed={i === attemptIndex}
               className={cx(
                 'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                 i === attemptIndex
@@ -299,7 +317,7 @@ export function TestDetail({
             {/* Wraps on a phone: the label, the strip of runs and "last N runs" don't fit on one line there. */}
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-sm font-medium text-slate-900 dark:text-white">{t.history}</span>
-              <span className="flex flex-wrap gap-0.5">
+              <span role="img" aria-label={historySummary} className="flex flex-wrap gap-0.5">
                 {testHistory.results.map((result, i) => {
                   const run = history?.runs[i];
                   return (
@@ -430,7 +448,7 @@ export function TestDetail({
               ))}
             </div>
             {(test.epic || test.feature || test.story) && (
-              <nav className="flex flex-wrap items-center gap-1.5 text-xs">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs">
                 <Layers3 className="size-3.5 text-subtle" />
                 {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
                   <span key={i} className="inline-flex items-center gap-1.5">
@@ -440,7 +458,7 @@ export function TestDetail({
                     </span>
                   </span>
                 ))}
-              </nav>
+              </p>
             )}
 
             {test.description && (

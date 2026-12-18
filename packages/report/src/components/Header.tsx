@@ -8,7 +8,7 @@ export function Logo() {
   return (
     <div className="flex items-center gap-2">
       <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 shadow-lg shadow-violet-500/20">
-        <svg viewBox="0 0 24 24" className="size-4 fill-white">
+        <svg viewBox="0 0 24 24" className="size-4 fill-white" aria-hidden="true">
           <path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z" />
         </svg>
       </div>

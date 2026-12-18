@@ -140,7 +140,7 @@ export function TestList({
   ];
 
   return (
-    <aside data-test-list className="card flex min-h-0 flex-col overflow-hidden">
+    <aside data-test-list aria-label={t.testList} className="card flex min-h-0 flex-col overflow-hidden">
       <button
         type="button"
         onClick={() => onOpen(!open)}
@@ -182,7 +182,10 @@ export function TestList({
                   <X className="size-4" />
                 </button>
               ) : (
-                <kbd className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[11px] text-subtle dark:border-slate-700">
+                <kbd
+                  aria-hidden="true"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[11px] text-subtle dark:border-slate-700"
+                >
                   /
                 </kbd>
               )}
@@ -320,11 +323,17 @@ export function TestList({
                   <span className="min-w-0 flex-1 truncate">{spec.relativePath}</span>
                   {spec.project && <ProjectBadge project={spec.project} />}
                   {failed > 0 && (
-                    <span className="rounded-full bg-rose-100 px-1.5 text-[11px] text-rose-700 dark:bg-rose-500/15 dark:text-rose-400">
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-rose-100 px-1.5 text-[11px] text-rose-700 dark:bg-rose-500/15 dark:text-rose-400"
+                    >
                       {failed}
                     </span>
                   )}
-                  <span className="text-[11px] font-normal text-subtle tabular-nums">{spec.tests.length}</span>
+                  <span aria-hidden="true" className="text-[11px] font-normal text-subtle tabular-nums">
+                    {spec.tests.length}
+                  </span>
+                  <span className="sr-only">{t.specCounts(failed, spec.tests.length)}</span>
                 </button>
                 {!isCollapsed && (
                   <ul className="mt-0.5 space-y-px pl-3">

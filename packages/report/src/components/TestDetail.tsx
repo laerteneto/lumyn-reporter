@@ -229,21 +229,24 @@ export function TestDetail({
       {skipped && (
         <p
           data-testid="skipped-by-hook"
-          className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
         >
-          <SkipForward className="size-4 shrink-0 text-muted" aria-hidden="true" />
-          {t.skippedByHook[0]}
-          <code className="rounded bg-slate-200/70 px-1 font-mono text-[0.9em] text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-            {skipped.hook}
-          </code>
-          {t.skippedByHook[1]}
-          <button
-            type="button"
-            onClick={() => onOpenTest(skipped.test.id)}
-            className="font-medium text-violet-700 underline dark:text-violet-300"
-          >
-            {skipped.test.title}
-          </button>
+          <SkipForward className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
+          {/* One sentence in the normal flow of text, so the words keep their spaces (for screen readers too). */}
+          <span>
+            {t.skippedByHook[0]}{' '}
+            <code className="rounded bg-slate-200/70 px-1 font-mono text-[0.9em] text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+              {skipped.hook}
+            </code>{' '}
+            {t.skippedByHook[1]}{' '}
+            <button
+              type="button"
+              onClick={() => onOpenTest(skipped.test.id)}
+              className="font-medium text-violet-700 underline dark:text-violet-300"
+            >
+              {skipped.test.title}
+            </button>
+          </span>
         </p>
       )}
 

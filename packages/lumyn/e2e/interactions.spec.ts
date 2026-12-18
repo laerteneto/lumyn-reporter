@@ -201,9 +201,10 @@ function cleanReport(): string {
 function quarantineReport(): string {
   const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
   const out = join(root, 'report');
+  const day = 24 * 60 * 60 * 1000;
   for (const [runId, startedAt] of [
-    ['run-1', 1_800_000_000_000],
-    ['run-2', 1_800_000_600_000],
+    ['run-1', Date.now() - 3 * day],
+    ['run-2', Date.now() - 2 * day],
   ] as const) {
     const specs = [
       {
@@ -222,9 +223,12 @@ function quarantineReport(): string {
           makeTest('admin.cy.js', 'lists users', {
             status: 'failed',
             attempts: [
-              failed('Timed out retrying after 4000ms: Expected to find element: `#users`, but never found it.'),
+              failed(
+                'Timed out retrying after 4000ms: Expected to find element: `#users`, but never found it.\n\nBecause this error occurred during a `before each` hook we are skipping the remaining tests in the current suite: `Shop`',
+              ),
             ],
           }),
+          makeTest('admin.cy.js', 'removes a user', { status: 'skipped', durationMs: 0, attempts: [] }),
         ],
       },
     ];
@@ -275,7 +279,7 @@ const menu = (page: Page, all: string) =>
     .locator('select')
     .filter({ has: page.locator('option', { hasText: all }) });
 
-test('filters the list by status, from the tabs, the summary cards and the f key', async ({ page }) => {
+test('filters the list by status, from the tabs, the counts at the top and the f key', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);
   const tab = (name: string) => list(page).getByRole('button', { name, exact: true });
@@ -489,7 +493,10 @@ test('shows a failure in quarantine the same way everywhere, and keeps it out of
   await page.goto(quarantined);
   const main = page.getByRole('main');
 
-  // The top: two failures, one of them known; the four numbers add up to the three tests.
+  // The header says when the tests ran, and that the report was generated later.
+  await expect(page.getByRole('banner')).toContainText(/Ran .+ · generated /);
+
+  // The top: two failures, one of them known; the four numbers add up to the four tests.
   const verdict = page.getByTestId('release-verdict');
   await expect(verdict).toContainText('2 tests failed (1 in quarantine)');
   await expect(verdict.getByRole('button', { name: /Passed$/ })).toContainText('1');
@@ -499,7 +506,7 @@ test('shows a failure in quarantine the same way everywhere, and keeps it out of
   const row = list(page).getByRole('button', { name: /lists users/ });
   await expect(row.getByTestId('quarantine-badge')).toBeVisible();
   await expect(row).toContainText('Failed (quarantine)');
-  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveText(/^admin\.cy\.js\s*1$/);
+  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveText(/^admin\.cy\.js\s*2$/);
 
   // The overview: the number on the tab counts only the failure that matters, and the known one is listed last.
   await expect(page.getByRole('tab', { name: /Overview/ })).toContainText('1');
@@ -515,6 +522,15 @@ test('shows a failure in quarantine the same way everywhere, and keeps it out of
   const adminRow = main.getByRole('row', { name: /admin\.cy\.js/ });
   await expect(adminRow).toContainText('1 in quarantine');
   await expect(adminRow.locator('.text-rose-700')).toHaveCount(0);
+
+  // A test skipped because a hook failed says which test it was, and opens it.
+  await list(page)
+    .getByRole('button', { name: /removes a user/ })
+    .click();
+  const skipped = page.getByTestId('skipped-by-hook');
+  await expect(skipped).toContainText('Not run: the before each hook of its suite failed in lists users');
+  await skipped.getByRole('button', { name: 'lists users' }).click();
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText('lists users');
   expect(errors).toEqual([]);
 });
 
@@ -636,6 +652,8 @@ test('keeps frameworks and browsers apart in a merged report', async ({ page }) 
 test('says so when nothing failed and there is no history yet', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(clean);
+  await expect(page.getByRole('banner')).toContainText(/Ran /);
+  await expect(page.getByRole('banner')).not.toContainText('generated');
   const main = page.getByRole('main');
   // The verdict leads; nothing to explain, so no release checks below it.
   await expect(page.getByRole('heading', { name: 'Ready for release' })).toBeVisible();

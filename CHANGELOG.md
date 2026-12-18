@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.3...v0.12.0) (2026-12-18)
+
+
+### Features
+
+* **report:** refine the report interface ([#26](https://github.com/laerteneto/lumyn-reporter/issues/26)) ([ffdaab2](https://github.com/laerteneto/lumyn-reporter/commit/ffdaab2e28167f4d292f4a5929e1d73e338abbce))
+
 ## [0.11.3](https://github.com/laerteneto/lumyn-reporter/compare/v0.11.2...v0.11.3) (2026-12-10)
 
 

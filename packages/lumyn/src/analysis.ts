@@ -316,7 +316,14 @@ function testHints(
   const attempt = failedAttempt(test);
   if (!attempt) return [];
   const hints: LumynFailureHint[] = [];
-  const cause = causeHint(attempt);
+  const history = test.status === 'failed' ? report.history?.tests[test.id] : undefined;
+  const since = history ? historyHint(history.results, report) : undefined;
+  let cause = causeHint(attempt);
+  // A missing wait does not fail every run: an element "not found right after the page changed" in every run of the
+  // history was never there, so the cause is the missing element (selector or page state), not the timing.
+  if (cause?.rule === 'element-after-navigation' && since?.rule === 'never-passed') {
+    cause = { rule: 'element-missing', evidence: selectorOf(failureContext(attempt).text) };
+  }
   if (cause) hints.push(cause);
   if (test.status !== 'failed') {
     const score = report.history?.tests[test.id]?.flakyScore ?? 0;
@@ -336,9 +343,7 @@ function testHints(
     hints.push({ rule: 'browser-only', failedIn, passedIn });
   }
 
-  const history = report.history?.tests[test.id];
   if (history) {
-    const since = historyHint(history.results, report);
     // When the error points at the application, "remove the test" is the wrong advice for a test that never passed.
     if (since?.rule === 'never-passed' && cause && APP_CAUSES.has(cause.rule)) hints.push({ ...since, inApp: true });
     else if (since) hints.push(since);

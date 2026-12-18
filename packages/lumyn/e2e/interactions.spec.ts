@@ -660,7 +660,10 @@ test.describe('on a narrow screen', () => {
     const bar = list(page).getByRole('button', { name: /^Tests/ });
     await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toBeHidden();
-    await bar.click();
+    // A filter set from the counts at the top unfolds the list and brings it into view, so the tap shows something.
+    await verdict.getByRole('button', { name: /Failed$/ }).click();
+    await expect(bar).toHaveAttribute('aria-expanded', 'true');
+    await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toBeInViewport();
 
     // Opening a test folds the list again and brings the details to the top of the screen.
     await list(page)

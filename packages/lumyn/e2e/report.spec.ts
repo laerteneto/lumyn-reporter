@@ -432,21 +432,23 @@ test('plays the replay of a failed attempt inside the report, step by step', asy
   const recorded = player.frameLocator('iframe').locator('#total');
   // Nothing loads until the reader asks for it.
   await expect(player).toHaveAttribute('data-state', 'idle');
+  // One click loads it and plays it, from the start of the step that failed (100 ms in) to the end.
   await player.getByRole('button', { name: 'Play the replay' }).click();
   await expect(player).toHaveAttribute('data-state', 'ready');
+  await expect(recorded).toHaveText('Total: 27.1 (final)');
+  await expect(page.getByTestId('replay-time')).toHaveText('300 ms / 300 ms');
+
+  // A row of the timeline takes the replay to its moment: the first request ended at 55 ms.
+  const timeline = page.getByTestId('attempt-timeline');
+  await timeline.locator('li').first().getByRole('button', { name: 'Show this moment in the replay' }).click();
   await expect(recorded).toHaveText('Total: 26.3');
+  await expect(timeline.locator('li[data-active]')).toContainText('/cart?user=ana');
 
   // "Next step" goes to the end of the step that failed (140 ms in), after the total changed.
-  const timeline = page.getByTestId('attempt-timeline');
   await player.getByRole('button', { name: 'Next step' }).click();
   await expect(recorded).toHaveText('Total: 27.1');
   await expect(page.getByTestId('replay-time')).toHaveText('140 ms / 300 ms');
   await expect(timeline.locator('li[data-active]')).toContainText('#total');
-
-  // A row of the timeline takes the replay to its moment: the first request ended at 55 ms.
-  await timeline.locator('li').first().getByRole('button', { name: 'Show this moment in the replay' }).click();
-  await expect(recorded).toHaveText('Total: 26.3');
-  await expect(timeline.locator('li[data-active]')).toContainText('/cart?user=ana');
 
   // Playing reaches the end.
   await player.getByRole('button', { name: 'Play', exact: true }).click();

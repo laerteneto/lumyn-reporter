@@ -241,11 +241,12 @@ export function TestDetail({
       {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
 
       {testHistory && (
-        <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+        <section className="space-y-3 rounded-xl border border-slate-200 px-3 py-3 text-sm sm:px-4 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <span className="flex items-center gap-2">
+            {/* Wraps on a phone: the label, the strip of runs and "last N runs" don't fit on one line there. */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-sm font-medium text-slate-900 dark:text-white">{t.history}</span>
-              <span className="flex gap-0.5">
+              <span className="flex flex-wrap gap-0.5">
                 {testHistory.results.map((result, i) => {
                   const run = history?.runs[i];
                   return (

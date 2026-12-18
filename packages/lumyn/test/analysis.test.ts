@@ -399,6 +399,23 @@ describe('analyzeFailures: context from the rest of the report', () => {
     );
   });
 
+  it('does not blame the timing for an element that was not found in any run of the history', () => {
+    const notFound = 'Timed out retrying after 4000ms: Expected to find element: `#admin-panel`, but never found it.';
+    const afterVisit = failed(notFound, {
+      steps: [step('visit', '/admin'), step('get', '#admin-panel', { state: 'failed' })],
+    });
+    const rules = (results: LumynHistoryResult[]) =>
+      withHistory(results, 0, afterVisit).specs[0].tests[0].analysis!.map((h) => h.rule);
+    // Failing in every run: the element is missing, not late.
+    expect(rules([fail, fail, fail])).toEqual(['element-missing', 'never-passed']);
+    expect(withHistory([fail, fail, fail], 0, afterVisit).specs[0].tests[0].analysis![0]).toEqual({
+      rule: 'element-missing',
+      evidence: '#admin-panel',
+    });
+    // It passed before: a missing wait is still the likely cause.
+    expect(rules([pass, fail])[0]).toBe('element-after-navigation');
+  });
+
   it('does not advise removing a test that never passed when the application is what fails', () => {
     const appError = failed('expected the order to be placed', {
       console: [appConsole("TypeError: Cannot read properties of undefined (reading 'rate')", { source: 'exception' })],

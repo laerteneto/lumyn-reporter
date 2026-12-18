@@ -99,6 +99,15 @@ export function App({ report }: { report: LumynReport }) {
   // reader would otherwise be left on the page body. Not after a click in the test list or j / k: focus stays there.
   const focusAfter = useRef(false);
   const scrollToMain = useRef(false);
+  // On a phone the list is folded above the overview. A filter set from the overview or from the counts at the top
+  // unfolds it and brings it into view: otherwise the tap changes a folded bar far above and seems to do nothing.
+  const listWrapRef = useRef<HTMLDivElement | null>(null);
+  const scrollToList = useRef(false);
+  const revealList = useCallback(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    setListOpen(true);
+    scrollToList.current = true;
+  }, []);
   const select = useCallback(
     (id: string | undefined, options?: { keepFocus?: boolean }) => {
       const wide = window.matchMedia('(min-width: 1024px)').matches;
@@ -128,6 +137,12 @@ export function App({ report }: { report: LumynReport }) {
       : document.querySelector('[role="tab"][aria-selected="true"]');
     (element as HTMLElement | null)?.focus({ preventScroll: true });
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!scrollToList.current) return;
+    scrollToList.current = false;
+    listWrapRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  }, [listOpen, filter, facets, query]);
 
   const openTab = useCallback((next: OverviewTab) => {
     setTab(next);
@@ -197,9 +212,17 @@ export function App({ report }: { report: LumynReport }) {
     <div className="flex min-h-full flex-col lg:h-full">
       <Header report={report} dark={dark} onToggleTheme={() => setDark((d) => !d)} />
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:min-h-0 lg:flex-1 lg:p-5">
-        <Summary report={report} filter={filter} onFilter={setFilter} compact={!!selected} />
+        <Summary
+          report={report}
+          filter={filter}
+          onFilter={(next) => {
+            setFilter(next);
+            revealList();
+          }}
+          compact={!!selected}
+        />
         <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
-          <div className="flex min-h-0 flex-col lg:h-auto">
+          <div ref={listWrapRef} className="flex min-h-0 scroll-mt-4 flex-col lg:h-auto">
             <TestList
               visible={visible}
               filter={filter}
@@ -243,20 +266,30 @@ export function App({ report }: { report: LumynReport }) {
                 onCategory={(category) => {
                   setFilter('all');
                   setFacets({ category });
+                  revealList();
                 }}
-                onTag={(tag) => setFacets({ tag })}
+                onTag={(tag) => {
+                  setFacets({ tag });
+                  revealList();
+                }}
                 onSpec={(path) => {
                   setFilter('all');
                   setQuery(path);
+                  revealList();
                 }}
-                onFeature={(feature) => setFacets({ feature })}
+                onFeature={(feature) => {
+                  setFacets({ feature });
+                  revealList();
+                }}
                 onGroup={(group) => {
                   setFilter('all');
                   setFacets({ group });
+                  revealList();
                 }}
                 onChange={(change) => {
                   setFilter('all');
                   setFacets({ change });
+                  revealList();
                 }}
               />
             )}

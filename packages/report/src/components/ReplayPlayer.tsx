@@ -67,35 +67,43 @@ export function ReplayPlayer({
     [clamp, onTime],
   );
 
-  const load = useCallback(async () => {
-    if (state === 'loading' || state === 'ready') return;
-    setState('loading');
-    try {
-      const { Replayer, events } = await loadReplay(replay);
-      const root = frameRef.current;
-      if (!root) return;
-      const player = new Replayer(events, { root, speed, mouseTail: false, showWarning: false, skipInactive: false });
-      playerRef.current = player;
-      const length = player.getMetaData().totalTime;
-      setTotal(length);
-      player.on('resize', (payload) => setSize(payload as { width: number; height: number }));
-      player.on('finish', () => {
-        setPlaying(false);
-        setTime(length);
-      });
-      const start = Math.min(Math.max(0, wantedRef.current ?? startAt ?? 0), length);
-      // A jump asked before the recording was loaded: same extra millisecond as in `show`.
-      player.pause(start > 0 ? start + 1 : 0);
-      setTime(start);
-      onTime?.(start);
-      setState('ready');
-    } catch (error) {
-      console.warn('[lumyn] Replay failed to load', error);
-      setState('error');
-    }
-    // `speed` and `onTime` are read once, when the player is created.
+  // `play`: the reader pressed the play button, so the recording plays once loaded. A jump from a step or a link
+  // loads it paused at that moment.
+  const load = useCallback(
+    async (play = false) => {
+      if (state === 'loading' || state === 'ready') return;
+      setState('loading');
+      try {
+        const { Replayer, events } = await loadReplay(replay);
+        const root = frameRef.current;
+        if (!root) return;
+        const player = new Replayer(events, { root, speed, mouseTail: false, showWarning: false, skipInactive: false });
+        playerRef.current = player;
+        const length = player.getMetaData().totalTime;
+        setTotal(length);
+        player.on('resize', (payload) => setSize(payload as { width: number; height: number }));
+        player.on('finish', () => {
+          setPlaying(false);
+          setTime(length);
+        });
+        const start = Math.min(Math.max(0, wantedRef.current ?? startAt ?? 0), length);
+        // A jump asked before the recording was loaded: same extra millisecond as in `show`.
+        if (play) {
+          player.play(start);
+          setPlaying(true);
+        } else player.pause(start > 0 ? start + 1 : 0);
+        setTime(start);
+        onTime?.(start);
+        setState('ready');
+      } catch (error) {
+        console.warn('[lumyn] Replay failed to load', error);
+        setState('error');
+      }
+    },
+    // `speed`, `startAt` and `onTime` are read once, when the player is created.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replay, state]);
+    [replay, state],
+  );
 
   // A jump asked from outside. Before the recording is loaded, it loads it and starts there.
   useEffect(() => {
@@ -197,7 +205,7 @@ export function ReplayPlayer({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm">
             {state === 'idle' && (
               <button
-                onClick={() => void load()}
+                onClick={() => void load(true)}
                 className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 font-medium text-white shadow-sm transition hover:bg-violet-700"
               >
                 <CirclePlay className="size-5" />

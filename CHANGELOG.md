@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.12.1...v0.13.0) (2026-12-18)
+
+
+### Features
+
+* **report:** export the run as PDF and CSV ([#31](https://github.com/laerteneto/lumyn-reporter/issues/31)) ([e59b885](https://github.com/laerteneto/lumyn-reporter/commit/e59b88521bfa21f9d7afc4bd34752ef2bf159f2a))
+
 ## [0.12.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.12.0...v0.12.1) (2026-12-18)
 
 

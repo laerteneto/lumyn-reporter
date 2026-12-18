@@ -33,6 +33,10 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   flaky, failed and skipped, each test counted once, so they always add up to the total), the pass rate and the
   duration, and the reasons behind the verdict. The rules are yours to set, and `lumyn gate` can fail the CI build
   on red.
+- A run you can share with people who will never open the report: the "Export" button gives you a summary in PDF (the
+  verdict, what changed and the main failures, normally in one or two pages) and every test in a CSV file for Excel or
+  Google Sheets. Both are made inside the HTML file, with no server and no account. See
+  [Exporting to PDF and CSV](packages/lumyn/README.md#exporting-to-pdf-and-csv).
 - Your test data stays where the tests ran. There is no account, no server and no AI service: the report is one
   HTML file you open with a double click, attach to a CI build or publish on GitHub Pages. Lumyn sends something
   only when you ask it to, like `lumyn comment` posting a summary on your pull request or the `git` history storage
@@ -127,24 +131,29 @@ runs tests in parallel across machines, and ReportPortal learns from the failure
 | A replay of the page of a failed test, inside the report                     |  ✅   |       ❌        |     ❌      |           🟡           |      ✅       |      ❌      |
 | Steps, requests and console on one timeline                                  |  ✅   |       ❌        |     ❌      |           🟡           |      🟡       |      ❌      |
 | A release verdict with quality gates you set                                 |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      🟡      |
+| A PDF summary and a spreadsheet of the tests, exported from the report       |  ✅   |       🟡        |     ❌      |           ❌           |      🟡       |      ✅      |
 | An accessibility target (WCAG 2.2 AA), checked by tests                      |  ✅   |       🟡        |     ❌      |           ❌           |      ❌       |      ❌      |
 
 ✅ yes · 🟡 partly, with limits or on a paid plan (see the notes) · ❌ no
 
 - Lumyn: the replay, the requests and the browser console come from Cypress and Playwright tests. Jest and Vitest
-  tests have no page to record. The contrast is measured by a browser test and the keyboard paths by others; no third
+  tests have no page to record. The PDF goes through the print window of the browser ("Save as PDF"), and the CSV
+  downloads directly. The contrast is measured by a browser test and the keyboard paths by others; no third
   party has audited the report (see [Accessibility](packages/lumyn/README.md#accessibility)).
 - Allure Report (3.34): the report is a folder that `allure open` serves from a local web server, and a single HTML
   file is [an option](https://allurereport.org/docs/v3/configure/). Flaky tests get
   [a mark, not a number](https://allurereport.org/docs/test-stability/). Failures are grouped
   [by error message](https://allurereport.org/docs/categories/), and named causes need rules you write. Playwright
   traces open in Playwright's online Trace Viewer. [Quality gates](https://allurereport.org/docs/quality-gate/) are
-  in Allure 3, not in Allure 2. It states no accessibility target, but its repository
+  in Allure 3, not in Allure 2. The tests export [as CSV](https://allurereport.org/docs/export-csv/), with a plugin in
+  the config or the `allure csv` command; we found no PDF export in its documentation or its code. It states no
+  accessibility target, but its repository
   [runs WCAG 2.2 AA checks](https://github.com/allure-framework/allure3/pull/919) on its Allure 2-style interface (not
   on the default one), and the default interface documents
   [keyboard navigation](https://github.com/allure-framework/allure3/blob/main/packages/web-awesome/README.md).
 - Mochawesome (8.1): a [reporter for Mocha](https://github.com/adamgruber/mochawesome), so it covers Mocha and
-  Cypress tests. The other features marked ❌ appear nowhere in its documentation; keyboard navigation is
+  Cypress tests. PDF export is [not planned](https://github.com/adamgruber/mochawesome/issues/176). The other
+  features marked ❌ appear nowhere in its documentation; keyboard navigation is
   [an open request](https://github.com/adamgruber/mochawesome-report-generator/issues/56).
 - Playwright HTML report (1.65): the list of tests opens from disk, but
   [traces need a local server](https://playwright.dev/docs/ci-intro#viewing-the-html-report)
@@ -152,7 +161,8 @@ runs tests in parallel across machines, and ReportPortal learns from the failure
   [marked as flaky](https://playwright.dev/docs/test-retries), with no score across runs. The replay of the page,
   the network and the console are in the [Trace Viewer](https://playwright.dev/docs/trace-viewer), which the report
   links to when tracing is on. Errors have a "Copy prompt" button for an AI assistant, like Lumyn's "Copy for AI".
-  The documentation says nothing about the accessibility of the report.
+  Neither PDF nor CSV is among the [built-in reporters](https://playwright.dev/docs/test-reporters). The
+  documentation says nothing about the accessibility of the report.
 - Cypress Cloud: a hosted service for Cypress tests. It needs an account and has
   [a free plan](https://www.cypress.io/pricing) with a monthly limit.
   [Flaky test analytics](https://docs.cypress.io/cloud/features/flaky-test-management) are on the paid plans. Errors
@@ -163,18 +173,22 @@ runs tests in parallel across machines, and ReportPortal learns from the failure
   console of the same moment. There is no public accessibility statement for Cypress Cloud itself
   ([Cypress Accessibility](https://www.cypress.io/accessibility) is a product that checks your application).
   [Run Checks](https://docs.cypress.io/cloud/features/checks) set limits on failed and flaky tests, and failing the
-  build on them takes a script of your own.
+  build on them takes a script of your own. The data of the charts downloads as CSV or Excel in
+  [Enterprise Reporting](https://docs.cypress.io/cloud/features/analytics/enterprise-reporting), on the Enterprise
+  plan, and that page mentions no PDF.
 - ReportPortal (26.1): open source, but it is
   [a server you host](https://reportportal.io/docs/installation-and-deployment/installation-steps/) with Docker or
   Kubernetes and user accounts, or a paid service. The flaky rate is in
   [a dashboard widget](https://reportportal.io/docs/dashboards-and-visualization/FlakyTestCasesTableTop50/) that
   lists the 50 most unstable tests. [Auto-analysis](https://reportportal.io/docs/analysis/AutoAnalysisOfLaunches/)
   gives a failure the defect type of similar failures your team has triaged before, not a cause or a fix.
-  [Quality gates](https://reportportal.io/docs/premium-features/) are a paid feature. It states no accessibility
+  [Quality gates](https://reportportal.io/docs/premium-features/) are a paid feature. A launch
+  [exports as PDF, XLS or HTML](https://github.com/reportportal/docs/blob/develop/versioned_docs/version-26.1/working-with-test-results/OperationsUnderLaunches.mdx#export-launches-reports).
+  It states no accessibility
   target; a 2026 change [made its greys meet contrast requirements](https://github.com/reportportal/service-ui/pull/5852).
 
-Checked on December 10, 2026 against the official documentation of each tool (the accessibility row and Test
-Replay on December 18, 2026). If something here is wrong or out of
+Checked on December 10, 2026 against the official documentation of each tool (the accessibility row, the
+export row and Test Replay on December 18, 2026). If something here is wrong or out of
 date, please [open an issue](https://github.com/laerteneto/lumyn-reporter/issues).
 
 ## Frameworks

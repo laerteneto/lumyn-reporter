@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { PrintSummary } from './components/PrintSummary';
 import { loadReport } from './data';
 import { I18nProvider } from './i18n';
 import './styles.css';
@@ -13,6 +14,7 @@ loadReport()
       <StrictMode>
         <I18nProvider>
           <App report={report} />
+          <PrintSummary report={report} />
         </I18nProvider>
       </StrictMode>,
     ),

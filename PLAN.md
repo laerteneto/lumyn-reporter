@@ -180,7 +180,9 @@ roadmap](#future-roadmap-no-date).
     severities are set with the `gates` option (4 adapters) or CLI flags. The adapters don't change the exit code of
     the tests: `lumyn gate` reads the report and exits with 1 on red (`--fail-on yellow` too), the same on every
     framework. _Done._
-14. Export to PDF / summary. _No date._
+14. Export to PDF and CSV. The Export button of the report gives a one or two page summary (the print window of the
+    browser, "Save as PDF") and a CSV file with one row per test. Both are made in the page, with no PDF library and
+    no server. _Done (Dec 2026)._
 15. Interface in pt-BR and en, light and dark theme. _Done._
 
 ### Collaboration
@@ -445,12 +447,6 @@ random with timeouts (timing). Like the failure pre-analysis, it would be fixed 
 A "top 10" of the tests that cost the most CI time: the slowest ones, the ones retried most often and the flaky ones
 whose retries add up over many runs. It shows where an hour of work saves the most minutes on every build. The
 history already has the durations and the retries, so it is mostly a new section in the Insights tab.
-
-### Export to PDF or a summary (item 14)
-
-A one or two page summary of a run (the traffic light, the health score, the counts, the failures with their likely
-cause) to attach to a release, send to a manager or keep for an audit, for people who will never open the full
-report. The browser can already print the report, but the result is not laid out for paper.
 
 ### `npx lumyn init` (item 22)
 

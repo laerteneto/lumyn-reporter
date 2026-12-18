@@ -1,5 +1,5 @@
-import { inQuarantine, type LumynGateReason, type LumynReport, type LumynTest } from '@lumyn/schema';
-import { useI18n } from '../i18n';
+import { inQuarantine, type LumynGateReason, type LumynQuality, type LumynReport, type LumynTest } from '@lumyn/schema';
+import { useI18n, type Dict } from '../i18n';
 import { cx } from '../utils';
 import type { ResultGroup } from './ResultBars';
 import { ProjectBadge } from './StatusBadge';
@@ -25,6 +25,25 @@ export const VERDICT_TONE: Record<string, { dot: string; box: string; text: stri
     text: 'text-rose-800 dark:text-rose-300',
   },
 };
+
+/** Why the run is not green, in words. Shared by the overview and the printed summary. */
+export function gateReasonText(reason: LumynGateReason, quality: LumynQuality, t: Dict): string {
+  switch (reason.rule) {
+    case 'blocking-failures':
+      return t.gateReasons.blocking(
+        reason.tests.length,
+        (quality.gates?.blockingSeverities ?? []).map((s) => t.severities[s] ?? s),
+      );
+    case 'spec-errors':
+      return t.gateReasons.specErrors(reason.specs.length);
+    case 'score':
+      return t.gateReasons.score(reason.score, reason.min);
+    case 'failures':
+      return t.gateReasons.failures(reason.count);
+    default:
+      return t.gateReasons.noTests;
+  }
+}
 
 /**
  * The Executive View: is the run ready for release, why not, the health score and which business features have
@@ -77,24 +96,6 @@ export function ExecutiveSummary({
   );
   const light = quality.status ? VERDICT_TONE[quality.status] : undefined;
 
-  const reasonText = (reason: LumynGateReason) => {
-    switch (reason.rule) {
-      case 'blocking-failures':
-        return t.gateReasons.blocking(
-          reason.tests.length,
-          (quality.gates?.blockingSeverities ?? []).map((s) => t.severities[s] ?? s),
-        );
-      case 'spec-errors':
-        return t.gateReasons.specErrors(reason.specs.length);
-      case 'score':
-        return t.gateReasons.score(reason.score, reason.min);
-      case 'failures':
-        return t.gateReasons.failures(reason.count);
-      default:
-        return t.gateReasons.noTests;
-    }
-  };
-
   const hasDetails =
     quality.reasons.length > 0 ||
     quarantined.length > 0 ||
@@ -121,7 +122,7 @@ export function ExecutiveSummary({
                   )}
                 />
                 <span className="min-w-0">
-                  {reasonText(reason)}
+                  {gateReasonText(reason, quality, t)}
                   {reason.rule === 'blocking-failures' && (
                     <span className="mt-1 flex flex-wrap gap-1.5">
                       {reason.tests.slice(0, 5).map((id) => (

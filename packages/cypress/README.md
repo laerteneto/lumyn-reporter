@@ -19,8 +19,8 @@ What you get:
 - retries shown as attempts, with flaky tests detected automatically;
 - the reason behind each failure in plain words (assertion, element not found, application error…);
 - severity, owner, description, links to issues and test cases, and your own attachments for each test;
-- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
-  [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure, a "Copy for AI" button and a summary of the run to export
+  as PDF or CSV, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - search, filters, links to any test and keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`);
 - English and Portuguese, light and dark theme, WCAG 2.2 AA contrast and full keyboard use (see
   [Accessibility](../lumyn/README.md#accessibility)).

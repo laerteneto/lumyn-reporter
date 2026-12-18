@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -243,15 +243,33 @@ function quarantineReport(): string {
   return pathToFileURL(join(out, 'index.html')).href;
 }
 
+/** Thirty failed tests, for the limits of the printed summary. */
+function manyFailuresReport(): string {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-many-'));
+  const tests = Array.from({ length: 30 }, (_, i) =>
+    makeTest('many.cy.js', `failure ${i + 1}`, {
+      status: 'failed',
+      severity: i === 29 ? 'blocker' : 'normal',
+      attempts: [failed(`expected ${i} to equal 25.4`)],
+    }),
+  );
+  const run = { runId: 'many', startedAt: 1_800_000_000_000, framework: 'cypress', browser: 'chrome' };
+  writeRun(join(root, 'results'), { ...run, specs: [{ path: 'many.cy.js', tests }] });
+  writeReport({ resultsDir: join(root, 'results'), outDir: join(root, 'report'), history: false });
+  return pathToFileURL(join(root, 'report', 'index.html')).href;
+}
+
 let suite: { url: string; totalId: string };
 let merged: string;
 let clean: string;
 let quarantined: string;
+let manyFailures: string;
 test.beforeAll(() => {
   suite = suiteReport();
   merged = mergedReport();
   clean = cleanReport();
   quarantined = quarantineReport();
+  manyFailures = manyFailuresReport();
 });
 
 /** The test list on the left, and the tests shown in it. */
@@ -578,6 +596,107 @@ test('remembers the theme and the language', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('exports every test as CSV, whatever the filter, in the language of the report', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  await page
+    .getByTestId('release-verdict')
+    .getByRole('button', { name: /Failed$/ })
+    .click();
+  const save = async (menuButton: string) => {
+    await page.getByRole('button', { name: menuButton, exact: true }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /CSV/ }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^shop-e2e-\d{4}-\d\d-\d\d\.csv$/);
+    return readFileSync(await download.path(), 'utf8')
+      .trimEnd()
+      .split('\r\n');
+  };
+
+  const rows = await save('Export');
+  expect(rows).toHaveLength(1 + TITLES.length);
+  expect(rows[0]).toContain('Result,Test,Suite,File');
+  expect(rows.find((row) => row.includes('calculates the cart total'))).toContain('Failed,');
+  // The menu closes by itself, and the focus goes back to its button.
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: /CSV/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'pt', exact: true }).click();
+  expect((await save('Exportar'))[0]).toContain('Resultado;Teste;Suíte;Arquivo');
+  expect(errors).toEqual([]);
+});
+
+test('closes the export menu with Escape or a click outside, and leaves the open test alone', async ({ page }) => {
+  await page.goto(`${suite.url}#/test/${suite.totalId}`);
+  const button = page.getByRole('button', { name: 'Export', exact: true });
+  const pdf = page.getByRole('button', { name: /^Summary in PDF/ });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(pdf).toBeVisible();
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), theme === 'dark');
+    expect(await lowContrastText(page), theme).toEqual([]);
+  }
+  await pdf.focus();
+  await page.keyboard.press('Escape');
+  await expect(pdf).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText('calculates the cart total');
+
+  await button.click();
+  await page.getByRole('main').getByRole('heading', { level: 2 }).click();
+  await expect(pdf).toHaveCount(0);
+});
+
+test('prints a summary of the run instead of the interface', async ({ page }) => {
+  const errors = watchErrors(page);
+  // The print dialog would block the test: note the title it would get, which becomes the name of the PDF.
+  await page.addInitScript(() => {
+    window.print = () => {
+      document.body.dataset.printed = document.title;
+      window.dispatchEvent(new Event('afterprint'));
+    };
+    localStorage.setItem('lumyn:theme', 'dark');
+  });
+  await page.goto(quarantined);
+  const summary = page.getByTestId('print-summary');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(summary).toBeHidden();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: /^Summary in PDF/ }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-printed', /^shop-e2e-\d{4}-\d\d-\d\d$/);
+  await expect(page).toHaveTitle('Shop E2E · Lumyn');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(summary).toBeVisible();
+  await expect(page.getByRole('banner')).toBeHidden();
+  await expect(page.getByRole('main')).toBeHidden();
+  await expect(summary).toContainText('2 tests failed (1 in quarantine)');
+  // The failure in quarantine is listed apart, with its reason.
+  await expect(summary.getByRole('listitem').filter({ hasText: 'calculates the cart total' })).toHaveCount(1);
+  await expect(summary.getByRole('listitem').filter({ hasText: 'lists users' })).toContainText('Admin API bug');
+  // On white paper, whatever the theme.
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await lowContrastText(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('keeps the printed summary at two pages when many tests fail', async ({ page, browserName }) => {
+  await page.goto(manyFailures);
+  await page.emulateMedia({ media: 'print' });
+  const summary = page.getByTestId('print-summary');
+  await expect(summary.getByText(/^failure \d+$/)).toHaveCount(10);
+  // The most severe first, even if it is the last one of the file.
+  await expect(summary.getByText(/^failure \d+$/).first()).toHaveText('failure 30');
+  await expect(summary).toContainText('And 20 more, in the full report.');
+  // Only Chromium can write a PDF from a test.
+  if (browserName !== 'chromium') return;
+  const pdf = (await page.pdf({ format: 'A4', preferCSSPageSize: true })).toString('latin1');
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+});
+
 test('shows who owns a test, its attempts, its screenshot, its attachment and the stack', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(`${suite.url}#/test/${suite.totalId}`);
@@ -712,6 +831,12 @@ test.describe('on a narrow screen', () => {
       .locator('button[aria-pressed]')
       .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
+    // The export menu fits too, opened from its icon.
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    for (const name of [/^Summary in PDF/, /^All tests in CSV/]) {
+      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press('Escape');
     // The overview comes right after the verdict: the list is one bar until the reader unfolds it.
     await expect(page.getByRole('tablist')).toBeInViewport();
     const bar = list(page).getByRole('button', { name: /^Tests/ });

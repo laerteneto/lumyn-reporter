@@ -48,9 +48,16 @@ export function watchErrors(page: Page): string[] {
  * Visible text below WCAG 2.2 AA contrast (4.5:1, or 3:1 for large text) on the page as it is now. The background is
  * worked out by stacking the backgrounds of the ancestors, so translucent tints count. Text hidden from everyone,
  * screen-reader-only text, disabled controls, code blocks (always dark) and frames (the recorded page) are skipped.
+ * Colours change with a short transition, so it waits for the running ones to end: a fixed wait is too short on a
+ * slow machine.
  */
 export function lowContrastText(page: Page): Promise<Array<{ text: string; ratio: number }>> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // One transition can start another (a colour inherited from the parent), so look again until none is left.
+    const transitions = () => document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    for (let running = transitions(); running.length > 0; running = transitions()) {
+      await Promise.allSettled(running.map((animation) => animation.finished));
+    }
     const canvas = document.createElement('canvas').getContext('2d')!;
     const rgba = (color: string): number[] => {
       canvas.clearRect(0, 0, 1, 1);

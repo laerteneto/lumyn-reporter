@@ -211,7 +211,7 @@ export function App({ report }: { report: LumynReport }) {
   }, [flatVisible, selectedId, select]);
 
   return (
-    <div className="flex min-h-full flex-col lg:h-full">
+    <div className="flex min-h-full flex-col lg:h-full print:hidden">
       {/* For keyboard users: straight to the details, past the header, the summary and the test list. */}
       <button
         type="button"

@@ -110,6 +110,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   - Keyboard: one tab stop for the whole test list (arrows and `j`/`k` move, the focus follows the selection), a
     "Skip to the details" link first, the overview tabs follow the WAI-ARIA tabs pattern, and focus moves to an
     opened test's title and back to the tab on close.
+  - "Export" in the header (`ExportMenu.tsx`, Dec 2026, item 14 of PLAN.md): "Summary in PDF" calls `window.print()`
+    and "All tests in CSV" downloads a file (`export.ts`). The user chose the browser's print window over a PDF
+    library in every report (simpler and lighter; the cost is one more click). `PrintSummary.tsx`, next to `App` in
+    `main.tsx`, is what any print of the page gives: always light, 10 tests per list, only the likely cause (the
+    suggested fix points at things that are not on paper). The CSV follows the language, uses `;` in Portuguese and
+    neutralizes cells that would run as formulas. Its columns are listed in the `@lumyn/core` README.
   - The header shows when the tests ran; the generation date only when the report was generated later.
   - Accessibility is a documented selling point (the "Accessibility" section of the `@lumyn/core` README, WCAG 2.2
     AA). Keep what it says true: the contrast is guarded by a browser test (`lowContrastText` in
@@ -198,7 +204,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 217 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 224 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a

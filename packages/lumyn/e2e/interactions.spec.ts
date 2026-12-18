@@ -444,9 +444,12 @@ test('keeps the keyboard focus where the reader is', async ({ page, browserName 
   // The first Tab reaches a link that skips the header, the summary and the list. (Safari only tabs to buttons
   // with an option turned on, like WebKit here: there the link is focused directly.)
   const skip = page.getByRole('button', { name: 'Skip to the details' });
+  // Out of sight until it has the focus, then on screen.
+  await expect(skip).not.toBeInViewport();
   if (browserName === 'webkit') await skip.focus();
   else await page.keyboard.press('Tab');
   await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(main).toBeFocused();
   // The whole list of tests is one tab stop.

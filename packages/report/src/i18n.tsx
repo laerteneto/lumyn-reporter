@@ -131,7 +131,9 @@ const ptHint: HintText = (hint) => {
     case 'never-passed':
       return {
         cause: `Falhou em todas as ${count} execuções do histórico.`,
-        fix: 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
+        fix: hint.inApp
+          ? 'A aplicação falhou aqui em todas essas execuções, então o teste está fazendo o trabalho dele. Trate como bug do produto: abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção, para que ele pare de esconder falhas novas.'
+          : 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
       };
     case 'unstable': {
       const retried = hint.retried ? 'Falhou e depois passou numa nova tentativa, então a falha vai e volta.' : '';

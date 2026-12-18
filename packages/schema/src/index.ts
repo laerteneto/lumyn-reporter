@@ -310,6 +310,11 @@ export interface LumynFailureHint {
   since?: number;
   /** `unstable`: the test passed on a retry in this run. */
   retried?: boolean;
+  /**
+   * `never-passed`: the cause found in the error is in the application (an uncaught exception, a server error), so
+   * the test is doing its job and the advice is about the product bug, not about removing the test.
+   */
+  inApp?: boolean;
 }
 
 /** Metadata an adapter can attach to a test (from annotations, commands, labels…). */

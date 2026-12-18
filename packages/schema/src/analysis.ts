@@ -136,7 +136,9 @@ export function hintText(hint: LumynFailureHint): { cause: string; fix: string }
     case 'never-passed':
       return {
         cause: `It failed in every one of the ${count} runs in the history.`,
-        fix: 'It may have been broken for a long time, or it tests something that no longer exists. Fix it or remove it, so it stops hiding new failures.',
+        fix: hint.inApp
+          ? 'The application has failed here in all those runs, so the test is doing its job. Treat it as a product bug: open an issue, or put the test in quarantine with the kind "product" until the fix, so it stops hiding new failures.'
+          : 'It may have been broken for a long time, or it tests something that no longer exists. Fix it or remove it, so it stops hiding new failures.',
       };
     case 'unstable': {
       const retried = hint.retried ? 'It failed, then passed on a retry, so the failure comes and goes.' : '';

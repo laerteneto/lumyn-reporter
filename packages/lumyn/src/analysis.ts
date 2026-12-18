@@ -272,6 +272,9 @@ export function causeHint(attempt: LumynAttempt): LumynFailureHint | undefined {
   return undefined;
 }
 
+/** Causes found in the application, not in the test: an uncaught exception or a server error. */
+const APP_CAUSES = new Set<LumynFailureHint['rule']>(['app-exception', 'server-error']);
+
 /** Failing in the last runs: since when (`failing-since`), or in every run of the history (`never-passed`). */
 function historyHint(results: Array<LumynHistoryResult | null>, report: LumynReport): LumynFailureHint | undefined {
   let streak = 0;
@@ -336,7 +339,9 @@ function testHints(
   const history = report.history?.tests[test.id];
   if (history) {
     const since = historyHint(history.results, report);
-    if (since) hints.push(since);
+    // When the error points at the application, "remove the test" is the wrong advice for a test that never passed.
+    if (since?.rule === 'never-passed' && cause && APP_CAUSES.has(cause.rule)) hints.push({ ...since, inApp: true });
+    else if (since) hints.push(since);
     if (history.flakyScore >= UNSTABLE_SCORE) {
       hints.push({ rule: 'unstable', count: Math.round(history.flakyScore * 100) });
     }

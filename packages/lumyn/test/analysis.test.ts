@@ -356,10 +356,12 @@ describe('analyzeFailures: context from the rest of the report', () => {
     expect(everywhere.specs[0].tests[0].analysis?.map((h) => h.rule)).not.toContain('browser-only');
   });
 
-  function withHistory(results: Array<LumynHistoryResult | null>, flakyScore = 0): LumynReport {
-    const report = reportWith(
-      spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [notFoundAttempt()] })]),
-    );
+  function withHistory(
+    results: Array<LumynHistoryResult | null>,
+    flakyScore = 0,
+    attempt: LumynAttempt = notFoundAttempt(),
+  ): LumynReport {
+    const report = reportWith(spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [attempt] })]));
     const id = report.specs[0].tests[0].id;
     report.history = {
       runs: results.map((_, i) => ({
@@ -395,6 +397,22 @@ describe('analyzeFailures: context from the rest of the report', () => {
     expect(hintText(newFailure.find((h) => h.rule === 'failing-since')!).cause).toBe(
       'It started failing in this run, commit commit2: it passed the last time it ran.',
     );
+  });
+
+  it('does not advise removing a test that never passed when the application is what fails', () => {
+    const appError = failed('expected the order to be placed', {
+      console: [appConsole("TypeError: Cannot read properties of undefined (reading 'rate')", { source: 'exception' })],
+    });
+    const hints = withHistory([fail, fail, fail], 0, appError).specs[0].tests[0].analysis!;
+    expect(hints.map((h) => h.rule)).toEqual(['app-exception', 'never-passed']);
+    const neverPassed = hints.find((h) => h.rule === 'never-passed')!;
+    expect(neverPassed.inApp).toBe(true);
+    expect(hintText(neverPassed).fix).toContain('product bug');
+    expect(hintText(neverPassed).fix).not.toContain('remove');
+    // A test that fails on its own (an element not found) can still be the thing to fix or remove.
+    const own = withHistory([fail, fail, fail]).specs[0].tests[0].analysis!.find((h) => h.rule === 'never-passed')!;
+    expect(own.inApp).toBeUndefined();
+    expect(hintText(own).fix).toContain('Fix it or remove it');
   });
 
   it('flags a test that never passed, and one that is unstable in the history', () => {

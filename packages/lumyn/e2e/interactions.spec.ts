@@ -194,13 +194,60 @@ function cleanReport(): string {
   return pathToFileURL(join(out, 'index.html')).href;
 }
 
+/**
+ * Two runs where one failure is in quarantine (a known product bug) and another is not: both fail in both runs, so
+ * the comparison says "still failing" for the two of them.
+ */
+function quarantineReport(): string {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
+  const out = join(root, 'report');
+  for (const [runId, startedAt] of [
+    ['run-1', 1_800_000_000_000],
+    ['run-2', 1_800_000_600_000],
+  ] as const) {
+    const specs = [
+      {
+        path: 'cart.cy.js',
+        tests: [
+          makeTest('cart.cy.js', 'adds a product'),
+          makeTest('cart.cy.js', 'calculates the cart total', {
+            status: 'failed',
+            attempts: [failed('expected 27.1 to equal 25.4')],
+          }),
+        ],
+      },
+      {
+        path: 'admin.cy.js',
+        tests: [
+          makeTest('admin.cy.js', 'lists users', {
+            status: 'failed',
+            attempts: [
+              failed('Timed out retrying after 4000ms: Expected to find element: `#users`, but never found it.'),
+            ],
+          }),
+        ],
+      },
+    ];
+    writeRun(join(root, runId), { runId, startedAt, framework: 'cypress', browser: 'chrome', specs });
+    writeReport({
+      resultsDir: join(root, runId),
+      outDir: out,
+      history: { storage: 'local', path: join(root, 'history.json') },
+      quarantine: [{ file: 'admin.cy.js', test: 'Shop › lists users', reason: 'Admin API bug', kind: 'product' }],
+    });
+  }
+  return pathToFileURL(join(out, 'index.html')).href;
+}
+
 let suite: { url: string; totalId: string };
 let merged: string;
 let clean: string;
+let quarantined: string;
 test.beforeAll(() => {
   suite = suiteReport();
   merged = mergedReport();
   clean = cleanReport();
+  quarantined = quarantineReport();
 });
 
 /** The test list on the left, and the tests shown in it. */
@@ -420,6 +467,42 @@ test('keeps the keyboard focus where the reader is', async ({ page }) => {
   await page.keyboard.press('j');
   await expect(list.locator('[aria-current="true"]')).toContainText('calculates the cart total');
   await expect(list.locator('[aria-current="true"]')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('shows a failure in quarantine the same way everywhere, and keeps it out of the counts that matter', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto(quarantined);
+  const main = page.getByRole('main');
+
+  // The top: two failures, one of them known; the four numbers add up to the three tests.
+  const verdict = page.getByTestId('release-verdict');
+  await expect(verdict).toContainText('2 tests failed (1 in quarantine)');
+  await expect(verdict.getByRole('button', { name: /Passed$/ })).toContainText('1');
+  await expect(verdict.getByRole('button', { name: /Failed$/ })).toContainText('2');
+
+  // The test list: grey, marked, announced as in quarantine, and not in the red count of its file.
+  const row = list(page).getByRole('button', { name: /lists users/ });
+  await expect(row.getByTestId('quarantine-badge')).toBeVisible();
+  await expect(row).toContainText('Failed (quarantine)');
+  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveText(/^admin\.cy\.js\s*1$/);
+
+  // The overview: the number on the tab counts only the failure that matters, and the known one is listed last.
+  await expect(page.getByRole('tab', { name: /Overview/ })).toContainText('1');
+  await expect(page.getByLabel('1 failure that counts for the release')).toBeVisible();
+  const failures = main
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: /cart total|lists users/ }) });
+  await expect(failures.last()).toContainText('lists users');
+  await expect(page.getByTestId('run-changes')).toContainText('2Still failing(1 in quarantine)');
+
+  // The Run tab: the file whose only failure is in quarantine has no red failure.
+  await page.getByRole('tab', { name: 'Run' }).click();
+  const adminRow = main.getByRole('row', { name: /admin\.cy\.js/ });
+  await expect(adminRow).toContainText('1 in quarantine');
+  await expect(adminRow.locator('.text-rose-700')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

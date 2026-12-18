@@ -51,11 +51,12 @@ function FacetSelect({
     <select
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value || undefined)}
+      aria-label={placeholder}
       className={cx(
-        'min-w-[45%] flex-1 rounded-lg border bg-white px-2 py-1 text-xs outline-none transition focus:ring-2 focus:ring-violet-400/30 dark:bg-slate-950',
+        'min-w-[45%] flex-1 rounded-lg border bg-white px-2 py-1 text-xs transition dark:bg-slate-950',
         value
           ? 'border-violet-400 text-violet-700 dark:border-violet-500 dark:text-violet-300'
-          : 'border-slate-200 text-slate-500 dark:border-slate-800',
+          : 'border-slate-200 text-muted dark:border-slate-800',
       )}
     >
       <option value="">{placeholder}</option>
@@ -103,8 +104,14 @@ export function TestList({
     options.projects.length > 1 ||
     options.categories.length > 0;
 
+  const listRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    selectedRef.current?.scrollIntoView({ block: 'nearest' });
+    const row = selectedRef.current;
+    row?.scrollIntoView({ block: 'nearest' });
+    // j / k move the selection: when the keyboard focus is on another row of the list, it follows.
+    if (row && listRef.current?.contains(document.activeElement) && document.activeElement !== row) {
+      row.focus({ preventScroll: true });
+    }
   }, [selectedId]);
 
   const toggle = (id: string) =>
@@ -125,27 +132,30 @@ export function TestList({
   ];
 
   return (
-    <aside className="card flex min-h-0 flex-col overflow-hidden">
+    <aside data-test-list className="card flex min-h-0 flex-col overflow-hidden">
       <div className="space-y-3 border-b border-slate-200/80 p-3 dark:border-slate-800">
         <div className="flex gap-2">
           <label className="relative block min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
             <input
               ref={searchRef}
               value={query}
               onChange={(e) => onQuery(e.target.value)}
               placeholder={t.search}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-400/20 dark:border-slate-800 dark:bg-slate-950 dark:focus:border-violet-500"
+              aria-label={t.search}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-sm transition placeholder:text-subtle focus:border-violet-400 focus:bg-white focus-visible:outline-offset-0 dark:border-slate-800 dark:bg-slate-950 dark:focus:border-violet-500 dark:focus:bg-slate-900"
             />
             {query ? (
               <button
                 onClick={() => onQuery('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+                aria-label={t.clearSearch}
+                title={t.clearSearch}
+                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-slate-700 dark:hover:text-slate-200"
               >
                 <X className="size-4" />
               </button>
             ) : (
-              <kbd className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[10px] text-slate-400 dark:border-slate-700">
+              <kbd className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-slate-200 px-1.5 font-mono text-[11px] text-subtle dark:border-slate-700">
                 /
               </kbd>
             )}
@@ -166,7 +176,7 @@ export function TestList({
               <SlidersHorizontal className="size-3.5" />
               {t.filters}
               {activeFacets > 0 && (
-                <span className="rounded-full bg-violet-600 px-1.5 text-[10px] leading-4 text-white tabular-nums">
+                <span className="rounded-full bg-violet-600 px-1.5 text-[11px] leading-4 text-white tabular-nums">
                   {activeFacets}
                 </span>
               )}
@@ -178,11 +188,12 @@ export function TestList({
             <button
               key={f.key}
               onClick={() => onFilter(f.key)}
+              aria-pressed={filter === f.key}
               className={cx(
                 'rounded-full px-2.5 py-1 text-xs font-medium transition',
                 filter === f.key
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+                  : 'text-muted hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
               )}
             >
               {f.label}
@@ -247,9 +258,9 @@ export function TestList({
         )}
       </div>
 
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
+      <div ref={listRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
         {visible.length === 0 && (
-          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-sm text-slate-500">
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-sm text-muted">
             <Search className="size-6 text-slate-300" />
             {t.noResults}
             <button
@@ -271,21 +282,20 @@ export function TestList({
             <div key={spec.id} className="mb-1">
               <button
                 onClick={() => toggle(spec.id)}
+                aria-expanded={!isCollapsed}
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50"
                 title={spec.relativePath}
               >
-                <ChevronRight
-                  className={cx('size-3.5 shrink-0 text-slate-400 transition', !isCollapsed && 'rotate-90')}
-                />
-                <FileCode2 className="size-3.5 shrink-0 text-slate-400" />
+                <ChevronRight className={cx('size-3.5 shrink-0 text-subtle transition', !isCollapsed && 'rotate-90')} />
+                <FileCode2 className="size-3.5 shrink-0 text-subtle" />
                 <span className="min-w-0 flex-1 truncate">{spec.relativePath}</span>
                 {spec.project && <ProjectBadge project={spec.project} />}
                 {failed > 0 && (
-                  <span className="rounded-full bg-rose-100 px-1.5 text-[10px] text-rose-700 dark:bg-rose-500/15 dark:text-rose-400">
+                  <span className="rounded-full bg-rose-100 px-1.5 text-[11px] text-rose-700 dark:bg-rose-500/15 dark:text-rose-400">
                     {failed}
                   </span>
                 )}
-                <span className="text-[10px] font-normal text-slate-400 tabular-nums">{spec.tests.length}</span>
+                <span className="text-[11px] font-normal text-subtle tabular-nums">{spec.tests.length}</span>
               </button>
               {!isCollapsed && (
                 <ul className="mt-0.5 space-y-px pl-3">
@@ -297,6 +307,7 @@ export function TestList({
                         <button
                           ref={selected ? selectedRef : undefined}
                           onClick={() => onSelect(test.id)}
+                          aria-current={selected ? 'true' : undefined}
                           className={cx(
                             'flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition',
                             selected
@@ -312,7 +323,7 @@ export function TestList({
                               {changes[test.id] && t.changeBadge[changes[test.id]!] && (
                                 <span
                                   className={cx(
-                                    'shrink-0 rounded px-1 text-[10px] font-medium',
+                                    'shrink-0 rounded px-1 text-[11px] font-medium',
                                     changes[test.id] === 'fixed'
                                       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                                       : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
@@ -322,9 +333,9 @@ export function TestList({
                                 </span>
                               )}
                             </span>
-                            {parents && <span className="block truncate text-xs text-slate-400">{parents}</span>}
+                            {parents && <span className="block truncate text-xs text-subtle">{parents}</span>}
                           </span>
-                          <span className="mt-0.5 shrink-0 text-[11px] text-slate-400 tabular-nums">
+                          <span className="mt-0.5 shrink-0 text-[11px] text-subtle tabular-nums">
                             {test.durationMs > 0 ? formatDuration(test.durationMs) : ''}
                           </span>
                         </button>
@@ -337,7 +348,7 @@ export function TestList({
           );
         })}
       </div>
-      <div className="border-t border-slate-200/80 px-3 py-2 text-[11px] text-slate-400 dark:border-slate-800">
+      <div className="border-t border-slate-200/80 px-3 py-2 text-xs text-subtle dark:border-slate-800">
         {t.selectHint}
       </div>
     </aside>

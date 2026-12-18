@@ -48,7 +48,7 @@ export function Header({
         <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-800" />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{report.title}</h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {t.generatedAt} {formatDate(report.generatedAt, locale)}
           </p>
         </div>
@@ -73,6 +73,7 @@ export function Header({
         </div>
         <div className="flex items-center gap-1">
           <div
+            role="group"
             className="flex rounded-lg border border-slate-200 p-0.5 text-xs dark:border-slate-800"
             aria-label={t.language}
           >
@@ -80,11 +81,12 @@ export function Header({
               <button
                 key={l}
                 onClick={() => setLocale(l)}
+                aria-pressed={locale === l}
                 className={
                   'rounded-md px-2 py-1 font-medium uppercase transition ' +
                   (locale === l
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200')
+                    : 'text-muted hover:text-slate-800 dark:hover:text-slate-200')
                 }
               >
                 {l}
@@ -93,7 +95,7 @@ export function Header({
           </div>
           <button
             onClick={onToggleTheme}
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label={t.theme}
             title={t.theme}
           >

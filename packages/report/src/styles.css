@@ -8,6 +8,25 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/*
+ * Secondary text colors. Both pass WCAG 2.2 AA (4.5:1) on every surface the report uses, the tinted ones (rose-50,
+ * violet-50, slate-100) and the dark cards (slate-800/900) included: `muted` for labels and metadata, `subtle` for
+ * the least important text (durations, counts, hints). Never use slate-400/500 for text directly.
+ */
+:root {
+  --lumyn-muted: #45556c; /* slate-600 */
+  --lumyn-subtle: #56667e;
+}
+.dark {
+  --lumyn-muted: #90a1b9; /* slate-400 */
+  --lumyn-subtle: #8293ad;
+}
+
+@theme inline {
+  --color-muted: var(--lumyn-muted);
+  --color-subtle: var(--lumyn-subtle);
+}
+
 @layer base {
   html,
   body,
@@ -19,6 +38,10 @@
   }
   ::selection {
     @apply bg-violet-500/25;
+  }
+  /* One visible keyboard focus ring for every control (WCAG 2.4.7 / 2.4.11). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-violet-600 dark:outline-violet-400;
   }
 }
 

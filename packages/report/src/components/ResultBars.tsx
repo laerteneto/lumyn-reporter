@@ -23,7 +23,7 @@ export function ResultBars({ groups, onSelect }: { groups: ResultGroup[]; onSele
             >
               <span className="flex items-center justify-between gap-3 text-xs">
                 <span className="min-w-0 truncate font-medium text-violet-700 dark:text-violet-300">{group.label}</span>
-                <span className="shrink-0 tabular-nums text-slate-500">
+                <span className="shrink-0 tabular-nums text-muted">
                   {group.passed}/{total - group.other}
                 </span>
               </span>

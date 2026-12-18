@@ -377,6 +377,43 @@ test('moves between tests with j and k, and closes a test with Escape', async ({
   expect(errors).toEqual([]);
 });
 
+test('keeps the keyboard focus where the reader is', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const main = page.getByRole('main');
+  const tab = (name: string) => main.getByRole('tab', { name });
+  await expect(page.getByRole('tablist')).toBeVisible();
+
+  // The overview tabs move with the arrow keys, Home and End.
+  await tab('Overview').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Insights')).toBeFocused();
+  await expect(tab('Insights')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('End');
+  await expect(tab('Run')).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(tab('Overview')).toBeFocused();
+
+  // A failure opened from the overview takes the focus to its title; Escape brings it back to the tab.
+  await main
+    .getByRole('button', { name: /calculates the cart total/ })
+    .first()
+    .click();
+  await expect(main.getByRole('heading', { level: 2 })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tab('Overview')).toBeFocused();
+
+  // In the list, j and k take the keyboard focus along with the selection. (Reached with the keyboard: Safari does
+  // not focus a button on click, so there the focus is not in the list and stays where it is.)
+  const list = page.getByRole('complementary');
+  await list.getByRole('button', { name: /adds a product/ }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('j');
+  await expect(list.locator('[aria-current="true"]')).toContainText('calculates the cart total');
+  await expect(list.locator('[aria-current="true"]')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test('remembers the theme and the language', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);

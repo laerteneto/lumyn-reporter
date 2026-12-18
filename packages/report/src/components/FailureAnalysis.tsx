@@ -12,7 +12,7 @@ export function FailureAnalysis({ hints }: { hints: LumynFailureHint[] }) {
       className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-500/5"
     >
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-        <Lightbulb className="size-4 text-amber-500" />
+        <Lightbulb className="size-4 text-amber-600" />
         {t.likelyCause}
       </h3>
       <ul className="space-y-3">
@@ -33,7 +33,7 @@ export function FailureAnalysis({ hints }: { hints: LumynFailureHint[] }) {
                 {cause}
               </p>
               <p className="flex items-start gap-1.5 leading-relaxed text-slate-600 dark:text-slate-400">
-                <Wrench className="mt-1 size-3.5 shrink-0 text-slate-400" />
+                <Wrench className="mt-1 size-3.5 shrink-0 text-subtle" />
                 <span>
                   <span className="font-medium text-slate-700 dark:text-slate-300">{t.suggestedFix}:</span> {fix}
                 </span>

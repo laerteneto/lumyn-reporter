@@ -42,13 +42,16 @@ export function CopyButton({
       aria-label={iconOnly ? title : undefined}
       data-testid={testId}
       className={cx(
-        'inline-flex items-center gap-1 rounded-md text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
-        iconOnly ? 'p-1' : 'px-2 py-1',
+        'inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+        iconOnly ? 'p-[5px]' : 'px-2 py-1',
         className,
       )}
     >
-      {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+      {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
       {!iconOnly && (copied ? t.copied : (label ?? t.copy))}
+      <span role="status" className="sr-only">
+        {copied ? t.copied : ''}
+      </span>
     </button>
   );
 }

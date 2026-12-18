@@ -28,13 +28,13 @@ import { RichText } from './RichText';
 function StepIcon({ state }: { state: LumynStep['state'] }) {
   switch (state) {
     case 'passed':
-      return <CheckCircle2 className="size-4 text-emerald-500" />;
+      return <CheckCircle2 className="size-4 text-emerald-600" />;
     case 'failed':
       return <XCircle className="size-4 text-rose-500" />;
     case 'warned':
-      return <TriangleAlert className="size-4 text-amber-500" />;
+      return <TriangleAlert className="size-4 text-amber-600" />;
     default:
-      return <CircleDashed className="size-4 text-slate-400" />;
+      return <CircleDashed className="size-4 text-subtle" />;
   }
 }
 
@@ -95,11 +95,11 @@ function StepRow({
       )}
       title={offsetLabel(item.offsetMs) || undefined}
     >
-      <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-[11px] text-slate-400 tabular-nums">
+      <span className="w-6 shrink-0 pt-0.5 text-right font-mono text-[11px] text-subtle tabular-nums">
         {number ?? ''}
       </span>
       <span className="pt-0.5">
-        {system ? <Globe className="size-4 text-slate-400" /> : <StepIcon state={step.state} />}
+        {system ? <Globe className="size-4 text-subtle" /> : <StepIcon state={step.state} />}
       </span>
       <span
         className={cx('min-w-0 flex-1', step.kind === 'child' && 'pl-4')}
@@ -109,7 +109,7 @@ function StepRow({
           className={cx(
             BADGE,
             system
-              ? 'text-slate-400'
+              ? 'text-subtle'
               : step.name === 'assert'
                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                 : step.name === 'step'
@@ -122,16 +122,16 @@ function StepRow({
         </span>
         <RichText
           text={step.message}
-          className={cx('break-words', system ? 'text-slate-400 italic' : 'text-slate-700 dark:text-slate-300')}
+          className={cx('break-words', system ? 'text-subtle italic' : 'text-slate-700 dark:text-slate-300')}
         />
         {step.error && step.state === 'failed' && (
-          <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
+          <span className="mt-1 block text-xs text-rose-700 dark:text-rose-400">
             <RichText text={step.error} />
           </span>
         )}
       </span>
       {actions}
-      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
+      <span className="shrink-0 pt-0.5 text-[11px] text-subtle tabular-nums">
         {step.durationMs != null && step.durationMs > 0 ? formatDuration(step.durationMs) : ''}
       </span>
     </li>
@@ -168,7 +168,7 @@ function RequestRow({ item, actions, active }: { item: Extract<TimelineItem, { k
     >
       <span className="w-6 shrink-0" />
       <span className="pt-0.5">
-        <ArrowLeftRight className={cx('size-4', failed ? 'text-rose-500' : 'text-sky-500')} />
+        <ArrowLeftRight className={cx('size-4', failed ? 'text-rose-500' : 'text-sky-600')} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={cx(BADGE, 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300')}>
@@ -188,23 +188,23 @@ function RequestRow({ item, actions, active }: { item: Extract<TimelineItem, { k
           {request.status ?? (waiting ? t.requestNoAnswer : t.requestFailed)}
         </span>
         <span className="font-mono text-xs break-all">
-          <span className="text-slate-400">{host}</span>
+          <span className="text-subtle">{host}</span>
           <span className="text-slate-700 dark:text-slate-300">{path}</span>
         </span>
         {request.stubbed && (
           <span
-            className="ml-2 rounded bg-slate-100 px-1.5 py-px text-[11px] text-slate-500 dark:bg-slate-800"
+            className="ml-2 rounded bg-slate-100 px-1.5 py-px text-[11px] text-muted dark:bg-slate-800"
             title={t.requestStubbedHint}
           >
             {t.requestStubbed}
           </span>
         )}
         {request.error && (
-          <span className="mt-1 block text-xs break-words text-rose-600 dark:text-rose-400">{request.error}</span>
+          <span className="mt-1 block text-xs break-words text-rose-700 dark:text-rose-400">{request.error}</span>
         )}
       </span>
       {actions}
-      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">
+      <span className="shrink-0 pt-0.5 text-[11px] text-subtle tabular-nums">
         {request.durationMs != null && request.durationMs > 0 ? formatDuration(request.durationMs) : ''}
       </span>
     </li>
@@ -227,7 +227,7 @@ function ConsoleRow({ item, actions, active }: { item: Extract<TimelineItem, { k
     >
       <span className="w-6 shrink-0" />
       <span className="pt-0.5">
-        <Terminal className={cx('size-4', error ? 'text-rose-500' : 'text-amber-500')} />
+        <Terminal className={cx('size-4', error ? 'text-rose-500' : 'text-amber-600')} />
       </span>
       <span
         className={cx(
@@ -241,7 +241,7 @@ function ConsoleRow({ item, actions, active }: { item: Extract<TimelineItem, { k
         <span className="break-words whitespace-pre-wrap">{entry.message}</span>
       </span>
       {actions}
-      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-subtle tabular-nums">{offsetLabel(item.offsetMs)}</span>
     </li>
   );
 }
@@ -265,7 +265,7 @@ function ScreenshotRow({
     >
       <span className="w-6 shrink-0" />
       <span className="pt-0.5">
-        <Camera className="size-4 text-slate-400" />
+        <Camera className="size-4 text-subtle" />
       </span>
       <span className="min-w-0 flex-1">
         <span className={cx(BADGE, 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}>
@@ -285,7 +285,7 @@ function ScreenshotRow({
         </button>
       </span>
       {actions}
-      <span className="shrink-0 pt-0.5 text-[11px] text-slate-400 tabular-nums">{offsetLabel(item.offsetMs)}</span>
+      <span className="shrink-0 pt-0.5 text-[11px] text-subtle tabular-nums">{offsetLabel(item.offsetMs)}</span>
     </li>
   );
 }
@@ -323,7 +323,7 @@ export function AttemptTimeline({
   }, [linkedStep]);
 
   if (items.length === 0) {
-    return <p className="px-1 py-4 text-sm text-slate-500">{t.noSteps}</p>;
+    return <p className="px-1 py-4 text-sm text-muted">{t.noSteps}</p>;
   }
   // Number only real commands (page loads and network events are not numbered).
   const numbers = new Map<string, number>();
@@ -357,21 +357,21 @@ export function AttemptTimeline({
               className={cx(
                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition',
                 hidden.has(kind)
-                  ? 'border-slate-200 text-slate-400 hover:text-slate-600 dark:border-slate-800 dark:hover:text-slate-300'
+                  ? 'border-slate-200 text-subtle hover:text-slate-600 dark:border-slate-800 dark:hover:text-slate-300'
                   : 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300',
               )}
             >
               {labels[kind]}
               {/* Steps: the numbered ones, like the count next to the section title. */}
-              <span className="tabular-nums opacity-70">{kind === 'step' ? numbers.size : counts[kind]}</span>
+              <span className="tabular-nums">{kind === 'step' ? numbers.size : counts[kind]}</span>
             </button>
           ))}
         </div>
       )}
-      {visible.length === 0 && <p className="px-1 py-2 text-sm text-slate-500">{t.timelineEmpty}</p>}
+      {visible.length === 0 && <p className="px-1 py-2 text-sm text-muted">{t.timelineEmpty}</p>}
       {groupByHook(visible).map((group, gi) => (
         <div key={gi}>
-          <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+          <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wider text-subtle uppercase">
             <ListChecks className="size-3.5" />
             {group.hook ?? t.testBody}
           </p>
@@ -383,13 +383,13 @@ export function AttemptTimeline({
                 active: item.key === active,
                 linked: number !== undefined && number === linkedStep,
                 actions: (
-                  <span className="flex shrink-0 items-center opacity-40 transition group-hover:opacity-100 focus-within:opacity-100">
+                  <span className="flex shrink-0 items-center opacity-70 transition group-hover:opacity-100 focus-within:opacity-100">
                     {onSeek && moment !== undefined && (
                       <button
                         onClick={() => onSeek(moment)}
                         title={t.timelineSeek}
                         aria-label={t.timelineSeek}
-                        className="rounded-md p-1 text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                        className="rounded-md p-[5px] text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
                       >
                         <CirclePlay className="size-3.5" />
                       </button>

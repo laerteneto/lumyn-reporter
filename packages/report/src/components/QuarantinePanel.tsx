@@ -20,7 +20,7 @@ export function QuarantineBadge({ expired, className }: { expired?: boolean; cla
       data-testid="quarantine-badge"
       title={expired ? t.quarantineExpiredTitle : t.quarantineExplain}
       className={cx(
-        'shrink-0 rounded px-1 text-[10px] font-medium',
+        'shrink-0 rounded px-1 text-[11px] font-medium',
         expired
           ? 'bg-rose-50 text-rose-700 line-through dark:bg-rose-500/10 dark:text-rose-400'
           : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',

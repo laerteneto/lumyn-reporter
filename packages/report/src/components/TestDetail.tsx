@@ -52,10 +52,10 @@ function Section({
   return (
     <section className="space-y-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-        <span className="text-slate-400">{icon}</span>
+        <span className="text-subtle">{icon}</span>
         {title}
         {count !== undefined && (
-          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-slate-500 dark:bg-slate-800">
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-muted dark:bg-slate-800">
             {count}
           </span>
         )}
@@ -133,12 +133,12 @@ export function TestDetail({
       <div className="space-y-3">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-slate-800 dark:hover:text-slate-300"
         >
           <ArrowLeft className="size-3.5" />
           {t.back}
         </button>
-        <nav className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+        <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
           <FileCode2 className="size-3.5" />
           <span className="font-mono">{spec.relativePath}</span>
           {spec.project && <ProjectBadge project={spec.project} />}
@@ -150,7 +150,13 @@ export function TestDetail({
           ))}
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{test.title}</h2>
+          <h2
+            id="test-title"
+            tabIndex={-1}
+            className="text-2xl font-semibold tracking-tight text-slate-900 outline-none dark:text-white"
+          >
+            {test.title}
+          </h2>
           <div className="flex flex-wrap items-center gap-1">
             {aiText && (
               <CopyButton
@@ -172,7 +178,7 @@ export function TestDetail({
             <CopyButton text={link} label={t.copyLink} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <StatusBadge status={test.status} />
           {test.flaky && <StatusBadge status="flaky" flaky />}
           {test.quarantine && (
@@ -218,10 +224,10 @@ export function TestDetail({
 
       {(test.epic || test.feature || test.story) && (
         <nav className="flex flex-wrap items-center gap-1.5 text-xs">
-          <Layers3 className="size-3.5 text-slate-400" />
+          <Layers3 className="size-3.5 text-subtle" />
           {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
             <span key={i} className="inline-flex items-center gap-1.5">
-              {i > 0 && <ChevronRight className="size-3 text-slate-400" />}
+              {i > 0 && <ChevronRight className="size-3 text-subtle" />}
               <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
                 {part}
               </span>
@@ -290,7 +296,7 @@ export function TestDetail({
                 'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                 i === attemptIndex
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+                  : 'text-muted hover:text-slate-800 dark:hover:text-slate-300',
               )}
             >
               <span
@@ -300,7 +306,7 @@ export function TestDetail({
                 )}
               />
               {t.attempt} {i + 1}
-              <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
+              <span className="text-subtle">{formatDuration(a.durationMs)}</span>
             </button>
           ))}
         </div>
@@ -314,7 +320,7 @@ export function TestDetail({
         <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{t.history}</span>
+              <span className="text-xs font-semibold tracking-wide text-subtle uppercase">{t.history}</span>
               <span className="flex gap-0.5">
                 {testHistory.results.map((result, i) => {
                   const run = history?.runs[i];
@@ -327,16 +333,16 @@ export function TestDetail({
                   );
                 })}
               </span>
-              <span className="text-xs text-slate-400">{t.lastRuns(testHistory.results.length)}</span>
+              <span className="text-xs text-subtle">{t.lastRuns(testHistory.results.length)}</span>
             </span>
             <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
-              <Zap className="size-3.5 text-amber-500" />
+              <Zap className="size-3.5 text-amber-600" />
               {t.flakyScore}:
               <strong
                 className={cx(
                   'tabular-nums',
                   testHistory.flakyScore > 0
-                    ? 'text-amber-600 dark:text-amber-400'
+                    ? 'text-amber-700 dark:text-amber-400'
                     : 'text-slate-700 dark:text-slate-300',
                 )}
               >
@@ -349,7 +355,7 @@ export function TestDetail({
               </span>
             )}
             {testHistory.slowerThan && (
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted">
                 {formatDuration(test.durationMs)} ({t.usually} {formatDuration(testHistory.slowerThan)})
               </span>
             )}
@@ -392,7 +398,7 @@ export function TestDetail({
                   loading="lazy"
                   className="aspect-video w-full object-cover object-top"
                 />
-                <p className="truncate px-3 py-2 text-xs text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-300">
+                <p className="truncate px-3 py-2 text-xs text-muted group-hover:text-slate-800 dark:group-hover:text-slate-300">
                   {shot.name}
                 </p>
               </button>
@@ -434,7 +440,7 @@ export function TestDetail({
             linkedStep={attemptIndex === targetAttempt ? target?.step : undefined}
           />
           {/* Undefined when the adapter cannot capture the app console; empty when the app logged nothing. */}
-          {appConsole?.length === 0 && <p className="px-1 text-xs text-slate-500">{t.noConsole}</p>}
+          {appConsole?.length === 0 && <p className="px-1 text-xs text-muted">{t.noConsole}</p>}
         </Section>
       )}
 
@@ -462,11 +468,11 @@ export function TestDetail({
                   key={file.path}
                   className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
                 >
-                  <Paperclip className="size-4 text-slate-400" />
+                  <Paperclip className="size-4 text-subtle" />
                   <span className="font-medium text-slate-800 dark:text-slate-200">{file.name}</span>
-                  <span className="font-mono text-xs text-slate-400">{file.contentType}</span>
+                  <span className="font-mono text-xs text-subtle">{file.contentType}</span>
                   {isTrace && (
-                    <span className="flex items-center gap-1 text-xs text-slate-500">
+                    <span className="flex items-center gap-1 text-xs text-muted">
                       {t.traceHint}
                       <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
                         npx playwright show-trace {file.path}

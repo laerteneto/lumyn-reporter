@@ -18,19 +18,19 @@ import { CHANGE_ORDER, cx, formatDate, formatDuration, httpUrl, removedSince, ty
 const CHANGE_STYLE: Record<string, { icon: ReactNode; tone: string }> = {
   'new-failure': {
     icon: <XCircle className="size-4" />,
-    tone: 'text-rose-600 bg-rose-50 dark:text-rose-400 dark:bg-rose-500/10',
+    tone: 'text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-500/10',
   },
   fixed: {
     icon: <CheckCircle2 className="size-4" />,
-    tone: 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10',
+    tone: 'text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10',
   },
   'still-failing': {
     icon: <ArrowDownRight className="size-4" />,
-    tone: 'text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10',
+    tone: 'text-orange-700 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10',
   },
   'new-test': {
     icon: <Sparkles className="size-4" />,
-    tone: 'text-sky-600 bg-sky-50 dark:text-sky-400 dark:bg-sky-500/10',
+    tone: 'text-sky-700 bg-sky-50 dark:text-sky-400 dark:bg-sky-500/10',
   },
 };
 
@@ -70,7 +70,7 @@ export function RunComparison({
   const history = report.history;
   if (!history) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-800">
+      <p className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-muted dark:border-slate-800">
         <History className="size-4" />
         {t.noPreviousRun}
       </p>
@@ -88,7 +88,7 @@ export function RunComparison({
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <History className="size-4 text-slate-400" />
+          <History className="size-4 text-subtle" />
           {past.length > 1 ? t.compareWith : t.sinceLastRun}
         </h3>
         {/* Any past run in the report can be the reference, e.g. the last release or the last green run. */}
@@ -98,7 +98,7 @@ export function RunComparison({
             onChange={(e) => onBaseline(Number(e.target.value))}
             aria-label={t.compareWith}
             data-testid="compare-with"
-            className="max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none transition focus:ring-2 focus:ring-violet-400/30 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+            className="max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 transition dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
           >
             {past
               .map((run, index) => (
@@ -142,19 +142,19 @@ export function RunComparison({
               <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
                 {counts.get(change) ?? 0}
               </span>
-              <span className="text-xs text-slate-500">{t.changes[change]}</span>
+              <span className="text-xs text-muted">{t.changes[change]}</span>
             </span>
           </button>
         ))}
         <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-          <span className="rounded-lg bg-slate-100 p-1.5 text-slate-500 dark:bg-slate-800">
+          <span className="rounded-lg bg-slate-100 p-1.5 text-muted dark:bg-slate-800">
             <Trash2 className="size-4" />
           </span>
           <span>
             <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
               {removed.length}
             </span>
-            <span className="text-xs text-slate-500">{t.removedTests}</span>
+            <span className="text-xs text-muted">{t.removedTests}</span>
           </span>
         </div>
       </div>
@@ -198,7 +198,7 @@ export function HistoryTrends({
     <div className="space-y-8">
       <section className="space-y-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <TrendingUp className="size-4 text-slate-400" />
+          <TrendingUp className="size-4 text-subtle" />
           {t.trend}
         </h3>
         <div className="flex h-28 items-end gap-1 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
@@ -245,7 +245,7 @@ export function HistoryTrends({
             );
           })}
         </div>
-        {past.length > 1 && <p className="text-xs text-slate-400">{t.trendHint}</p>}
+        {past.length > 1 && <p className="text-xs text-subtle">{t.trendHint}</p>}
       </section>
 
       {(unstable.length > 0 || slower.length > 0) && (
@@ -253,7 +253,7 @@ export function HistoryTrends({
           {unstable.length > 0 && (
             <section className="space-y-3">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                <Zap className="size-4 text-amber-500" />
+                <Zap className="size-4 text-amber-600" />
                 {t.mostFlaky}
               </h3>
               <ul className="space-y-1">
@@ -272,7 +272,7 @@ export function HistoryTrends({
                           <HistoryDot key={j} result={result} />
                         ))}
                       </span>
-                      <span className="w-10 text-right font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                      <span className="w-10 text-right font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                         {Math.round(item.flakyScore * 100)}%
                       </span>
                     </button>
@@ -284,7 +284,7 @@ export function HistoryTrends({
           {slower.length > 0 && (
             <section className="space-y-3">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                <Snail className="size-4 text-slate-400" />
+                <Snail className="size-4 text-subtle" />
                 {t.slowerTests}
               </h3>
               <ul className="space-y-1">
@@ -297,9 +297,9 @@ export function HistoryTrends({
                       <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-300">
                         {byId.get(id)?.title ?? id}
                       </span>
-                      <span className="tabular-nums text-slate-500">
+                      <span className="tabular-nums text-muted">
                         {formatDuration(byId.get(id)?.durationMs ?? 0)}{' '}
-                        <span className="text-slate-400">
+                        <span className="text-subtle">
                           ({t.usually} {formatDuration(item.slowerThan ?? 0)})
                         </span>
                       </span>

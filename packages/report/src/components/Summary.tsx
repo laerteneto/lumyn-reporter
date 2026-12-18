@@ -37,21 +37,21 @@ export function Summary({
       label: t.passed,
       value: s.passed,
       icon: <CheckCircle2 className="size-4" />,
-      tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10',
+      tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10',
     },
     {
       key: 'failed',
       label: t.failed,
       value: s.failed,
       icon: <XCircle className="size-4" />,
-      tone: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10',
+      tone: 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10',
     },
     {
       key: 'flaky',
       label: t.flaky,
       value: s.flaky,
       icon: <Zap className="size-4" />,
-      tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10',
+      tone: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10',
     },
     {
       key: 'skipped',
@@ -76,7 +76,7 @@ export function Summary({
           <Donut segments={segments} size={40} stroke={5} />
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">{headline}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted">
               {s.passRate}% {t.passRate.toLowerCase()} · {formatDuration(s.wallClockMs)}
             </p>
           </div>
@@ -119,19 +119,19 @@ export function Summary({
         <div className="flex items-center gap-5">
           <Donut segments={segments}>
             <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{s.passRate}%</span>
-            <span className="text-[11px] font-medium text-slate-500 uppercase">{t.passRate}</span>
+            <span className="text-[11px] font-medium text-muted uppercase">{t.passRate}</span>
           </Donut>
           <div>
             <div className="flex items-center gap-2">
               {s.total > 0 &&
                 (ok ? (
-                  <CheckCircle2 className="size-6 text-emerald-500" />
+                  <CheckCircle2 className="size-6 text-emerald-600" />
                 ) : (
                   <XCircle className="size-6 text-rose-500" />
                 ))}
               <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">{headline}</h2>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-4" />
                 {formatDuration(s.wallClockMs)}
@@ -140,7 +140,7 @@ export function Summary({
                 {report.specs.length} {t.specs.toLowerCase()} · {s.total} {t.tests}
               </span>
               {s.flaky > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="size-4" />
                   {t.flakyNotice(s.flaky)}
                 </span>
@@ -163,7 +163,7 @@ export function Summary({
             >
               <span className={cx('rounded-lg p-1.5', card.tone)}>{card.icon}</span>
               <span className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">{card.value}</span>
-              <span className="text-xs font-medium text-slate-500">{card.label}</span>
+              <span className="text-xs font-medium text-muted">{card.label}</span>
             </button>
           ))}
         </div>

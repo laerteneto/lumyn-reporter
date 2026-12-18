@@ -3,7 +3,7 @@ import type { LumynReplay } from '@lumyn/schema';
 import { CirclePlay, LoaderCircle, Pause, Play, SkipBack, SkipForward, TriangleAlert } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { loadReplay, nextMark, type Replayer } from '../replay';
-import { cx, formatDuration } from '../utils';
+import { cx, formatDuration, scrollBehavior } from '../utils';
 import { CopyButton } from './CopyButton';
 
 const SPEEDS = [1, 2, 4];
@@ -101,7 +101,7 @@ export function ReplayPlayer({
       wantedRef.current = seek.offset;
       void load();
     }
-    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     // Only a new request moves the replay.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seek?.nonce]);
@@ -201,18 +201,18 @@ export function ReplayPlayer({
               </button>
             )}
             {state === 'loading' && (
-              <span className="inline-flex items-center gap-2 text-slate-500">
+              <span className="inline-flex items-center gap-2 text-muted">
                 <LoaderCircle className="size-4 animate-spin" />
                 {t.replayLoading}
               </span>
             )}
             {state === 'error' && (
-              <span className="max-w-md text-rose-600 dark:text-rose-400">
+              <span className="max-w-md text-rose-700 dark:text-rose-400">
                 <TriangleAlert className="mr-1.5 inline size-4" />
                 {t.replayError}
               </span>
             )}
-            {state === 'idle' && <span className="max-w-md text-xs text-slate-500">{t.replayHint}</span>}
+            {state === 'idle' && <span className="max-w-md text-xs text-muted">{t.replayHint}</span>}
           </div>
         )}
       </div>
@@ -246,7 +246,7 @@ export function ReplayPlayer({
             aria-label={t.replayPosition}
             className="min-w-24 flex-1 accent-violet-600"
           />
-          <span className="text-xs text-slate-500 tabular-nums" data-testid="replay-time">
+          <span className="text-xs text-muted tabular-nums" data-testid="replay-time">
             {formatDuration(Math.round(time))} / {formatDuration(Math.round(total))}
           </span>
           <span
@@ -262,7 +262,7 @@ export function ReplayPlayer({
                   'rounded-md px-1.5 py-0.5 font-medium tabular-nums',
                   speed === value
                     ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+                    : 'text-muted hover:text-slate-800 dark:hover:text-slate-300',
                 )}
               >
                 {value}×

@@ -12,6 +12,11 @@ import { testChange } from '@lumyn/schema';
 export type ReportSpec = LumynReport['specs'][number];
 export type Filter = 'all' | 'failed' | 'flaky' | 'passed' | 'skipped' | 'quarantine';
 
+/** Smooth scrolling, unless the reader asked the system for less motion (WCAG 2.3.3). */
+export function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -202,7 +207,7 @@ export const severityTone: Record<string, string> = {
   critical: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
   normal: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
   minor: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  trivial: 'bg-slate-50 text-slate-500 dark:bg-slate-900 dark:text-slate-400',
+  trivial: 'bg-slate-50 text-muted dark:bg-slate-900',
 };
 
 export function isTextLike(contentType: string): boolean {

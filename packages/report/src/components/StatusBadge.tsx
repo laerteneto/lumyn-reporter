@@ -2,15 +2,42 @@ import type { LumynStatus } from '@lumyn/schema';
 import { useI18n } from '../i18n';
 import { cx, statusTone } from '../utils';
 
+/**
+ * Status mark of a test row. Each status has its own shape, not only its own colour (WCAG 1.4.1): passed is a dot,
+ * failed a square, flaky a diamond, skipped and pending a ring. Screen readers get the status as text.
+ */
 export function StatusDot({ status, flaky, className }: { status: LumynStatus; flaky?: boolean; className?: string }) {
-  const tone = statusTone[flaky ? 'flaky' : status];
-  return <span className={cx('inline-block size-2 shrink-0 rounded-full', tone.dot, className)} />;
+  const { t } = useI18n();
+  const key = flaky ? 'flaky' : status;
+  const tone = statusTone[key];
+  const shape =
+    key === 'failed'
+      ? 'rounded-[1px]'
+      : key === 'flaky'
+        ? 'rotate-45 rounded-[1px]'
+        : key === 'passed'
+          ? 'rounded-full'
+          : 'rounded-full border-[1.5px] border-current bg-transparent';
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={cx(
+          'inline-block size-2 shrink-0',
+          shape,
+          shape.includes('border') ? tone.text : tone.dot,
+          className,
+        )}
+      />
+      <span className="sr-only">{t.status[key] ?? key}</span>
+    </>
+  );
 }
 
 /** Playwright project / browser the spec ran in (e.g. `chromium`, `webkit`). */
 export function ProjectBadge({ project }: { project: string }) {
   return (
-    <span className="shrink-0 rounded-md bg-sky-50 px-1.5 py-px font-mono text-[10px] font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+    <span className="shrink-0 rounded-md bg-sky-50 px-1.5 py-px font-mono text-[11px] font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
       {project}
     </span>
   );

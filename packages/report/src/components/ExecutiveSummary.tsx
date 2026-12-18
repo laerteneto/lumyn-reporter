@@ -72,7 +72,7 @@ export function ExecutiveSummary({
           {projectOf.get(test.id) && <ProjectBadge project={projectOf.get(test.id)!} />}
         </button>
       ))}
-      {list.length > 5 && <span className="text-xs text-slate-500">+{list.length - 5}</span>}
+      {list.length > 5 && <span className="text-xs text-muted">+{list.length - 5}</span>}
     </span>
   );
   const light = quality.status ? LIGHT[quality.status] : undefined;
@@ -135,7 +135,7 @@ export function ExecutiveSummary({
                         </button>
                       ))}
                       {reason.tests.length > 5 && (
-                        <span className="text-xs text-slate-500">+{reason.tests.length - 5}</span>
+                        <span className="text-xs text-muted">+{reason.tests.length - 5}</span>
                       )}
                     </span>
                   )}
@@ -169,7 +169,7 @@ export function ExecutiveSummary({
                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-slate-400" />
                 <span className="min-w-0">
                   {t.quarantineUnmatched(unmatched.length)}
-                  <span className="mt-1 block space-y-0.5 text-xs text-slate-500">
+                  <span className="mt-1 block space-y-0.5 text-xs text-muted">
                     {unmatched.slice(0, 5).map((entry) => (
                       <span key={`${entry.file}\u0000${entry.test}`} className="block truncate">
                         <span className="font-mono">{entry.file}</span>: {entry.test}
@@ -183,7 +183,7 @@ export function ExecutiveSummary({
         )}
         {failingFeatures.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{t.featuresWithFailures}</p>
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t.featuresWithFailures}</p>
             <div className="flex flex-wrap gap-1.5">
               {failingFeatures.map((group) => (
                 <button
@@ -192,7 +192,7 @@ export function ExecutiveSummary({
                   className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700 transition hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   {group.label}{' '}
-                  <span className="font-semibold text-rose-600 tabular-nums dark:text-rose-400">{group.failed}</span>
+                  <span className="font-semibold text-rose-700 tabular-nums dark:text-rose-400">{group.failed}</span>
                 </button>
               ))}
             </div>
@@ -202,10 +202,10 @@ export function ExecutiveSummary({
 
       {quality.score !== undefined && (
         <div className="flex flex-col items-start justify-center gap-1 sm:items-end sm:text-right">
-          <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{t.healthScore}</span>
+          <span className="text-xs font-semibold tracking-wide text-muted uppercase">{t.healthScore}</span>
           <span className="text-4xl leading-none font-semibold text-slate-900 tabular-nums dark:text-white">
             {quality.score}
-            <span className="text-base font-normal text-slate-400">/100</span>
+            <span className="text-base font-normal text-subtle">/100</span>
           </span>
           <a
             href={QUALITY_DOCS_URL}

@@ -57,7 +57,7 @@ export function TestTimeline({
             const build = httpUrl(run.buildUrl);
             return (
               <li key={run.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5">
-                <span className="flex w-40 shrink-0 items-center gap-2 text-slate-500 tabular-nums">
+                <span className="flex w-40 shrink-0 items-center gap-2 text-muted tabular-nums">
                   <HistoryDot result={result} />
                   {formatDate(run.startedAt, locale)}
                 </span>
@@ -65,17 +65,17 @@ export function TestTimeline({
                   className={cx(
                     'w-16 shrink-0 font-medium',
                     status === 'failed'
-                      ? 'text-rose-600 dark:text-rose-400'
+                      ? 'text-rose-700 dark:text-rose-400'
                       : status === 'flaky'
-                        ? 'text-amber-600 dark:text-amber-400'
+                        ? 'text-amber-700 dark:text-amber-400'
                         : status === 'passed'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-slate-500',
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-muted',
                   )}
                 >
                   {t.status[status] ?? status}
                 </span>
-                <span className="w-16 shrink-0 text-slate-500 tabular-nums">
+                <span className="w-16 shrink-0 text-muted tabular-nums">
                   {result!.d > 0 ? formatDuration(result!.d) : ''}
                 </span>
                 <span
@@ -85,12 +85,12 @@ export function TestTimeline({
                   {result!.e}
                 </span>
                 {trend && (
-                  <span className={cx('shrink-0 rounded px-1.5 py-px text-[10px] font-medium', TREND_TONE[trend])}>
+                  <span className={cx('shrink-0 rounded px-1.5 py-px text-[11px] font-medium', TREND_TONE[trend])}>
                     {t.errorTrend[trend]}
                   </span>
                 )}
                 {index === last && (
-                  <span className="shrink-0 rounded bg-violet-50 px-1.5 py-px text-[10px] font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                  <span className="shrink-0 rounded bg-violet-50 px-1.5 py-px text-[11px] font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
                     {t.thisRun}
                   </span>
                 )}
@@ -101,7 +101,7 @@ export function TestTimeline({
                     rel="noreferrer noopener"
                     title={t.openRunBuild}
                     aria-label={t.openRunBuild}
-                    className="shrink-0 text-slate-400 transition hover:text-violet-600 dark:hover:text-violet-400"
+                    className="shrink-0 text-subtle transition hover:text-violet-600 dark:hover:text-violet-400"
                   >
                     <ExternalLink className="size-3.5" />
                   </a>

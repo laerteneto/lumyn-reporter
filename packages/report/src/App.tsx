@@ -12,6 +12,7 @@ import {
   matchesFacets,
   matchesFilter,
   matchesQuery,
+  scrollBehavior,
   type Facets,
   type Filter,
 } from './utils';
@@ -90,8 +91,13 @@ export function App({ report }: { report: LumynReport }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // Where the keyboard focus goes after the panel changes: the opened test's title, or the overview tab after it is
+  // closed. The control that opened it (a failure in the overview, the back link) is gone by then, and a screen
+  // reader would otherwise be left on the page body. Not after a click in the test list or j / k: focus stays there.
+  const focusAfter = useRef(false);
   const select = useCallback(
-    (id: string | undefined) => {
+    (id: string | undefined, options?: { keepFocus?: boolean }) => {
+      focusAfter.current = !options?.keepFocus && !document.activeElement?.closest('[data-test-list]');
       setSelectedId(id);
       setTarget(undefined);
       history.replaceState(null, '', id ? `#/test/${id}` : tabUrl(tab));
@@ -99,11 +105,20 @@ export function App({ report }: { report: LumynReport }) {
       main?.scrollTo({ top: 0 });
       // Stacked layout (narrow screens): bring the details panel into view.
       if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
-        main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        main.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
       }
     },
     [tab],
   );
+
+  useEffect(() => {
+    if (!focusAfter.current) return;
+    focusAfter.current = false;
+    const element = selectedId
+      ? document.getElementById('test-title')
+      : document.querySelector('[role="tab"][aria-selected="true"]');
+    (element as HTMLElement | null)?.focus({ preventScroll: true });
+  }, [selectedId]);
 
   const openTab = useCallback((next: OverviewTab) => {
     setTab(next);
@@ -159,7 +174,7 @@ export function App({ report }: { report: LumynReport }) {
         const index = selectedId ? flatVisible.indexOf(selectedId) : -1;
         const delta = e.key === 'j' || e.key === 'ArrowDown' ? 1 : -1;
         const next = index === -1 ? 0 : Math.min(Math.max(index + delta, 0), flatVisible.length - 1);
-        select(flatVisible[next]);
+        select(flatVisible[next], { keepFocus: true });
       } else if (e.key === 'f') {
         setFilter((f) => (f === 'failed' ? 'all' : 'failed'));
       }

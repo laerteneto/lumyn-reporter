@@ -1,4 +1,4 @@
-import { failuresMarkdown, type LumynReport, type LumynTest } from '@lumyn/schema';
+import { failuresMarkdown, inQuarantine, type LumynReport, type LumynTest } from '@lumyn/schema';
 import { useMemo } from 'react';
 import {
   AlertOctagon,
@@ -27,6 +27,7 @@ import { FailureGroups } from './FailureGroups';
 import { HistoryTrends, RunComparison } from './HistoryOverview';
 import { groupResults, ResultBars } from './ResultBars';
 import { ProjectBadge, StatusDot } from './StatusBadge';
+import { QuarantineBadge } from './QuarantinePanel';
 import { PracticesOverview } from './TestPractices';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -81,6 +82,10 @@ export function Overview({
       if (test.flaky) flaky.push({ test, spec: spec.relativePath, project: spec.project });
     }
   }
+  // A failure in quarantine is known and does not count for the release: it goes last, marked, and the number on
+  // the tab counts only the others.
+  failures.sort((a, b) => Number(inQuarantine(a.test)) - Number(inQuarantine(b.test)));
+  const countedFailures = failures.filter(({ test }) => !inQuarantine(test)).length;
   const specErrors = report.specs.filter((s) => s.error);
   // The same text as `failures.md` next to the report, for pasting into any AI assistant.
   const allFailuresText = useMemo(() => failuresMarkdown(report), [report]);
@@ -124,7 +129,9 @@ export function Overview({
         onClick={() => onSelect(test.id)}
         className="group flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/40"
       >
-        {tone === 'failed' ? (
+        {tone === 'failed' && inQuarantine(test) ? (
+          <XCircle className="mt-0.5 size-4 shrink-0 text-subtle" />
+        ) : tone === 'failed' ? (
           <XCircle className="mt-0.5 size-4 shrink-0 text-rose-500" />
         ) : (
           <Zap className="mt-0.5 size-4 shrink-0 text-amber-600" />
@@ -133,6 +140,7 @@ export function Overview({
           <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
             {test.title}
             {project && <ProjectBadge project={project} />}
+            {test.quarantine && <QuarantineBadge expired={test.quarantine.expired} />}
             {tone === 'failed' && failureCategory(test) && (
               <span className="rounded-md bg-rose-50 px-1.5 py-px text-[11px] font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
                 {t.categories[failureCategory(test)!]?.[0]}
@@ -143,7 +151,12 @@ export function Overview({
             {spec} {test.titlePath.length > 1 && `› ${test.titlePath.slice(0, -1).join(' › ')}`}
           </span>
           {errorSummary(test) && (
-            <span className="mt-1.5 line-clamp-2 font-mono text-xs text-rose-700 dark:text-rose-400">
+            <span
+              className={cx(
+                'mt-1.5 line-clamp-2 font-mono text-xs',
+                inQuarantine(test) ? 'text-muted' : 'text-rose-700 dark:text-rose-400',
+              )}
+            >
               {errorSummary(test)!.replace(/\*\*/g, '')}
             </span>
           )}
@@ -195,9 +208,9 @@ export function Overview({
             )}
           >
             {t.tabs[key]}
-            {key === 'overview' && failures.length > 0 && (
+            {key === 'overview' && countedFailures > 0 && (
               <span className="rounded-full bg-rose-50 px-1.5 text-[11px] font-semibold text-rose-700 tabular-nums dark:bg-rose-500/10 dark:text-rose-400">
-                {failures.length}
+                {countedFailures}
               </span>
             )}
           </button>
@@ -342,7 +355,7 @@ export function Overview({
                           <span
                             className={cx(
                               'block h-full rounded-full',
-                              test.status === 'failed' ? 'bg-rose-400' : 'bg-violet-400',
+                              test.status === 'failed' ? 'bg-rose-400' : 'bg-slate-400 dark:bg-slate-500',
                             )}
                             style={{ width: `${(test.durationMs / maxDuration) * 100}%` }}
                           />
@@ -445,7 +458,7 @@ export function Overview({
                             <span className="flex items-center justify-end gap-2">
                               <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-800">
                                 <span
-                                  className="block h-full rounded-full bg-violet-400"
+                                  className="block h-full rounded-full bg-slate-400 dark:bg-slate-500"
                                   style={{ width: `${(spec.durationMs / maxSpecDuration) * 100}%` }}
                                 />
                               </span>

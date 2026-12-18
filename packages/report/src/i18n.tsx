@@ -15,7 +15,7 @@ const ptHint: HintText = (hint) => {
     case 'app-exception':
       return {
         cause: `A aplicação lançou um erro não tratado${ptSeen(evidence)}. A página quebrou e o teste falhou por causa disso.`,
-        fix: 'Corrija esse erro no código da aplicação (o stack trace está na seção do console). Se o erro é esperado, trate-o na aplicação.',
+        fix: 'Corrija esse erro no código da aplicação (o stack trace está entre as entradas de console da timeline do teste). Se o erro é esperado, trate-o na aplicação.',
       };
     case 'server-error':
       return {
@@ -258,9 +258,10 @@ const en = {
   healthScoreExplain:
     'The pass rate where each severity counts twice as much as the one below it, and a flaky test counts half.',
   howCalculated: 'How is it calculated?',
+  allRules: 'All the rules',
   overviewEmpty: 'Nothing failed. Select a test on the left to see its steps.',
   specsTitle: 'Specs',
-  selectHint: 'Tip: press / to search, j / k to move between tests.',
+  selectHint: 'Keys: / search · j / k next and previous test · f only failures · Esc close the test',
   flakyExplain: 'Failed at least once, then passed on a retry.',
   copy: 'Copy',
   copied: 'Copied!',
@@ -313,6 +314,8 @@ const en = {
   videos: 'Video',
   open: 'Open',
   whyFailed: 'Why it failed',
+  fullMessage: 'Full message',
+  stackTrace: 'Stack trace',
   likelyCause: 'Likely cause',
   suggestedFix: 'Suggested fix',
   analysisNotice: 'Suggested by automatic rules, no AI',
@@ -422,6 +425,7 @@ const en = {
   showFewerRuns: 'Show fewer',
   openRunBuild: 'Open the CI build of this run',
   trendHint: 'Click a past run to compare this one with it: the overview shows what changed.',
+  trendCaption: 'One bar per run, as tall as its number of tests.',
   tabs: { overview: 'Overview', insights: 'Insights', run: 'Run' },
   compareWithRun: 'Compare with this run',
   filters: 'Filters',
@@ -509,9 +513,10 @@ const pt: Dict = {
   healthScoreExplain:
     'A taxa de sucesso em que cada severidade vale o dobro da anterior, e um teste flaky vale metade.',
   howCalculated: 'Como é calculado?',
+  allRules: 'Todas as regras',
   overviewEmpty: 'Nada falhou. Selecione um teste à esquerda para ver os passos.',
   specsTitle: 'Specs',
-  selectHint: 'Dica: pressione / para buscar e j / k para navegar entre testes.',
+  selectHint: 'Teclas: / buscar · j / k próximo e anterior · f só as falhas · Esc fechar o teste',
   flakyExplain: 'Falhou pelo menos uma vez e passou numa nova tentativa.',
   copy: 'Copiar',
   copied: 'Copiado!',
@@ -561,6 +566,8 @@ const pt: Dict = {
   videos: 'Vídeo',
   open: 'Abrir',
   whyFailed: 'Por que falhou',
+  fullMessage: 'Mensagem completa',
+  stackTrace: 'Pilha de chamadas (stack trace)',
   likelyCause: 'Causa provável',
   suggestedFix: 'Correção sugerida',
   analysisNotice: 'Sugerido por regras automáticas, sem IA',
@@ -641,7 +648,7 @@ const pt: Dict = {
   slowerTests: 'Ficaram mais lentos',
   usually: 'normalmente',
   history: 'Histórico',
-  flakyScore: 'Flaky score',
+  flakyScore: 'Índice de instabilidade',
   flakyScoreExplain:
     'Porcentagem das execuções recentes em que este teste foi instável: passou só na retentativa ou ficou alternando entre passar e falhar.',
   lastRuns: (n: number) => `últimas ${n} execuções`,
@@ -661,6 +668,7 @@ const pt: Dict = {
   showFewerRuns: 'Mostrar menos',
   openRunBuild: 'Abrir o build de CI desta execução',
   trendHint: 'Clique numa execução anterior para comparar esta com ela: a visão geral mostra o que mudou.',
+  trendCaption: 'Uma barra por execução, da altura do número de testes.',
   tabs: { overview: 'Visão geral', insights: 'Análises', run: 'Execução' },
   compareWithRun: 'Comparar com esta execução',
   filters: 'Filtros',

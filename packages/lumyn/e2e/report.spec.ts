@@ -189,7 +189,10 @@ test('says at the top whether the run is ready for release, and why', async ({ p
   await expect(verdict).toContainText('50/100');
   await expect(summary).toContainText('Health score 50 is below 80');
   await expect(summary).toContainText('1 other test failed');
-  await expect(verdict.getByRole('link', { name: 'How is it calculated?' })).toHaveAttribute(
+  // The score is explained inside the report; the README keeps the full rules.
+  await verdict.getByText('How is it calculated?').click();
+  await expect(verdict).toContainText('each severity counts twice as much');
+  await expect(verdict.getByRole('link', { name: 'All the rules' })).toHaveAttribute(
     'href',
     /README\.md#health-score-and-quality-gates$/,
   );

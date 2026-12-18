@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LumynHistoryResult, LumynReportHistory } from '@lumyn/schema';
-import { assetUrl, changesSince, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
+import { assetUrl, changesSince, errorHeadline, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
 
 const passed: LumynHistoryResult = { s: 'passed', d: 100 };
 const failed = (k?: string): LumynHistoryResult => ({ s: 'failed', d: 100, ...(k ? { k, e: 'boom' } : {}) });
@@ -23,6 +23,28 @@ describe('errorTrend', () => {
     expect(errorTrend([failed('a')], 0)).toBeUndefined(); // no earlier run
     expect(errorTrend([failed(), failed('a')], 1)).toBeUndefined(); // older history without error keys
     expect(errorTrend([passed, passed], 1)).toBeUndefined(); // not a failure
+  });
+});
+
+describe('errorHeadline', () => {
+  const cypress = (quote: string) =>
+    `The following error originated from your application code, not from Cypress.\n\n${quote}\n\nWhen Cypress detects uncaught errors originating from your application it will automatically fail the current test.\n\nhttps://on.cypress.io/uncaught-exception-from-application`;
+
+  it('takes the application error out of the Cypress wrapper', () => {
+    expect(errorHeadline(cypress("  > Cannot read properties of undefined (reading 'shippingRate')"))).toEqual({
+      headline: "Cannot read properties of undefined (reading 'shippingRate')",
+      wrapped: true,
+    });
+    // A quote over several lines keeps its lines.
+    expect(errorHeadline(cypress('  > first line\n  > second line')).headline).toBe('first line\nsecond line');
+  });
+
+  it('leaves any other message as it is', () => {
+    const message = "expected '<span#cart-total>' to have text '25.40', but the text was '5.50'";
+    expect(errorHeadline(message)).toEqual({ headline: message, wrapped: false });
+    // The wrapper without a quoted error: nothing to take out.
+    const bare = 'The following error originated from your application code, not from Cypress.\n\nno quote here';
+    expect(errorHeadline(bare)).toEqual({ headline: bare, wrapped: false });
   });
 });
 

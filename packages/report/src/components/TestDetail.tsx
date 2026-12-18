@@ -229,7 +229,9 @@ export function TestDetail({
         </div>
       )}
 
-      {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}
+      {attempt?.error && (
+        <ErrorCard error={attempt.error} category={attempt.category} explain={!test.analysis?.length} />
+      )}
 
       {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
 
@@ -237,7 +239,7 @@ export function TestDetail({
         <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-subtle uppercase">{t.history}</span>
+              <span className="text-sm font-medium text-slate-900 dark:text-white">{t.history}</span>
               <span className="flex gap-0.5">
                 {testHistory.results.map((result, i) => {
                   const run = history?.runs[i];
@@ -252,20 +254,17 @@ export function TestDetail({
               </span>
               <span className="text-xs text-subtle">{t.lastRuns(testHistory.results.length)}</span>
             </span>
-            <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
-              <Zap className="size-3.5 text-amber-600" />
-              {t.flakyScore}:
-              <strong
-                className={cx(
-                  'tabular-nums',
-                  testHistory.flakyScore > 0
-                    ? 'text-amber-700 dark:text-amber-400'
-                    : 'text-slate-700 dark:text-slate-300',
-                )}
-              >
-                {Math.round(testHistory.flakyScore * 100)}%
-              </strong>
-            </span>
+            {/* Shown only when the test was flaky at some point: "0%" next to a warning sign said nothing. */}
+            {testHistory.flakyScore > 0 && (
+              <span className="flex items-center gap-1.5">
+                <Zap className="size-3.5 text-amber-600" />
+                {t.flakyScore}:
+                <strong className="text-amber-700 tabular-nums dark:text-amber-400">
+                  {Math.round(testHistory.flakyScore * 100)}%
+                </strong>
+                <span className="text-xs text-muted">{t.flakyScoreExplain}</span>
+              </span>
+            )}
             {testHistory.change && (
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 {t.changes[testHistory.change]}

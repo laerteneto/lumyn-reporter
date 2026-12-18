@@ -122,9 +122,28 @@ export function cx(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(' ');
 }
 
+/**
+ * The part of an error message that says what went wrong. Cypress wraps an error thrown by the application in a
+ * paragraph about itself ("The following error originated from your application code…", how to turn it off, a link)
+ * with the real error quoted on `>` lines: that quote is the headline, and the full text stays one click away.
+ */
+export function errorHeadline(message: string): { headline: string; wrapped: boolean } {
+  const match =
+    /^The following error originated from your application code, not from Cypress\.[^\n]*\n+((?:[ \t]*>.*(?:\n|$))+)/.exec(
+      message,
+    );
+  if (!match) return { headline: message, wrapped: false };
+  const headline = match[1]
+    .split('\n')
+    .map((line) => line.replace(/^\s*>\s?/, ''))
+    .join('\n')
+    .trim();
+  return headline ? { headline, wrapped: true } : { headline: message, wrapped: false };
+}
+
 export function errorSummary(test: LumynTest): string | undefined {
   const failed = [...test.attempts].reverse().find((a) => a.error);
-  return failed?.error ? `${failed.error.name}: ${failed.error.message}` : undefined;
+  return failed?.error ? `${failed.error.name}: ${errorHeadline(failed.error.message).headline}` : undefined;
 }
 
 export const CATEGORY_ORDER: LumynFailureCategory[] = [

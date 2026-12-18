@@ -1,7 +1,7 @@
 import type { LumynError, LumynFailureCategory } from '@lumyn/schema';
-import { ChevronRight, FileCode2, Lightbulb, XCircle } from 'lucide-react';
+import { ChevronRight, FileCode2, XCircle } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { cx } from '../utils';
+import { cx, errorHeadline } from '../utils';
 import { CopyButton } from './CopyButton';
 import { RichText } from './RichText';
 
@@ -58,39 +58,62 @@ function ErrorMessage({ message }: { message: string }) {
   );
 }
 
-export function ErrorCard({ error, category }: { error: LumynError; category?: LumynFailureCategory }) {
+export function ErrorCard({
+  error,
+  category,
+  explain = true,
+}: {
+  error: LumynError;
+  category?: LumynFailureCategory;
+  /** Says what the failure category means. Off when the likely cause below already explains the failure. */
+  explain?: boolean;
+}) {
   const { t } = useI18n();
+  const { headline, wrapped } = errorHeadline(error.message);
+  const categoryText = category ? t.categories[category] : undefined;
   return (
     <section className="overflow-hidden rounded-2xl border border-rose-200 bg-rose-50/60 dark:border-rose-500/30 dark:bg-rose-500/5">
       <div className="flex items-start gap-3 p-4">
         <XCircle className="mt-0.5 size-5 shrink-0 text-rose-500" />
         <div className="min-w-0 flex-1 space-y-3">
-          {category && t.categories[category] && (
-            <div className="flex items-start gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm dark:bg-slate-950/50">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" />
-              <span>
-                <span className="font-semibold text-slate-900 dark:text-white">
-                  {t.whyFailed}: {t.categories[category][0]}.
-                </span>{' '}
-                <span className="text-slate-600 dark:text-slate-400">{t.categories[category][1]}</span>
-              </span>
-            </div>
-          )}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold text-rose-700 dark:text-rose-400">{error.name}</p>
-              <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-slate-800 dark:text-slate-200">
-                <ErrorMessage message={error.message} />
+              <p className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-semibold text-rose-700 dark:text-rose-400">{error.name}</span>
+                {categoryText && (
+                  <span className="rounded-md bg-rose-100 px-1.5 py-px font-medium text-rose-800 dark:bg-rose-500/15 dark:text-rose-300">
+                    {categoryText[0]}
+                  </span>
+                )}
               </p>
+              <p className="mt-1 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-slate-800 dark:text-slate-200">
+                <ErrorMessage message={headline} />
+              </p>
+              {explain && categoryText && (
+                <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+                  <span className="font-medium">{t.whyFailed}:</span> {categoryText[1]}
+                </p>
+              )}
             </div>
             <CopyButton text={`${error.name}: ${error.message}`} className="shrink-0" />
           </div>
           {error.codeFrame && <CodeFrame {...error.codeFrame} />}
+          {wrapped && (
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted select-none hover:text-slate-800 dark:hover:text-slate-300">
+                <ChevronRight className="size-3.5 transition group-open:rotate-90" />
+                {t.fullMessage}
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-700 dark:text-slate-300">
+                <ErrorMessage message={error.message} />
+              </p>
+            </details>
+          )}
           {error.stack && (
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted select-none hover:text-slate-800 dark:hover:text-slate-300">
                 <ChevronRight className="size-3.5 transition group-open:rotate-90" />
-                Stack trace
+                {t.stackTrace}
               </summary>
               <pre className="scrollbar-thin mt-2 max-h-72 overflow-auto rounded-lg bg-white/70 p-3 font-mono text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
                 {error.stack}

@@ -152,16 +152,24 @@ export function Summary({
               {score}
               <span className="text-base font-normal text-muted">/100</span>
             </span>
-            <a
-              href={QUALITY_DOCS_URL}
-              target="_blank"
-              rel="noreferrer noopener"
-              title={t.healthScoreExplain}
-              className="flex items-center gap-1 text-xs text-violet-700 hover:underline dark:text-violet-300"
-            >
-              <CircleHelp className="size-3.5" />
-              {t.howCalculated}
-            </a>
+            {/* The explanation is here, in the report: the README has the full rules for whoever wants them. */}
+            <details className="group max-w-xs text-xs">
+              <summary className="flex cursor-pointer list-none items-center gap-1 text-violet-700 select-none hover:underline sm:justify-end dark:text-violet-300">
+                <CircleHelp className="size-3.5" />
+                {t.howCalculated}
+              </summary>
+              <p className="mt-1.5 leading-relaxed text-slate-700 sm:text-right dark:text-slate-300">
+                {t.healthScoreExplain}{' '}
+                <a
+                  href={QUALITY_DOCS_URL}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-medium text-violet-700 underline dark:text-violet-300"
+                >
+                  {t.allRules}
+                </a>
+              </p>
+            </details>
           </div>
         )}
       </div>

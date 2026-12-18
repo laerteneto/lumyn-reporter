@@ -13,7 +13,16 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { CHANGE_ORDER, cx, formatDate, formatDuration, httpUrl, removedSince, type Changes } from '../utils';
+import {
+  CHANGE_ORDER,
+  cx,
+  formatDate,
+  formatDuration,
+  formatNumber,
+  httpUrl,
+  removedSince,
+  type Changes,
+} from '../utils';
 
 const CHANGE_STYLE: Record<string, { icon: ReactNode; tone: string }> = {
   'new-failure': {
@@ -106,7 +115,7 @@ export function RunComparison({
                   {[
                     index === past.length - 1 ? t.lastRun : undefined,
                     formatDate(run.startedAt, locale),
-                    `${run.stats.passRate}%`,
+                    `${formatNumber(run.stats.passRate, locale)}%`,
                     run.branch,
                   ]
                     .filter(Boolean)
@@ -207,7 +216,7 @@ export function HistoryTrends({
             const compared = i === baseline;
             // With more than one past run, a click on one of them makes it the run compared with.
             const pick = !current && past.length > 1;
-            const title = `${formatDate(run.startedAt, locale)} · ${run.stats.passRate}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}${compared ? ` · ${t.comparedRun}` : ''}`;
+            const title = `${formatDate(run.startedAt, locale)} · ${formatNumber(run.stats.passRate, locale)}% · ${passed}/${total}${run.branch ? ` · ${run.branch}` : ''}${compared ? ` · ${t.comparedRun}` : ''}`;
             const className = cx(
               'flex max-w-8 min-w-1.5 flex-1 flex-col-reverse overflow-hidden rounded-sm',
               current && 'ring-2 ring-violet-400 ring-offset-1 dark:ring-offset-slate-900',
@@ -243,7 +252,28 @@ export function HistoryTrends({
             );
           })}
         </div>
-        {past.length > 1 && <p className="text-xs text-subtle">{t.trendHint}</p>}
+        {/* What the bars mean: dates at both ends, the colours, and what the height is. */}
+        <div className="-mt-1 flex justify-between gap-4 text-xs text-muted">
+          <span>{formatDate(history.runs[0]!.startedAt, locale)}</span>
+          <span>{t.thisRun}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          {[
+            ['bg-emerald-500', t.passed],
+            ['bg-amber-400', t.flaky],
+            ['bg-rose-500', t.failed],
+            ['bg-slate-300 dark:bg-slate-600', t.skipped],
+          ].map(([tone, label]) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <span className={cx('size-2.5 rounded-sm', tone)} />
+              {label}
+            </span>
+          ))}
+        </div>
+        <p className="text-xs text-muted">
+          {t.trendCaption}
+          {past.length > 1 && <> {t.trendHint}</>}
+        </p>
       </section>
 
       {(unstable.length > 0 || slower.length > 0) && (

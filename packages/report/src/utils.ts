@@ -174,6 +174,12 @@ export function osLabel(name?: string, version?: string): string | undefined {
   return name ? (names[name] ?? name) : undefined;
 }
 
+/** One line of at most `max` characters. */
+export function cutText(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }

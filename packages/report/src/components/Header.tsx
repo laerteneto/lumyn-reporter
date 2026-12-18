@@ -3,6 +3,7 @@ import type { LumynReport } from '@lumyn/schema';
 import { Globe, GitBranch, GitCommit, Monitor, Moon, Sun } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { formatDate, osLabel } from '../utils';
+import { ExportMenu } from './ExportMenu';
 
 export function Logo() {
   return (
@@ -82,6 +83,7 @@ export function Header({
           {env.ci?.commit && <Chip icon={<GitCommit className="size-3.5" />}>{env.ci.commit.slice(0, 7)}</Chip>}
         </div>
         <div className="flex items-center gap-1">
+          <ExportMenu report={report} />
           <div
             role="group"
             className="flex rounded-lg border border-slate-200 p-0.5 text-xs dark:border-slate-800"

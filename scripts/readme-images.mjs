@@ -274,7 +274,7 @@ async function replay(browser, id) {
     .getByTestId('attempt-timeline')
     .locator('li')
     .first()
-    .getByRole('button', { name: 'Show this moment in the replay' })
+    .getByRole('button', { name: /^Show (this moment|step \d+) in the replay/ })
     .click();
   // The panel scrolls inside the window: bring the player to its top, clear of the header.
   await player.evaluate((element) => {

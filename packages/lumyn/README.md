@@ -39,6 +39,8 @@ In this page:
 - [History](#history)
 - [Using it in CI](#using-it-in-ci)
 - [Why it failed](#why-it-failed): the timeline, the replay, the likely cause and the test practices
+- [Exporting to PDF and CSV](#exporting-to-pdf-and-csv)
+- [Accessibility](#accessibility)
 - [Writing an adapter](#writing-an-adapter)
 
 ## CLI
@@ -756,6 +758,27 @@ tests. When nothing failed, it says so, so an old file never describes failures 
 
 `failuresMarkdown(report)` and `testFailureMarkdown(report, testId)` are exported if you want the same text in your
 own tools.
+
+## Exporting to PDF and CSV
+
+The **Export** button at the top of the report takes the run out of it, for a release record, an email or a
+spreadsheet. Both files are made in the browser, from the report you have open, so nothing is sent anywhere. They
+follow the language the report is in, and are named after the report and the day the tests ran
+(`lumyn-shop-2026-12-18`).
+
+- **Summary in PDF** opens the print window of your browser: choose "Save as PDF" there (or print it). The summary
+  has the verdict and the health score, the counts, the release checks, what changed since the last run, the spec
+  files that could not run, the failures with their likely cause, and the tests in quarantine and the flaky ones.
+  Each list shows up to 10 tests, new failures and the most severe first, and counts the rest, so it normally takes
+  one or two pages. Printing the report with Ctrl+P (or ⌘P) gives the same summary.
+- **All tests in CSV** downloads a table with one row per test, whatever the filters of the list, to open in Excel
+  or Google Sheets. The columns are the result, test, suite, file, browser or project, severity, owner, feature,
+  duration in milliseconds, attempts, change since the last run, failure reason, error, likely cause, quarantine and
+  issue. A spec file that could not run has a row of its own. In Portuguese the columns are separated by `;`, which
+  is what Excel expects on a computer set to Portuguese, and by `,` in English. A title that starts with `=`, `+`,
+  `-` or `@` gets a `'` in front, so a spreadsheet never runs it as a formula.
+
+For scripts, use `report.json` instead: it has all the data and does not change with the language.
 
 ## Accessibility
 

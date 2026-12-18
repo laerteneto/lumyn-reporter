@@ -450,9 +450,42 @@ const en = {
   tabs: { overview: 'Overview', insights: 'Insights', run: 'Run' },
   compareWithRun: 'Compare with this run',
   filters: 'Filters',
+  export: 'Export',
+  exportPdf: 'Summary in PDF',
+  exportPdfHint:
+    'One or two pages: the verdict, what changed and the main failures. Choose "Save as PDF" in the next window.',
+  exportCsv: 'All tests in CSV',
+  exportCsvHint: 'One row per test, to open in Excel or Google Sheets.',
+  printMore: (n: number) => `And ${n} more, in the full report.`,
+  printFooter: (version: string) =>
+    `Summary of a Lumyn ${version} report. The steps, screenshots and replays are in the full report.`,
+  csvColumns: {
+    result: 'Result',
+    test: 'Test',
+    suite: 'Suite',
+    file: 'File',
+    project: 'Browser or project',
+    severity: 'Severity',
+    owner: 'Owner',
+    feature: 'Feature',
+    duration: 'Duration (ms)',
+    attempts: 'Attempts',
+    change: 'Since the last run',
+    category: 'Failure reason',
+    error: 'Error',
+    cause: 'Likely cause',
+    quarantine: 'Quarantine',
+    issue: 'Issue',
+  },
+  csvChanges: {
+    'new-failure': 'New failure',
+    fixed: 'Fixed',
+    'still-failing': 'Still failing',
+    'new-test': 'New test',
+  } as Record<string, string>,
 };
 
-type Dict = typeof en;
+export type Dict = typeof en;
 
 const pt: Dict = {
   allPassed: 'Todos os testes passaram',
@@ -704,10 +737,43 @@ const pt: Dict = {
   tabs: { overview: 'Visão geral', insights: 'Análises', run: 'Execução' },
   compareWithRun: 'Comparar com esta execução',
   filters: 'Filtros',
+  export: 'Exportar',
+  exportPdf: 'Resumo em PDF',
+  exportPdfHint:
+    'Uma ou duas páginas: o veredito, o que mudou e as principais falhas. Escolha "Salvar como PDF" na próxima janela.',
+  exportCsv: 'Todos os testes em CSV',
+  exportCsvHint: 'Uma linha por teste, para abrir no Excel ou no Google Planilhas.',
+  printMore: (n) => `E mais ${n}, no relatório completo.`,
+  printFooter: (version) =>
+    `Resumo de um relatório Lumyn ${version}. Os passos, screenshots e replays estão no relatório completo.`,
+  csvColumns: {
+    result: 'Resultado',
+    test: 'Teste',
+    suite: 'Suíte',
+    file: 'Arquivo',
+    project: 'Browser ou projeto',
+    severity: 'Severidade',
+    owner: 'Responsável',
+    feature: 'Funcionalidade',
+    duration: 'Duração (ms)',
+    attempts: 'Tentativas',
+    change: 'Desde a última execução',
+    category: 'Motivo da falha',
+    error: 'Erro',
+    cause: 'Causa provável',
+    quarantine: 'Quarentena',
+    issue: 'Issue',
+  },
+  csvChanges: {
+    'new-failure': 'Nova falha',
+    fixed: 'Corrigido',
+    'still-failing': 'Continua falhando',
+    'new-test': 'Teste novo',
+  },
 };
 
 export type Locale = 'en' | 'pt';
-const dictionaries: Record<Locale, Dict> = { en, pt };
+export const dictionaries: Record<Locale, Dict> = { en, pt };
 
 function detectLocale(): Locale {
   try {

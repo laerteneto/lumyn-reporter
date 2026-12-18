@@ -54,3 +54,16 @@
   /* relative: screen-reader-only text (absolutely positioned) stays inside the card and its scroll area. */
   @apply relative rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
 }
+
+/* Printing gives the one or two pages of PrintSummary, never the interface. */
+@page {
+  margin: 16mm 15mm;
+}
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    background: white;
+  }
+}

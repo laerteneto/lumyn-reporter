@@ -18,8 +18,8 @@ What you get:
 - the reason behind each failure in plain words (assertion, element not found, timeout…);
 - severity, owner, description and links to issues and test cases taken from annotations, plus any file you add
   with `testInfo.attach()`;
-- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
-  [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure, a "Copy for AI" button and a summary of the run to export
+  as PDF or CSV, all described in the [`@lumyn/core` README](../lumyn/README.md);
 - an optional fixture that records the browser console, page errors, the requests of the application and a replay
   of each failed test, played back inside the report;
 - WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).

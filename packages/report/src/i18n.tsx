@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { formatWait, hintText, practiceText, type LumynFailureHint, type LumynPractice } from '@lumyn/schema';
+import { setDurationLocale } from './utils';
 
 type HintText = (hint: LumynFailureHint) => { cause: string; fix: string };
 type PracticeText = (practice: LumynPractice) => { issue: string; fix: string };
@@ -697,6 +698,7 @@ const I18nContext = createContext<I18nValue>({ t: en, locale: 'en', setLocale: (
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(detectLocale);
+  setDurationLocale(locale);
   useEffect(() => {
     document.documentElement.lang = locale === 'pt' ? 'pt-BR' : 'en';
     try {

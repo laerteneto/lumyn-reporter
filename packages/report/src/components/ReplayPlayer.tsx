@@ -18,6 +18,7 @@ export function ReplayPlayer({
   replay,
   marks,
   seek,
+  startAt,
   onTime,
   momentLink,
 }: {
@@ -26,6 +27,9 @@ export function ReplayPlayer({
   marks: number[];
   /** Go to this offset; a new `nonce` repeats a jump to the same place. */
   seek?: { offset: number; nonce: number };
+  /** Where the recording opens when nothing else was asked: the start of the failing step, so the reader lands on
+   * the moment that matters and can step back from there. */
+  startAt?: number;
   /** The offset being shown, or undefined while nothing is loaded. */
   onTime?: (offset: number | undefined) => void;
   /** Link that opens the report at an offset of this recording. */
@@ -79,7 +83,7 @@ export function ReplayPlayer({
         setPlaying(false);
         setTime(length);
       });
-      const start = Math.min(Math.max(0, wantedRef.current ?? 0), length);
+      const start = Math.min(Math.max(0, wantedRef.current ?? startAt ?? 0), length);
       // A jump asked before the recording was loaded: same extra millisecond as in `show`.
       player.pause(start > 0 ? start + 1 : 0);
       setTime(start);

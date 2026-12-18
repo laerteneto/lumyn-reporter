@@ -22,11 +22,22 @@ export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : 'en-US', { maximumFractionDigits: 1 }).format(value);
 }
 
+// shortcut: the language of durations is a module value that I18nProvider sets while it renders, so the many
+// formatDuration calls don't each need the locale; pass the locale explicitly if the report ever renders two
+// languages at once.
+let durationLocale = 'en';
+export function setDurationLocale(locale: string) {
+  durationLocale = locale;
+}
+
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const seconds = ms / 1000;
-  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 2 : 1)} s`;
+  if (seconds < 60) {
+    const text = seconds.toFixed(seconds < 10 ? 2 : 1);
+    return `${durationLocale === 'pt' ? text.replace('.', ',') : text} s`;
+  }
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds % 60);
   if (minutes < 60) return `${minutes}m ${String(rest).padStart(2, '0')}s`;

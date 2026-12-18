@@ -118,6 +118,11 @@ export function TestDetail({
         : [],
     [attempt, replay],
   );
+  // The start of the last failed step, as an offset in the recording: where the replay opens.
+  const failingStep = [...(attempt?.steps ?? [])]
+    .reverse()
+    .find((step) => step.state === 'failed' && step.startedAt > 0);
+  const failingStepStart = replay && failingStep ? Math.max(0, failingStep.startedAt - replay.startedAt) : undefined;
   const openAttempt = (index: number) => {
     setAttemptIndex(index);
     setSeek(undefined);
@@ -287,6 +292,7 @@ export function TestDetail({
             replay={replay}
             marks={marks}
             seek={seek}
+            startAt={failingStepStart}
             onTime={setReplayOffset}
             momentLink={(offset) => `${attemptLink}&t=${offset}`}
           />

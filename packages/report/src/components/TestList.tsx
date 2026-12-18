@@ -348,7 +348,7 @@ export function TestList({
           );
         })}
       </div>
-      <div className="border-t border-slate-200/80 px-3 py-2 text-xs text-subtle dark:border-slate-800">
+      <div className="hidden border-t border-slate-200/80 px-3 py-2 text-xs text-subtle sm:block dark:border-slate-800">
         {t.selectHint}
       </div>
     </aside>

@@ -77,7 +77,9 @@ export function Summary({
   const bar = s.total > 0 && (
     <div
       role="img"
-      aria-label={counts.map((count) => `${count.value} ${count.label.toLowerCase()}`).join(', ')}
+      aria-label={counts
+        .map((count) => `${count.value} ${(count.value === 1 ? t.status[count.dot]! : count.label).toLowerCase()}`)
+        .join(', ')}
       className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full"
     >
       {segments.map((segment, i) => (

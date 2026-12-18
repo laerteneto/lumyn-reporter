@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { LumynHistoryResult, LumynReportHistory } from '@lumyn/schema';
-import { assetUrl, changesSince, errorHeadline, errorTrend, httpUrl, lastPastRun, removedSince } from '../src/utils';
+import {
+  assetUrl,
+  changesSince,
+  errorHeadline,
+  errorTrend,
+  formatDuration,
+  httpUrl,
+  lastPastRun,
+  removedSince,
+  setDurationLocale,
+} from '../src/utils';
 
 const passed: LumynHistoryResult = { s: 'passed', d: 100 };
 const failed = (k?: string): LumynHistoryResult => ({ s: 'failed', d: 100, ...(k ? { k, e: 'boom' } : {}) });
@@ -45,6 +55,17 @@ describe('errorHeadline', () => {
     // The wrapper without a quoted error: nothing to take out.
     const bare = 'The following error originated from your application code, not from Cypress.\n\nno quote here';
     expect(errorHeadline(bare)).toEqual({ headline: bare, wrapped: false });
+  });
+});
+
+describe('formatDuration', () => {
+  it('writes seconds in the language of the report', () => {
+    expect(formatDuration(26_700)).toBe('26.7 s');
+    setDurationLocale('pt');
+    expect(formatDuration(26_700)).toBe('26,7 s');
+    expect(formatDuration(4_570)).toBe('4,57 s');
+    expect(formatDuration(530)).toBe('530 ms');
+    setDurationLocale('en');
   });
 });
 

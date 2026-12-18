@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { LumynReport } from '@lumyn/schema';
 import { AlertTriangle, CircleHelp } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -26,6 +27,7 @@ export function Summary({
   compact?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const [helpOpen, setHelpOpen] = useState(false);
   const s = report.stats;
   const skipped = s.skipped + s.pending;
   const ok = s.failed === 0 && s.total > 0;
@@ -57,15 +59,21 @@ export function Summary({
       onClick={() => onFilter(filter === count.key ? 'all' : count.key)}
       aria-pressed={filter === count.key}
       className={cx(
-        'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition sm:gap-1.5 sm:px-2.5',
+        'flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-xs font-medium transition sm:inline-flex sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-1',
         filter === count.key
           ? 'border-violet-400 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-500/10 dark:text-violet-300'
           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-700',
       )}
     >
-      <StatusDot status={count.dot === 'flaky' ? 'passed' : count.dot} flaky={count.dot === 'flaky'} labelled={false} />
-      <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{count.value}</span>
-      {count.label}
+      <span className="inline-flex items-center gap-1.5">
+        <StatusDot
+          status={count.dot === 'flaky' ? 'passed' : count.dot}
+          flaky={count.dot === 'flaky'}
+          labelled={false}
+        />
+        <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{count.value}</span>
+      </span>
+      <span className="max-w-full truncate">{count.label}</span>
     </button>
   ));
 
@@ -163,30 +171,36 @@ export function Summary({
               {score}
               <span className="text-base font-normal text-muted">/100</span>
             </span>
-            {/* The explanation is here, in the report: the README has the full rules for whoever wants them. */}
-            <details className="group max-w-xs text-xs">
-              <summary className="flex cursor-pointer list-none items-center gap-1 text-violet-700 select-none hover:underline sm:justify-end dark:text-violet-300">
-                <CircleHelp className="size-3.5" />
-                {t.howCalculated}
-              </summary>
-              <p className="mt-1.5 leading-relaxed text-slate-700 sm:text-right dark:text-slate-300">
-                {t.healthScoreExplain}{' '}
-                <a
-                  href={QUALITY_DOCS_URL}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="font-medium text-violet-700 underline dark:text-violet-300"
-                >
-                  {t.allRules}
-                </a>
-              </p>
-            </details>
+            <button
+              type="button"
+              onClick={() => setHelpOpen((open) => !open)}
+              aria-expanded={helpOpen}
+              aria-controls="health-score-help"
+              className="flex items-center gap-1 text-xs text-violet-700 hover:underline dark:text-violet-300"
+            >
+              <CircleHelp className="size-3.5" />
+              {t.howCalculated}
+            </button>
           </div>
+        )}
+        {/* The explanation is here, in the report: the README has the full rules for whoever wants them. */}
+        {score !== undefined && helpOpen && (
+          <p id="health-score-help" className="col-span-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            {t.healthScoreExplain}{' '}
+            <a
+              href={QUALITY_DOCS_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="font-medium text-violet-700 underline dark:text-violet-300"
+            >
+              {t.allRules}
+            </a>
+          </p>
         )}
       </div>
 
       <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-1 sm:gap-1.5">{countButtons}</div>
+        <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-1.5">{countButtons}</div>
         <div className="min-w-0 flex-1">{bar}</div>
       </div>
     </section>

@@ -13,25 +13,33 @@ function CodeFrame({ frame, file, line, column }: { frame: string; file: string;
         <FileCode2 className="size-3.5" />
         {file}:{line}:{column}
       </div>
-      <pre className="scrollbar-thin overflow-x-auto py-2 font-mono text-[12.5px] leading-relaxed">
-        {lines.map((text, i) => {
-          const active = text.startsWith('>');
-          const caret = /^\s*\|\s*\^/.test(text);
-          return (
-            <div
-              key={i}
-              className={cx(
-                'px-3',
-                active && 'bg-rose-500/15 text-rose-200',
-                caret && 'text-rose-400',
-                !active && !caret && 'text-slate-300',
-              )}
-            >
-              {text || ' '}
-            </div>
-          );
-        })}
-      </pre>
+      {/* Long lines scroll sideways (wrapping would break the caret under the failing column): a fade on the right
+          edge says there is more. */}
+      <div className="relative">
+        <pre className="scrollbar-thin overflow-x-auto py-2 pr-6 font-mono text-[11px] leading-relaxed sm:text-[12.5px]">
+          {lines.map((text, i) => {
+            const active = text.startsWith('>');
+            const caret = /^\s*\|\s*\^/.test(text);
+            return (
+              <div
+                key={i}
+                className={cx(
+                  'px-3',
+                  active && 'bg-rose-500/15 text-rose-200',
+                  caret && 'text-rose-400',
+                  !active && !caret && 'text-slate-300',
+                )}
+              >
+                {text || ' '}
+              </div>
+            );
+          })}
+        </pre>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-slate-950 to-transparent"
+        />
+      </div>
     </div>
   );
 }
@@ -95,7 +103,7 @@ export function ErrorCard({
                 </p>
               )}
             </div>
-            <CopyButton text={`${error.name}: ${error.message}`} className="shrink-0" />
+            <CopyButton text={`${error.name}: ${error.message}`} className="shrink-0" compact />
           </div>
           {error.codeFrame && <CodeFrame {...error.codeFrame} />}
           {wrapped && (

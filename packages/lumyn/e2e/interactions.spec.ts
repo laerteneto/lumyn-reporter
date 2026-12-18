@@ -649,6 +649,12 @@ test.describe('on a narrow screen', () => {
     await page.goto(suite.url);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(await fits()).toBe(true);
+    // The four counts sit in one row, and the score explanation opens across the card.
+    const verdict = page.getByTestId('release-verdict');
+    const tops = await verdict
+      .locator('button[aria-pressed]')
+      .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
     // The overview comes right after the verdict: the list is one bar until the reader unfolds it.
     await expect(page.getByRole('tablist')).toBeInViewport();
     const bar = list(page).getByRole('button', { name: /^Tests/ });

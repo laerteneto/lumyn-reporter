@@ -174,7 +174,7 @@ export function TestDetail({
           <h2
             id="test-title"
             tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight text-slate-900 outline-none dark:text-white"
+            className="text-2xl font-semibold tracking-tight text-balance text-slate-900 outline-none dark:text-white"
           >
             {test.title}
           </h2>

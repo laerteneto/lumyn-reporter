@@ -10,8 +10,11 @@ function CodeFrame({ frame, file, line, column }: { frame: string; file: string;
   return (
     <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-1.5 font-mono text-xs text-slate-400">
-        <FileCode2 className="size-3.5" />
-        {file}:{line}:{column}
+        <FileCode2 className="size-3.5 shrink-0" />
+        {/* A long path breaks on a phone instead of being cut by the frame. */}
+        <span className="min-w-0 break-all">
+          {file}:{line}:{column}
+        </span>
       </div>
       {/* Long lines scroll sideways (wrapping would break the caret under the failing column): a fade on the right
           edge says there is more. */}

@@ -216,7 +216,7 @@ export function App({ report }: { report: LumynReport }) {
       <button
         type="button"
         onClick={() => mainRef.current?.focus()}
-        className="sr-only z-50 rounded-lg bg-violet-700 px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-lg bg-violet-700 px-3 py-2 text-sm font-medium text-white focus:translate-y-0"
       >
         {t.skipToDetails}
       </button>

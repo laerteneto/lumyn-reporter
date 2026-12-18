@@ -26,13 +26,13 @@ export function FailureAnalysis({ hints }: { hints: LumynFailureHint[] }) {
             >
               <p
                 className={cx(
-                  'leading-relaxed break-words',
+                  'leading-relaxed text-pretty break-words',
                   i === 0 ? 'font-medium text-slate-900 dark:text-white' : 'text-slate-800 dark:text-slate-200',
                 )}
               >
                 {cause}
               </p>
-              <p className="flex items-start gap-1.5 leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="flex items-start gap-1.5 leading-relaxed text-pretty text-slate-600 dark:text-slate-400">
                 <Wrench className="mt-1 size-3.5 shrink-0 text-subtle" />
                 <span>
                   <span className="font-medium text-slate-700 dark:text-slate-300">{t.suggestedFix}:</span> {fix}

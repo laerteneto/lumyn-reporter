@@ -18,5 +18,7 @@
     "**/test-results/**",
     "**/playwright-report/**",
     "CHANGELOG.md", // written by release-please on every release
+    ".claude/skills/impeccable/**", // installed by `npx impeccable install`
+    ".claude/agents/impeccable-*.md",
   ],
 }

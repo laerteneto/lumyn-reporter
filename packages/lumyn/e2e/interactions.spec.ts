@@ -402,6 +402,9 @@ test('keeps the keyboard focus where the reader is', async ({ page }) => {
     .first()
     .click();
   await expect(main.getByRole('heading', { level: 2 })).toBeFocused();
+  // On a wide screen the page itself never scrolls: the panels do. (Text kept for screen readers once escaped
+  // the scrolling panel and made the page taller than the window.)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   await page.keyboard.press('Escape');
   await expect(tab('Overview')).toBeFocused();
 

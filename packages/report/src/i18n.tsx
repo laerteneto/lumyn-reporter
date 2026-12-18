@@ -16,7 +16,7 @@ const ptHint: HintText = (hint) => {
     case 'app-exception':
       return {
         cause: `A aplicação lançou um erro não tratado${ptSeen(evidence)}. A página quebrou e o teste falhou por causa disso.`,
-        fix: 'Corrija esse erro no código da aplicação (o stack trace está entre as entradas de console da timeline do teste). Se o erro é esperado, trate-o na aplicação.',
+        fix: 'Corrija esse erro no código da aplicação (o stack trace está logo abaixo da mensagem de erro). Se o erro é esperado, trate-o na aplicação.',
       };
     case 'server-error':
       return {

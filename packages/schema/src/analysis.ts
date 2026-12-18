@@ -22,7 +22,7 @@ export function hintText(hint: LumynFailureHint): { cause: string; fix: string }
     case 'app-exception':
       return {
         cause: `The application threw an uncaught error${seen(evidence)}. The page broke, and the test failed because of it.`,
-        fix: 'Fix that error in the application code (its stack trace is with the console entries in the timeline of the test). If the error is expected, handle it in the application.',
+        fix: 'Fix that error in the application code (its stack trace is under the error message). If the error is expected, handle it in the application.',
       };
     case 'server-error':
       return {

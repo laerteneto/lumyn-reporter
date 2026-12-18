@@ -42,7 +42,7 @@ export function CopyButton({
       aria-label={iconOnly ? title : undefined}
       data-testid={testId}
       className={cx(
-        'inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+        'relative inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200',
         iconOnly ? 'p-[5px]' : 'px-2 py-1',
         className,
       )}

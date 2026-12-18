@@ -27,7 +27,7 @@ export function EnvironmentPanel({ environment }: { environment: LumynEnvironmen
         href={httpUrl(ci?.buildUrl)}
         target="_blank"
         rel="noreferrer noopener"
-        className="inline-flex items-center gap-1 text-violet-600 hover:underline dark:text-violet-400"
+        className="inline-flex items-center gap-1 text-violet-700 hover:underline dark:text-violet-300"
       >
         {t.openBuild}
         <ExternalLink className="size-3" />
@@ -41,7 +41,7 @@ export function EnvironmentPanel({ environment }: { environment: LumynEnvironmen
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-xl border border-slate-200 p-4 text-sm sm:grid-cols-2 xl:grid-cols-3 dark:border-slate-800">
       {rows.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs text-slate-500">{label}</dt>
+          <dt className="text-xs text-muted">{label}</dt>
           <dd className="truncate font-medium text-slate-800 dark:text-slate-200">{value}</dd>
         </div>
       ))}

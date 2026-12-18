@@ -14,15 +14,15 @@ alone is not enough.
 The architecture is the same as Allure's: **one shared core** (format, report, interface, CLI) and **one thin adapter
 per framework**. Unlike Allure, the adapter generates the report at the end of the run (no extra step).
 
-| Allure's weak spot                                   | Lumyn's answer                                                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| On failure: a stack trace, a screenshot, maybe video | **Failure replay** (DOM you can browse command by command, like Cypress Cloud's Test Replay, which is paid) |
-| Flaky = "passed on retry"                            | **Flakiness engine**: score, trend, likely cause, quarantine                                                |
-| The same error scattered across many tests           | **Failure groups** by error signature                                                                       |
-| An interface for technical people                    | **Two modes**: Executive View and Debug View                                                                |
-| Comparing runs takes work                            | **Run diff**: new failures, fixed, still failing, slower                                                    |
-| Network/console missing or as loose attachments      | **Network, console and app errors** in sync on the timeline                                                 |
-| Little help with "why is it flaky?"                  | **Bad practice detector** (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)                  |
+| Allure's weak spot                                   | Lumyn's answer                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| On failure: a stack trace, a screenshot, maybe video | **Failure replay** (DOM you can browse command by command, like Cypress Cloud's Test Replay, which needs Cypress Cloud and a Chromium browser) |
+| Flaky = "passed on retry"                            | **Flakiness engine**: score, trend, likely cause, quarantine                                                                                   |
+| The same error scattered across many tests           | **Failure groups** by error signature                                                                                                          |
+| An interface for technical people                    | **Two modes**: Executive View and Debug View                                                                                                   |
+| Comparing runs takes work                            | **Run diff**: new failures, fixed, still failing, slower                                                                                       |
+| Network/console missing or as loose attachments      | **Network, console and app errors** in sync on the timeline                                                                                    |
+| Little help with "why is it flaky?"                  | **Bad practice detector** (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)                                                     |
 
 ## Differentiating features
 
@@ -171,9 +171,10 @@ roadmap](#future-roadmap-no-date).
 ### Non-technical readers
 
 12. Executive View: a "Ready for release" traffic light with its reasons, a 0 to 100 health score and the features
-    with failures, at the top of the overview. The health score is the pass rate where each severity counts twice as
-    much as the one below it (trivial 0.25 to blocker 4) and a flaky test counts half, rounded down. The formula is
-    explained in the `@lumyn/core` README and linked from the report. _Done._
+    with failures. The traffic light and the score lead the report, and the reasons are in the overview (Dec 2026
+    refinement). The health score is the pass rate where each severity counts twice as much as the one below it
+    (trivial 0.25 to blocker 4) and a flaky test counts half, rounded down. The formula is explained in the report
+    and in the `@lumyn/core` README. _Done._
 13. Configurable quality gates. Red: a blocker or critical test failed, a spec file could not run, or the score is
     below 80. Yellow: another test failed, the score is below 95, or no test ran. The limits and the blocking
     severities are set with the `gates` option (4 adapters) or CLI flags. The adapters don't change the exit code of

@@ -3,7 +3,7 @@ import type { LumynReplay } from '@lumyn/schema';
 import { CirclePlay, LoaderCircle, Pause, Play, SkipBack, SkipForward, TriangleAlert } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { loadReplay, nextMark, type Replayer } from '../replay';
-import { cx, formatDuration } from '../utils';
+import { cx, formatDuration, scrollBehavior } from '../utils';
 import { CopyButton } from './CopyButton';
 
 const SPEEDS = [1, 2, 4];
@@ -18,6 +18,7 @@ export function ReplayPlayer({
   replay,
   marks,
   seek,
+  startAt,
   onTime,
   momentLink,
 }: {
@@ -26,6 +27,9 @@ export function ReplayPlayer({
   marks: number[];
   /** Go to this offset; a new `nonce` repeats a jump to the same place. */
   seek?: { offset: number; nonce: number };
+  /** Where the recording opens when nothing else was asked: the start of the failing step, so the reader lands on
+   * the moment that matters and can step back from there. */
+  startAt?: number;
   /** The offset being shown, or undefined while nothing is loaded. */
   onTime?: (offset: number | undefined) => void;
   /** Link that opens the report at an offset of this recording. */
@@ -63,35 +67,43 @@ export function ReplayPlayer({
     [clamp, onTime],
   );
 
-  const load = useCallback(async () => {
-    if (state === 'loading' || state === 'ready') return;
-    setState('loading');
-    try {
-      const { Replayer, events } = await loadReplay(replay);
-      const root = frameRef.current;
-      if (!root) return;
-      const player = new Replayer(events, { root, speed, mouseTail: false, showWarning: false, skipInactive: false });
-      playerRef.current = player;
-      const length = player.getMetaData().totalTime;
-      setTotal(length);
-      player.on('resize', (payload) => setSize(payload as { width: number; height: number }));
-      player.on('finish', () => {
-        setPlaying(false);
-        setTime(length);
-      });
-      const start = Math.min(Math.max(0, wantedRef.current ?? 0), length);
-      // A jump asked before the recording was loaded: same extra millisecond as in `show`.
-      player.pause(start > 0 ? start + 1 : 0);
-      setTime(start);
-      onTime?.(start);
-      setState('ready');
-    } catch (error) {
-      console.warn('[lumyn] Replay failed to load', error);
-      setState('error');
-    }
-    // `speed` and `onTime` are read once, when the player is created.
+  // `play`: the reader pressed the play button, so the recording plays once loaded. A jump from a step or a link
+  // loads it paused at that moment.
+  const load = useCallback(
+    async (play = false) => {
+      if (state === 'loading' || state === 'ready') return;
+      setState('loading');
+      try {
+        const { Replayer, events } = await loadReplay(replay);
+        const root = frameRef.current;
+        if (!root) return;
+        const player = new Replayer(events, { root, speed, mouseTail: false, showWarning: false, skipInactive: false });
+        playerRef.current = player;
+        const length = player.getMetaData().totalTime;
+        setTotal(length);
+        player.on('resize', (payload) => setSize(payload as { width: number; height: number }));
+        player.on('finish', () => {
+          setPlaying(false);
+          setTime(length);
+        });
+        const start = Math.min(Math.max(0, wantedRef.current ?? startAt ?? 0), length);
+        // A jump asked before the recording was loaded: same extra millisecond as in `show`.
+        if (play) {
+          player.play(start);
+          setPlaying(true);
+        } else player.pause(start > 0 ? start + 1 : 0);
+        setTime(start);
+        onTime?.(start);
+        setState('ready');
+      } catch (error) {
+        console.warn('[lumyn] Replay failed to load', error);
+        setState('error');
+      }
+    },
+    // `speed`, `startAt` and `onTime` are read once, when the player is created.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replay, state]);
+    [replay, state],
+  );
 
   // A jump asked from outside. Before the recording is loaded, it loads it and starts there.
   useEffect(() => {
@@ -101,7 +113,7 @@ export function ReplayPlayer({
       wantedRef.current = seek.offset;
       void load();
     }
-    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     // Only a new request moves the replay.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seek?.nonce]);
@@ -193,7 +205,7 @@ export function ReplayPlayer({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm">
             {state === 'idle' && (
               <button
-                onClick={() => void load()}
+                onClick={() => void load(true)}
                 className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 font-medium text-white shadow-sm transition hover:bg-violet-700"
               >
                 <CirclePlay className="size-5" />
@@ -201,18 +213,18 @@ export function ReplayPlayer({
               </button>
             )}
             {state === 'loading' && (
-              <span className="inline-flex items-center gap-2 text-slate-500">
+              <span className="inline-flex items-center gap-2 text-muted">
                 <LoaderCircle className="size-4 animate-spin" />
                 {t.replayLoading}
               </span>
             )}
             {state === 'error' && (
-              <span className="max-w-md text-rose-600 dark:text-rose-400">
+              <span className="max-w-md text-rose-700 dark:text-rose-400">
                 <TriangleAlert className="mr-1.5 inline size-4" />
                 {t.replayError}
               </span>
             )}
-            {state === 'idle' && <span className="max-w-md text-xs text-slate-500">{t.replayHint}</span>}
+            {state === 'idle' && <span className="max-w-md text-xs text-muted">{t.replayHint}</span>}
           </div>
         )}
       </div>
@@ -246,7 +258,7 @@ export function ReplayPlayer({
             aria-label={t.replayPosition}
             className="min-w-24 flex-1 accent-violet-600"
           />
-          <span className="text-xs text-slate-500 tabular-nums" data-testid="replay-time">
+          <span className="text-xs text-muted tabular-nums" data-testid="replay-time">
             {formatDuration(Math.round(time))} / {formatDuration(Math.round(total))}
           </span>
           <span
@@ -262,7 +274,7 @@ export function ReplayPlayer({
                   'rounded-md px-1.5 py-0.5 font-medium tabular-nums',
                   speed === value
                     ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+                    : 'text-muted hover:text-slate-800 dark:hover:text-slate-300',
                 )}
               >
                 {value}×

@@ -4,20 +4,22 @@ Vitest adapter for [Lumyn](../lumyn/README.md), a test report that tells you **w
 single HTML file you open with a double click, no server needed. The Cypress, Playwright and Jest adapters produce the
 same report, and reports from different frameworks can be merged into one.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 What you get:
 
-- a summary with the pass rate, failed, flaky, skipped and todo tests, and the run duration;
+- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed, skipped and todo
+  tests, each counted once, the pass rate and the duration;
 - errors with the code around the failing line and colored `- Expected / + Received` diffs;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
-- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
-  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
+  [`@lumyn/core` README](../lumyn/README.md);
 - every retry as an attempt, with its own error, steps and console output, and flaky tests detected automatically;
 - the `console.log` and `console.error` output of each test;
 - severity, owner, description, links to issues, the parameters of `test.each`, epic, feature and story, custom steps
   and attachments, through an optional API or Vitest's own annotations;
-- support for JavaScript and TypeScript tests.
+- support for JavaScript and TypeScript tests;
+- WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).
 
 ## Install
 

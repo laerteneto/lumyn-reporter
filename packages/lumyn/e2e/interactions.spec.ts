@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 // The built package, as published: the report must work with the code and the template people install.
 import { ResultsWriter, SCHEMA_VERSION, stableId, writeReport, type LumynTest } from '../dist/index.js';
-import { PNG, attempt, makeTest, watchErrors } from './helpers';
+import { PNG, attempt, lowContrastText, makeTest, watchErrors } from './helpers';
 
 /**
  * What a reader does with the report besides reading it: filter, search, move with the keyboard, switch theme and
@@ -194,13 +194,64 @@ function cleanReport(): string {
   return pathToFileURL(join(out, 'index.html')).href;
 }
 
+/**
+ * Two runs where one failure is in quarantine (a known product bug) and another is not: both fail in both runs, so
+ * the comparison says "still failing" for the two of them.
+ */
+function quarantineReport(): string {
+  const root = mkdtempSync(join(tmpdir(), 'lumyn-ui-'));
+  const out = join(root, 'report');
+  const day = 24 * 60 * 60 * 1000;
+  for (const [runId, startedAt] of [
+    ['run-1', Date.now() - 3 * day],
+    ['run-2', Date.now() - 2 * day],
+  ] as const) {
+    const specs = [
+      {
+        path: 'cart.cy.js',
+        tests: [
+          makeTest('cart.cy.js', 'adds a product'),
+          makeTest('cart.cy.js', 'calculates the cart total', {
+            status: 'failed',
+            attempts: [failed('expected 27.1 to equal 25.4')],
+          }),
+        ],
+      },
+      {
+        path: 'admin.cy.js',
+        tests: [
+          makeTest('admin.cy.js', 'lists users', {
+            status: 'failed',
+            attempts: [
+              failed(
+                'Timed out retrying after 4000ms: Expected to find element: `#users`, but never found it.\n\nBecause this error occurred during a `before each` hook we are skipping the remaining tests in the current suite: `Shop`',
+              ),
+            ],
+          }),
+          makeTest('admin.cy.js', 'removes a user', { status: 'skipped', durationMs: 0, attempts: [] }),
+        ],
+      },
+    ];
+    writeRun(join(root, runId), { runId, startedAt, framework: 'cypress', browser: 'chrome', specs });
+    writeReport({
+      resultsDir: join(root, runId),
+      outDir: out,
+      history: { storage: 'local', path: join(root, 'history.json') },
+      quarantine: [{ file: 'admin.cy.js', test: 'Shop › lists users', reason: 'Admin API bug', kind: 'product' }],
+    });
+  }
+  return pathToFileURL(join(out, 'index.html')).href;
+}
+
 let suite: { url: string; totalId: string };
 let merged: string;
 let clean: string;
+let quarantined: string;
 test.beforeAll(() => {
   suite = suiteReport();
   merged = mergedReport();
   clean = cleanReport();
+  quarantined = quarantineReport();
 });
 
 /** The test list on the left, and the tests shown in it. */
@@ -228,7 +279,7 @@ const menu = (page: Page, all: string) =>
     .locator('select')
     .filter({ has: page.locator('option', { hasText: all }) });
 
-test('filters the list by status, from the tabs, the summary cards and the f key', async ({ page }) => {
+test('filters the list by status, from the tabs, the counts at the top and the f key', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);
   const tab = (name: string) => list(page).getByRole('button', { name, exact: true });
@@ -238,24 +289,30 @@ test('filters the list by status, from the tabs, the summary cards and the f key
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
   await tab('Flaky').click();
   await expectListed(page, ['signs in']);
-  // A flaky test passed in the end, so it is also among the passed ones.
+  // Each test is under one status only, so the numbers add up: a flaky test is under Flaky, not Passed.
   await tab('Passed').click();
-  await expectListed(page, ['adds a product', 'signs in', 'logs out']);
+  await expectListed(page, ['adds a product', 'logs out']);
   await tab('Skipped').click();
   await expectListed(page, ['resets the password']);
   await tab('All').click();
   await expectListed(page, TITLES);
 
-  // The numbers at the top are the same filters: a second click on a card goes back to every test.
-  const card = (name: RegExp) => page.locator('section').filter({ hasText: 'Pass rate' }).getByRole('button', { name });
+  // The numbers at the top are the same filters: a second click on a number goes back to every test.
+  const card = (name: RegExp) => page.getByTestId('release-verdict').getByRole('button', { name });
+  // Six tests, each counted once: 2 passed, 1 flaky, 2 failed, 1 skipped.
+  await expect(card(/Passed$/)).toContainText('2');
+  await expect(card(/Flaky$/)).toContainText('1');
   await expect(card(/Failed$/)).toContainText('2');
+  await expect(card(/Skipped$/)).toContainText('1');
   await card(/Failed$/).click();
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
   await card(/Failed$/).click();
   await expectListed(page, TITLES);
   await card(/Skipped$/).click();
   await expectListed(page, ['resets the password']);
-  await card(/Total$/).click();
+  await expect(card(/Skipped$/)).toHaveAttribute('aria-pressed', 'true');
+  await card(/Skipped$/).click();
+  await expectListed(page, TITLES);
 
   await page.keyboard.press('f');
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
@@ -377,6 +434,129 @@ test('moves between tests with j and k, and closes a test with Escape', async ({
   expect(errors).toEqual([]);
 });
 
+test('keeps the keyboard focus where the reader is', async ({ page, browserName }) => {
+  const errors = watchErrors(page);
+  await page.goto(suite.url);
+  const main = page.getByRole('main');
+  const tab = (name: string) => main.getByRole('tab', { name });
+  await expect(page.getByRole('tablist')).toBeVisible();
+
+  // The first Tab reaches a link that skips the header, the summary and the list. (Safari only tabs to buttons
+  // with an option turned on, like WebKit here: there the link is focused directly.)
+  const skip = page.getByRole('button', { name: 'Skip to the details' });
+  // Out of sight until it has the focus, then on screen.
+  await expect(skip).not.toBeInViewport();
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
+  // The whole list of tests is one tab stop.
+  const rows = page.getByRole('complementary').getByRole('listitem').getByRole('button');
+  expect(await rows.evaluateAll((buttons) => buttons.filter((b) => b.tabIndex === 0).length)).toBe(1);
+
+  // The overview tabs move with the arrow keys, Home and End.
+  await tab('Overview').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Insights')).toBeFocused();
+  await expect(tab('Insights')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('End');
+  await expect(tab('Run')).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(tab('Overview')).toBeFocused();
+
+  // A failure opened from the overview takes the focus to its title; Escape brings it back to the tab.
+  await main
+    .getByRole('button', { name: /calculates the cart total/ })
+    .first()
+    .click();
+  await expect(main.getByRole('heading', { level: 2 })).toBeFocused();
+  // On a wide screen the page itself never scrolls: the panels do. (Text kept for screen readers once escaped
+  // the scrolling panel and made the page taller than the window.)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await page.keyboard.press('Escape');
+  await expect(tab('Overview')).toBeFocused();
+
+  // In the list, j and k take the keyboard focus along with the selection. (Reached with the keyboard: Safari does
+  // not focus a button on click, so there the focus is not in the list and stays where it is.)
+  const list = page.getByRole('complementary');
+  await list.getByRole('button', { name: /adds a product/ }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('j');
+  await expect(list.locator('[aria-current="true"]')).toContainText('calculates the cart total');
+  await expect(list.locator('[aria-current="true"]')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('shows a failure in quarantine the same way everywhere, and keeps it out of the counts that matter', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto(quarantined);
+  const main = page.getByRole('main');
+
+  // The header says when the tests ran, and that the report was generated later.
+  await expect(page.getByRole('banner')).toContainText(/Ran .+ · generated /);
+
+  // The top: two failures, one of them known; the four numbers add up to the four tests.
+  const verdict = page.getByTestId('release-verdict');
+  await expect(verdict).toContainText('2 tests failed (1 in quarantine)');
+  await expect(verdict.getByRole('button', { name: /Passed$/ })).toContainText('1');
+  await expect(verdict.getByRole('button', { name: /Failed$/ })).toContainText('2');
+
+  // The test list: grey, marked, announced as in quarantine, and not in the red count of its file.
+  const row = list(page).getByRole('button', { name: /lists users/ });
+  await expect(row.getByTestId('quarantine-badge')).toBeVisible();
+  await expect(row).toContainText('Failed (quarantine)');
+  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveText(/^admin\.cy\.js\s*2$/);
+
+  // The overview: the number on the tab counts only the failure that matters, and the known one is listed last.
+  await expect(page.getByRole('tab', { name: /Overview/ })).toContainText('1');
+  await expect(page.getByLabel('1 failure that counts for the release')).toBeVisible();
+  const failures = main
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: /cart total|lists users/ }) });
+  await expect(failures.last()).toContainText('lists users');
+  await expect(page.getByTestId('run-changes')).toContainText('2Still failing(1 in quarantine)');
+
+  // The Run tab: the file whose only failure is in quarantine has no red failure.
+  await page.getByRole('tab', { name: 'Run' }).click();
+  const adminRow = main.getByRole('row', { name: /admin\.cy\.js/ });
+  await expect(adminRow).toContainText('1 in quarantine');
+  await expect(adminRow.locator('.text-rose-700')).toHaveCount(0);
+
+  // A test skipped because a hook failed says which test it was, and opens it.
+  await list(page)
+    .getByRole('button', { name: /removes a user/ })
+    .click();
+  const skipped = page.getByTestId('skipped-by-hook');
+  await expect(skipped).toContainText('Not run: the before each hook of its suite failed in lists users');
+  await skipped.getByRole('button', { name: 'lists users' }).click();
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText('lists users');
+  expect(errors).toEqual([]);
+});
+
+test('keeps every visible text at WCAG 2.2 AA contrast, in the light and the dark theme', async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((value) => localStorage.setItem('lumyn:theme', value), theme);
+    // The overview, its three tabs, a failed test, and a failure in quarantine.
+    for (const hash of ['', '#/insights', '#/run', `#/test/${suite.totalId}`]) {
+      await page.goto(`${suite.url}${hash}`);
+      await expect(page.getByRole('main')).toBeVisible();
+      // Colours change with a short transition: measure once they are final.
+      await page.waitForTimeout(300);
+      expect(await lowContrastText(page), `${theme} ${hash || 'overview'}`).toEqual([]);
+    }
+    await page.goto(quarantined);
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await lowContrastText(page), `${theme} quarantine`).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('remembers the theme and the language', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(suite.url);
@@ -401,8 +581,9 @@ test('shows who owns a test, its attempts, its screenshot, its attachment and th
   const errors = watchErrors(page);
   await page.goto(`${suite.url}#/test/${suite.totalId}`);
   const detail = page.getByRole('main');
-  await expect(detail.getByText('Critical', { exact: true })).toBeVisible();
-  await expect(detail.getByText('Ana Souza')).toBeVisible();
+  // Severity and owner sit next to the status, named for screen readers.
+  await expect(detail.getByText('Severity: Critical')).toBeVisible();
+  await expect(detail.getByText('Owner: Ana Souza')).toBeVisible();
   await expect(detail.getByText('@checkout')).toBeVisible();
   await expect(detail.getByText('The total must be the sum of every item.')).toBeVisible();
   await expect(detail.getByRole('link', { name: 'SHOP-7' })).toHaveAttribute(
@@ -443,6 +624,8 @@ test('shows who owns a test, its attempts, its screenshot, its attachment and th
   await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeHidden();
   await detail.getByText('Stack trace').click();
   await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toBeVisible();
+  // The first frame of the project's own code stands out from the runner's frames.
+  await expect(detail.getByText('at Context.eval (cart.cy.js:11:3)')).toHaveAttribute('data-frame', 'first');
 
   const attachment = detail.getByRole('listitem').filter({ hasText: 'application/json' });
   await expect(attachment.getByRole('link', { name: 'Open' })).toHaveAttribute('href', /^attachments\/.+\.json$/);
@@ -492,9 +675,13 @@ test('keeps frameworks and browsers apart in a merged report', async ({ page }) 
 test('says so when nothing failed and there is no history yet', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(clean);
+  await expect(page.getByRole('banner')).toContainText(/Ran /);
+  await expect(page.getByRole('banner')).not.toContainText('generated');
   const main = page.getByRole('main');
-  await expect(page.getByRole('heading', { name: 'All tests passed' })).toBeVisible();
-  await expect(page.getByTestId('executive-summary')).toContainText('Ready for release');
+  // The verdict leads; nothing to explain, so no release checks below it.
+  await expect(page.getByRole('heading', { name: 'Ready for release' })).toBeVisible();
+  await expect(page.getByTestId('release-verdict')).toContainText('All tests passed');
+  await expect(page.getByTestId('executive-summary')).toHaveCount(0);
   await expect(main.getByText('Nothing failed. Select a test on the left to see its steps.')).toBeVisible();
   await expect(main.getByText('History starts now')).toBeVisible();
   // No failures: no number on the first tab, and no trend without older runs.
@@ -511,20 +698,38 @@ test('says so when nothing failed and there is no history yet', async ({ page })
 test.describe('on a narrow screen', () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
-  test('stacks the list and the details, with nothing wider than the screen', async ({ page }) => {
+  test('folds the list into a bar and opens a test at the top, with nothing wider than the screen', async ({
+    page,
+  }) => {
     const errors = watchErrors(page);
     await page.goto(suite.url);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(await fits()).toBe(true);
-    await expect(page.getByRole('tablist')).toBeVisible();
+    // The four counts sit in one row, and the score explanation opens across the card.
+    const verdict = page.getByTestId('release-verdict');
+    const tops = await verdict
+      .locator('button[aria-pressed]')
+      .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    // The overview comes right after the verdict: the list is one bar until the reader unfolds it.
+    await expect(page.getByRole('tablist')).toBeInViewport();
+    const bar = list(page).getByRole('button', { name: /^Tests/ });
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
+    await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toBeHidden();
+    // A filter set from the counts at the top unfolds the list and brings it into view, so the tap shows something.
+    await verdict.getByRole('button', { name: /Failed$/ }).click();
+    await expect(bar).toHaveAttribute('aria-expanded', 'true');
+    await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toBeInViewport();
 
-    // Opening a test brings its details into view, below the list.
+    // Opening a test folds the list again and brings the details to the top of the screen.
     await list(page)
       .getByRole('button', { name: /calculates the cart total/ })
       .click();
     const title = page.getByRole('main').getByRole('heading', { level: 2 });
     await expect(title).toHaveText('calculates the cart total');
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(title).toBeInViewport();
+    await expect(title).toBeFocused();
     expect(await fits()).toBe(true);
 
     await page.getByRole('button', { name: 'Back to overview' }).click();

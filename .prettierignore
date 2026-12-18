@@ -12,6 +12,8 @@ examples/cypress-demo/cypress/videos/
 # Installed by `npx impeccable install`.
 .claude/skills/impeccable/
 .claude/agents/impeccable-*.md
+# Snapshots and caches Impeccable writes while it works (git ignores them too).
+**/.impeccable/
 # Written by release-please on every release.
 CHANGELOG.md
 .release-please-manifest.json

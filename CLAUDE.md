@@ -22,7 +22,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   the linters and Prettier ignore them; don't edit them by hand. Its hooks are in `.claude/settings.json`, shared
   with the team. After `npx impeccable update`, check `.claude/settings.local.json`: the installer writes its hooks
   there, and if it adds them again they run twice. Remove those entries (the whole file if nothing else is in it),
-  then run `pnpm check`.
+  then run `pnpm check`. The product context it works from is `packages/report/PRODUCT.md` (users, purpose, brand
+  commitments, WCAG 2.2 AA); its critique and audit snapshots go to `packages/report/.impeccable/`, which git,
+  Prettier and markdownlint ignore.
 
 ## Decisions already made
 
@@ -84,7 +86,31 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   Run (specs, environment); a click on a past run of the trend picks it as the compared run and goes back to the
   Overview tab, and the link to its CI build is next to the "Compared with" menu. No settings section: there is
   nothing to configure in a static report. A merged report lists specs by framework, then file, then browser
-  (`loadResults`).
+  (`loadResults`). Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40):
+  - The top of the report (`Summary.tsx`) leads with the traffic light and the health score ("How is it calculated?"
+    opens the explanation in place); the run's numbers follow, and the status counts partition the tests: passed
+    means passed without a retry, so passed, flaky, failed and skipped add up to the total (the `passed` filter
+    follows). The overview keeps the reasons as "Release checks". No donut and no stat cards.
+  - A failure in quarantine looks the same everywhere: grey, with the quarantine mark, listed last, and left out of
+    the Overview tab number, the red counts of the test list and the Run tab; the comparison says "(1 in
+    quarantine)". A failure reason lists failed tests only, like its count.
+  - Text colours: the `text-muted` and `text-subtle` tokens of `styles.css` (AA in both themes), never slate-400/500
+    for text. Violet is for links, focus, selection and the main action only. One focus ring for every control.
+  - The test detail: status, severity and owner under the title, then the error (Cypress's wrapper around an
+    application error folded, `errorHeadline`), the likely cause, the history, the replay (it opens and plays from
+    the failing step) and the timeline; "About this test" (tags, epic, description, links) after them. The stack
+    trace marks the project's first frame (`stackFrames`); a test skipped because a hook failed says which test
+    (`skippedByHook`).
+  - Below `lg` the test list folds into a "Tests (n)" bar: a filter set from the overview or the counts unfolds it
+    and scrolls to it, and opening a test folds it and moves the focus to the title. The page never scrolls past
+    the panels on wide screens (cards are `relative` so screen-reader-only text stays inside them).
+  - Keyboard: one tab stop for the whole test list (arrows and `j`/`k` move, the focus follows the selection), a
+    "Skip to the details" link first, the overview tabs follow the WAI-ARIA tabs pattern, and focus moves to an
+    opened test's title and back to the tab on close.
+  - The header shows when the tests ran; the generation date only when the report was generated later.
+  - Accessibility is a documented selling point (the "Accessibility" section of the `@lumyn/core` README, WCAG 2.2
+    AA). Keep what it says true: the contrast is guarded by a browser test (`lowContrastText` in
+    `packages/lumyn/e2e/helpers.ts`), and the keyboard paths by the tests of `interactions.spec.ts`.
 - **CI: GitHub Actions only** (Dec 2026 decision, to keep the project simple). `detectCi` reads branch, commit and
   build link from GitHub Actions only; any other CI is a generic `{ provider: 'CI' }` from the `CI` variable, which
   is enough for the history warning and for the `git` storage to push. `lumyn comment` only posts on GitHub. Don't
@@ -109,9 +135,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     storage (`history-git.ts`, CLI `--history-storage git`), and the "Compared with" menu (the change of each test
     comes from `testChange` in `@lumyn/schema`, shared by the core and the UI; `removedSince` holds the removed tests
     per older run), and the Executive View with quality gates (`quality.ts`: `healthScore`, `evaluateQuality`,
-    stored as `report.quality`; `ExecutiveSummary.tsx` at the top of the overview; the `gates` option in all 4
-    adapters, CLI flags and `lumyn gate`, which exits with 1 on red). The health score formula is documented in the
-    `@lumyn/core` README and must stay in sync with `SEVERITY_WEIGHTS`.
+    stored as `report.quality`; the verdict and the score at the top of the report (`Summary.tsx`), the reasons in
+    `ExecutiveSummary.tsx`; the `gates` option in all 4 adapters, CLI flags and `lumyn gate`, which exits with 1 on
+    red). The health score formula is documented in the `@lumyn/core` README and must stay in sync with
+    `SEVERITY_WEIGHTS`.
   - **Phase 4, in this order:** "Copy for AI" + `failures.md` (done: `failures.ts` in `@lumyn/schema`, shared by
     the core, which writes the file, and the UI buttons), the pre-analysis by rules (done: `analysis.ts` in the core,
     `analyzeFailures` fills `test.analysis` with rule ids and evidence and runs again after the history is added;
@@ -168,10 +195,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 206 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 217 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
-    (status tabs and cards, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
+    (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
     merged report, a narrow screen, a run with no failures). Wait for the report to be on screen before pressing a
     key. The shortcuts are registered in a layout effect of `App.tsx`, so they exist as soon as the report is on
     the page: with a plain effect a key pressed right after the first paint was lost (a WebKit test in CI lost one).

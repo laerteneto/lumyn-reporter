@@ -5,11 +5,12 @@ developers and QA, and also for teammates who don't write tests. The report is a
 double click, no server needed. If you also use Playwright, [`@lumyn/playwright`](../playwright/README.md)
 produces the same report.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 What you get:
 
-- a summary with the pass rate, failed, flaky and skipped tests, and the run duration;
+- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed and skipped
+  tests, each counted once, the pass rate and the duration;
 - every Cypress command as a step, grouped by hook (`before each`, test body and so on);
 - errors with the code around the failing line, the stack trace and a copy button;
 - screenshots of every attempt, the video of each spec, the app's `console.error` and `console.warn`, uncaught
@@ -18,10 +19,11 @@ What you get:
 - retries shown as attempts, with flaky tests detected automatically;
 - the reason behind each failure in plain words (assertion, element not found, application error…);
 - severity, owner, description, links to issues and test cases, and your own attachments for each test;
-- a release verdict (a traffic light and a health score), history between runs, a likely cause for each failure
-  and a "Copy for AI" button, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- history between runs, a likely cause for each failure and a "Copy for AI" button, all described in the
+  [`@lumyn/core` README](../lumyn/README.md);
 - search, filters, links to any test and keyboard shortcuts (`/`, `j`/`k`, `f`, `Esc`);
-- English and Portuguese, light and dark theme.
+- English and Portuguese, light and dark theme, WCAG 2.2 AA contrast and full keyboard use (see
+  [Accessibility](../lumyn/README.md#accessibility)).
 
 ## Install
 

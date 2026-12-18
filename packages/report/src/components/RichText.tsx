@@ -17,7 +17,7 @@ export function RichText({ text, className }: { text: string; className?: string
           return (
             <code
               key={i}
-              className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-violet-700 dark:bg-slate-800 dark:text-violet-300"
+              className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] text-slate-900 dark:bg-slate-800 dark:text-slate-100"
             >
               {part.slice(1, -1)}
             </code>

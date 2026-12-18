@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { testFailureMarkdown, type LumynReport } from '@lumyn/schema';
 import { Header } from './components/Header';
+import { useI18n } from './i18n';
 import { Overview, OVERVIEW_TABS, type OverviewTab } from './components/Overview';
 import { Summary } from './components/Summary';
 import { TestDetail, type TestTarget } from './components/TestDetail';
@@ -12,6 +13,7 @@ import {
   matchesFacets,
   matchesFilter,
   matchesQuery,
+  scrollBehavior,
   type Facets,
   type Filter,
 } from './utils';
@@ -51,6 +53,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 export function App({ report }: { report: LumynReport }) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [facets, setFacets] = useState<Facets>({});
@@ -63,6 +66,9 @@ export function App({ report }: { report: LumynReport }) {
   // Kept here, not in the overview, so it is still the same tab after a test is opened and closed.
   const [tab, setTab] = useState<OverviewTab>(() => readTab() ?? 'overview');
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  // Phones only (below lg): the test list starts folded into one bar, so the overview comes right after the
+  // verdict instead of after a box of tests with its own scroll.
+  const [listOpen, setListOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
 
@@ -90,20 +96,55 @@ export function App({ report }: { report: LumynReport }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // Where the keyboard focus goes after the panel changes: the opened test's title, or the overview tab after it is
+  // closed. The control that opened it (a failure in the overview, the back link) is gone by then, and a screen
+  // reader would otherwise be left on the page body. Not after a click in the test list or j / k: focus stays there.
+  const focusAfter = useRef(false);
+  const scrollToMain = useRef(false);
+  // On a phone the list is folded above the overview. A filter set from the overview or from the counts at the top
+  // unfolds it and brings it into view: otherwise the tap changes a folded bar far above and seems to do nothing.
+  const listWrapRef = useRef<HTMLDivElement | null>(null);
+  const scrollToList = useRef(false);
+  const revealList = useCallback(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    setListOpen(true);
+    scrollToList.current = true;
+  }, []);
   const select = useCallback(
-    (id: string | undefined) => {
+    (id: string | undefined, options?: { keepFocus?: boolean }) => {
+      const wide = window.matchMedia('(min-width: 1024px)').matches;
+      // On a phone the list folds when a test opens, so the focus goes to the test, even from the list.
+      focusAfter.current = !options?.keepFocus && (!wide || !document.activeElement?.closest('[data-test-list]'));
       setSelectedId(id);
+      if (id && !wide) setListOpen(false);
       setTarget(undefined);
       history.replaceState(null, '', id ? `#/test/${id}` : tabUrl(tab));
-      const main = mainRef.current;
-      main?.scrollTo({ top: 0 });
-      // Stacked layout (narrow screens): bring the details panel into view.
-      if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
-        main.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      mainRef.current?.scrollTo({ top: 0 });
+      // Stacked layout (narrow screens): bring the details panel into view, once the list has folded (see below).
+      scrollToMain.current = !!id && !wide;
     },
     [tab],
   );
+
+  useEffect(() => {
+    // After the render: on a phone the list above has folded by now, so the panel is where the scroll will end.
+    if (scrollToMain.current) {
+      scrollToMain.current = false;
+      mainRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    }
+    if (!focusAfter.current) return;
+    focusAfter.current = false;
+    const element = selectedId
+      ? document.getElementById('test-title')
+      : document.querySelector('[role="tab"][aria-selected="true"]');
+    (element as HTMLElement | null)?.focus({ preventScroll: true });
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!scrollToList.current) return;
+    scrollToList.current = false;
+    listWrapRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  }, [listOpen, filter, facets, query]);
 
   const openTab = useCallback((next: OverviewTab) => {
     setTab(next);
@@ -152,14 +193,15 @@ export function App({ report }: { report: LumynReport }) {
       if (isTyping(e.target)) return;
       if (e.key === '/') {
         e.preventDefault();
-        searchRef.current?.focus();
+        setListOpen(true);
+        requestAnimationFrame(() => searchRef.current?.focus());
       } else if (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (flatVisible.length === 0) return;
         e.preventDefault();
         const index = selectedId ? flatVisible.indexOf(selectedId) : -1;
         const delta = e.key === 'j' || e.key === 'ArrowDown' ? 1 : -1;
         const next = index === -1 ? 0 : Math.min(Math.max(index + delta, 0), flatVisible.length - 1);
-        select(flatVisible[next]);
+        select(flatVisible[next], { keepFocus: true });
       } else if (e.key === 'f') {
         setFilter((f) => (f === 'failed' ? 'all' : 'failed'));
       }
@@ -170,11 +212,27 @@ export function App({ report }: { report: LumynReport }) {
 
   return (
     <div className="flex min-h-full flex-col lg:h-full">
+      {/* For keyboard users: straight to the details, past the header, the summary and the test list. */}
+      <button
+        type="button"
+        onClick={() => mainRef.current?.focus()}
+        className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-lg bg-violet-700 px-3 py-2 text-sm font-medium text-white focus:translate-y-0"
+      >
+        {t.skipToDetails}
+      </button>
       <Header report={report} dark={dark} onToggleTheme={() => setDark((d) => !d)} />
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:min-h-0 lg:flex-1 lg:p-5">
-        <Summary report={report} filter={filter} onFilter={setFilter} compact={!!selected} />
+        <Summary
+          report={report}
+          filter={filter}
+          onFilter={(next) => {
+            setFilter(next);
+            revealList();
+          }}
+          compact={!!selected}
+        />
         <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
-          <div className="flex h-[42vh] min-h-0 flex-col lg:h-auto">
+          <div ref={listWrapRef} className="flex min-h-0 scroll-mt-4 flex-col lg:h-auto">
             <TestList
               visible={visible}
               filter={filter}
@@ -188,11 +246,14 @@ export function App({ report }: { report: LumynReport }) {
               onFacets={setFacets}
               options={options}
               changes={changes}
+              open={listOpen}
+              onOpen={setListOpen}
             />
           </div>
           <main
             ref={mainRef}
-            className="card scrollbar-thin h-[calc(100dvh-5.5rem)] scroll-mt-20 overflow-y-auto p-5 lg:h-auto lg:min-h-0 lg:p-6"
+            tabIndex={-1}
+            className="card scrollbar-thin scroll-mt-4 p-4 sm:scroll-mt-20 sm:p-5 lg:min-h-0 lg:overflow-y-auto lg:p-6"
           >
             {selected ? (
               <TestDetail
@@ -203,6 +264,7 @@ export function App({ report }: { report: LumynReport }) {
                 history={report.history}
                 aiText={aiText}
                 onBack={() => select(undefined)}
+                onOpenTest={(id) => select(id)}
               />
             ) : (
               <Overview
@@ -216,16 +278,30 @@ export function App({ report }: { report: LumynReport }) {
                 onCategory={(category) => {
                   setFilter('all');
                   setFacets({ category });
+                  revealList();
                 }}
-                onTag={(tag) => setFacets({ tag })}
-                onFeature={(feature) => setFacets({ feature })}
+                onTag={(tag) => {
+                  setFacets({ tag });
+                  revealList();
+                }}
+                onSpec={(path) => {
+                  setFilter('all');
+                  setQuery(path);
+                  revealList();
+                }}
+                onFeature={(feature) => {
+                  setFacets({ feature });
+                  revealList();
+                }}
                 onGroup={(group) => {
                   setFilter('all');
                   setFacets({ group });
+                  revealList();
                 }}
                 onChange={(change) => {
                   setFilter('all');
                   setFacets({ change });
+                  revealList();
                 }}
               />
             )}

@@ -20,5 +20,6 @@
     "CHANGELOG.md", // written by release-please on every release
     ".claude/skills/impeccable/**", // installed by `npx impeccable install`
     ".claude/agents/impeccable-*.md",
+    "**/.impeccable/**", // critique and audit snapshots written by Impeccable
   ],
 }

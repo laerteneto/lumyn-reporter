@@ -13,6 +13,8 @@ import {
   FileCode2,
   Layers3,
   Film,
+  Info,
+  SkipForward,
   Link2,
   ListChecks,
   MonitorPlay,
@@ -25,7 +27,17 @@ import {
 import { useI18n } from '../i18n';
 import { replayMarks } from '../replay';
 import { buildTimeline, itemMoment } from '../timeline';
-import { assetUrl, cx, formatDate, formatDuration, httpUrl, isTextLike, severityTone, type ReportSpec } from '../utils';
+import {
+  assetUrl,
+  cx,
+  formatDate,
+  formatDuration,
+  httpUrl,
+  isTextLike,
+  severityTone,
+  type ReportSpec,
+  skippedByHook,
+} from '../utils';
 import { HistoryDot } from './HistoryOverview';
 import { AttemptTimeline } from './AttemptTimeline';
 import { CopyButton } from './CopyButton';
@@ -52,10 +64,10 @@ function Section({
   return (
     <section className="space-y-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-        <span className="text-slate-400">{icon}</span>
+        <span className="text-subtle">{icon}</span>
         {title}
         {count !== undefined && (
-          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-slate-500 dark:bg-slate-800">
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-medium text-muted dark:bg-slate-800">
             {count}
           </span>
         )}
@@ -82,6 +94,7 @@ export function TestDetail({
   aiText,
   target,
   onBack,
+  onOpenTest,
 }: {
   test: LumynTest;
   target?: TestTarget;
@@ -90,6 +103,8 @@ export function TestDetail({
   /** The failure as text for the user's AI assistant (failed and flaky tests). */
   aiText?: string;
   onBack: () => void;
+  /** Opens another test of the report (the one whose failed hook skipped this one). */
+  onOpenTest: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
   const testHistory = history?.tests[test.id];
@@ -104,6 +119,7 @@ export function TestDetail({
   const [replayOffset, setReplayOffset] = useState<number | undefined>(undefined);
 
   const attempt = test.attempts[attemptIndex];
+  const skipped = skippedByHook(test, spec);
   const replay = attempt?.replay;
   const marks = useMemo(
     () =>
@@ -117,6 +133,11 @@ export function TestDetail({
         : [],
     [attempt, replay],
   );
+  // The start of the last failed step, as an offset in the recording: where the replay opens.
+  const failingStep = [...(attempt?.steps ?? [])]
+    .reverse()
+    .find((step) => step.state === 'failed' && step.startedAt > 0);
+  const failingStepStart = replay && failingStep ? Math.max(0, failingStep.startedAt - replay.startedAt) : undefined;
   const openAttempt = (index: number) => {
     setAttemptIndex(index);
     setSeek(undefined);
@@ -133,12 +154,12 @@ export function TestDetail({
       <div className="space-y-3">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-slate-800 dark:hover:text-slate-300"
         >
           <ArrowLeft className="size-3.5" />
           {t.back}
         </button>
-        <nav className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+        <nav className="flex flex-wrap items-center gap-1 text-xs text-muted">
           <FileCode2 className="size-3.5" />
           <span className="font-mono">{spec.relativePath}</span>
           {spec.project && <ProjectBadge project={spec.project} />}
@@ -150,7 +171,13 @@ export function TestDetail({
           ))}
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{test.title}</h2>
+          <h2
+            id="test-title"
+            tabIndex={-1}
+            className="text-2xl font-semibold tracking-tight text-balance text-slate-900 outline-none dark:text-white"
+          >
+            {test.title}
+          </h2>
           <div className="flex flex-wrap items-center gap-1">
             {aiText && (
               <CopyButton
@@ -172,7 +199,7 @@ export function TestDetail({
             <CopyButton text={link} label={t.copyLink} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <StatusBadge status={test.status} />
           {test.flaky && <StatusBadge status="flaky" flaky />}
           {test.quarantine && (
@@ -182,97 +209,51 @@ export function TestDetail({
             <Clock className="size-3.5" />
             {formatDuration(test.durationMs)}
           </span>
-          {test.location && (
-            <span className="inline-flex items-center gap-1 font-mono">
-              <Link2 className="size-3.5" />
-              {test.location.file}
-              {test.location.line ? `:${test.location.line}` : ''}
-            </span>
-          )}
+          {/* How much it matters and who to ask: the first questions of a triage, so they stay next to the status. */}
           {test.severity && (
-            <span
-              className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}
-              title={t.severity}
-            >
+            <span className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}>
+              <span className="sr-only">{t.severity}: </span>
               {t.severities[test.severity] ?? test.severity}
             </span>
           )}
           {test.owner && (
-            <span className="inline-flex items-center gap-1" title={t.owner}>
-              <User className="size-3.5" />
+            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300" title={t.owner}>
+              <User className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{t.owner}: </span>
               {test.owner}
             </span>
           )}
-          {test.tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
-            >
-              <Tag className="size-3" />@{tag}
-            </span>
-          ))}
         </div>
       </div>
 
-      <QuarantinePanel test={test} />
-
-      {(test.epic || test.feature || test.story) && (
-        <nav className="flex flex-wrap items-center gap-1.5 text-xs">
-          <Layers3 className="size-3.5 text-slate-400" />
-          {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
-            <span key={i} className="inline-flex items-center gap-1.5">
-              {i > 0 && <ChevronRight className="size-3 text-slate-400" />}
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                {part}
-              </span>
-            </span>
-          ))}
-        </nav>
-      )}
-
-      {test.description && (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-          {test.description}
+      {skipped && (
+        <p
+          data-testid="skipped-by-hook"
+          className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+        >
+          <SkipForward className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
+          {/* One sentence in the normal flow of text, so the words keep their spaces (for screen readers too). */}
+          <span>
+            {t.skippedByHook[0]}{' '}
+            <code className="rounded bg-slate-200/70 px-1 font-mono text-[0.9em] text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+              {skipped.hook}
+            </code>{' '}
+            {t.skippedByHook[1]}{' '}
+            <button
+              type="button"
+              onClick={() => onOpenTest(skipped.test.id)}
+              className="font-medium text-violet-700 underline dark:text-violet-300"
+            >
+              {skipped.test.title}
+            </button>
+          </span>
         </p>
       )}
 
-      {test.links && test.links.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {test.links.map((link) => {
-            const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
-            const label = link.name ?? link.url.replace(/^https?:\/\//, '');
-            const url = httpUrl(link.url);
-            // Like every address read from the results, only http(s) is followed. Anything else (an issue key
-            // such as `SHOP-12`, another kind of address) is shown as text.
-            if (!url) {
-              return (
-                <span
-                  key={`${link.type}-${link.url}`}
-                  data-testid="test-link-text"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300"
-                >
-                  <Icon className="size-3.5" />
-                  {label}
-                </span>
-              );
-            }
-            return (
-              <a
-                key={`${link.type}-${link.url}`}
-                href={url}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </a>
-            );
-          })}
-        </div>
-      )}
+      <QuarantinePanel test={test} />
 
-      {/* What failed and why come first; the history, the review notes and the parameters follow. */}
+      {/* What failed and why come first: the error, the likely cause, how the test did before and what
+          happened in the attempt. What the test is about (owner, tags, links, description) follows. */}
       {test.flaky && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           <Zap className="mt-0.5 size-4 shrink-0" />
@@ -290,7 +271,7 @@ export function TestDetail({
                 'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                 i === attemptIndex
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300',
+                  : 'text-muted hover:text-slate-800 dark:hover:text-slate-300',
               )}
             >
               <span
@@ -300,22 +281,25 @@ export function TestDetail({
                 )}
               />
               {t.attempt} {i + 1}
-              <span className="text-slate-400">{formatDuration(a.durationMs)}</span>
+              <span className="text-subtle">{formatDuration(a.durationMs)}</span>
             </button>
           ))}
         </div>
       )}
 
-      {attempt?.error && <ErrorCard error={attempt.error} category={attempt.category} />}
+      {attempt?.error && (
+        <ErrorCard error={attempt.error} category={attempt.category} explain={!test.analysis?.length} />
+      )}
 
       {test.analysis && test.analysis.length > 0 && <FailureAnalysis hints={test.analysis} />}
 
       {testHistory && (
-        <section className="space-y-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+        <section className="space-y-3 rounded-xl border border-slate-200 px-3 py-3 text-sm sm:px-4 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{t.history}</span>
-              <span className="flex gap-0.5">
+            {/* Wraps on a phone: the label, the strip of runs and "last N runs" don't fit on one line there. */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-sm font-medium text-slate-900 dark:text-white">{t.history}</span>
+              <span className="flex flex-wrap gap-0.5">
                 {testHistory.results.map((result, i) => {
                   const run = history?.runs[i];
                   return (
@@ -327,78 +311,32 @@ export function TestDetail({
                   );
                 })}
               </span>
-              <span className="text-xs text-slate-400">{t.lastRuns(testHistory.results.length)}</span>
+              <span className="text-xs text-subtle">{t.lastRuns(testHistory.results.length)}</span>
             </span>
-            <span className="flex items-center gap-1.5" title={t.flakyScoreExplain}>
-              <Zap className="size-3.5 text-amber-500" />
-              {t.flakyScore}:
-              <strong
-                className={cx(
-                  'tabular-nums',
-                  testHistory.flakyScore > 0
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-slate-700 dark:text-slate-300',
-                )}
-              >
-                {Math.round(testHistory.flakyScore * 100)}%
-              </strong>
-            </span>
+            {/* Shown only when the test was flaky at some point: "0%" next to a warning sign said nothing. */}
+            {testHistory.flakyScore > 0 && (
+              <span className="flex items-center gap-1.5">
+                <Zap className="size-3.5 text-amber-600" />
+                {t.flakyScore}:
+                <strong className="text-amber-700 tabular-nums dark:text-amber-400">
+                  {Math.round(testHistory.flakyScore * 100)}%
+                </strong>
+                <span className="text-xs text-muted">{t.flakyScoreExplain}</span>
+              </span>
+            )}
             {testHistory.change && (
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 {t.changes[testHistory.change]}
               </span>
             )}
             {testHistory.slowerThan && (
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted">
                 {formatDuration(test.durationMs)} ({t.usually} {formatDuration(testHistory.slowerThan)})
               </span>
             )}
           </div>
           {history && <TestTimeline testHistory={testHistory} runs={history.runs} />}
         </section>
-      )}
-
-      {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
-
-      {test.parameters && test.parameters.length > 0 && (
-        <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
-          <dl className="grid grid-cols-[auto_1fr] overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-800">
-            {test.parameters.map((parameter) => (
-              <div key={parameter.name} className="contents">
-                <dt className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-medium text-slate-600 last-of-type:border-b-0 dark:border-slate-800/80 dark:bg-slate-900 dark:text-slate-400">
-                  {parameter.name}
-                </dt>
-                <dd className="border-b border-slate-100 px-3 py-1.5 font-mono text-xs break-all text-slate-800 dark:border-slate-800/80 dark:text-slate-200">
-                  {parameter.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-      )}
-
-      {attempt && attempt.screenshots.length > 0 && (
-        <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {attempt.screenshots.map((shot) => (
-              <button
-                key={shot.path}
-                onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
-                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-              >
-                <img
-                  src={assetUrl(shot.path)}
-                  alt={shot.name}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover object-top"
-                />
-                <p className="truncate px-3 py-2 text-xs text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-300">
-                  {shot.name}
-                </p>
-              </button>
-            ))}
-          </div>
-        </Section>
       )}
 
       {replay && (
@@ -408,6 +346,7 @@ export function TestDetail({
             replay={replay}
             marks={marks}
             seek={seek}
+            startAt={failingStepStart}
             onTime={setReplayOffset}
             momentLink={(offset) => `${attemptLink}&t=${offset}`}
           />
@@ -434,7 +373,135 @@ export function TestDetail({
             linkedStep={attemptIndex === targetAttempt ? target?.step : undefined}
           />
           {/* Undefined when the adapter cannot capture the app console; empty when the app logged nothing. */}
-          {appConsole?.length === 0 && <p className="px-1 text-xs text-slate-500">{t.noConsole}</p>}
+          {appConsole?.length === 0 && <p className="px-1 text-xs text-muted">{t.noConsole}</p>}
+        </Section>
+      )}
+
+      {attempt && attempt.screenshots.length > 0 && (
+        <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {attempt.screenshots.map((shot) => (
+              <button
+                key={shot.path}
+                onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
+                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+              >
+                <img
+                  src={assetUrl(shot.path)}
+                  alt={shot.name}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover object-top"
+                />
+                <p className="truncate px-3 py-2 text-xs text-muted group-hover:text-slate-800 dark:group-hover:text-slate-300">
+                  {shot.name}
+                </p>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
+
+      {(test.location ||
+        test.tags.length > 0 ||
+        test.epic ||
+        test.feature ||
+        test.story ||
+        test.description ||
+        (test.links?.length ?? 0) > 0) && (
+        <Section icon={<Info className="size-4" />} title={t.aboutTest}>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              {test.location && (
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <Link2 className="size-3.5" />
+                  {test.location.file}
+                  {test.location.line ? `:${test.location.line}` : ''}
+                </span>
+              )}
+              {test.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  <Tag className="size-3" />@{tag}
+                </span>
+              ))}
+            </div>
+            {(test.epic || test.feature || test.story) && (
+              <nav className="flex flex-wrap items-center gap-1.5 text-xs">
+                <Layers3 className="size-3.5 text-subtle" />
+                {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
+                  <span key={i} className="inline-flex items-center gap-1.5">
+                    {i > 0 && <ChevronRight className="size-3 text-subtle" />}
+                    <span className="rounded-md px-2 py-0.5 font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {part}
+                    </span>
+                  </span>
+                ))}
+              </nav>
+            )}
+
+            {test.description && (
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                {test.description}
+              </p>
+            )}
+
+            {test.links && test.links.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {test.links.map((link) => {
+                  const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
+                  const label = link.name ?? link.url.replace(/^https?:\/\//, '');
+                  const url = httpUrl(link.url);
+                  // Like every address read from the results, only http(s) is followed. Anything else (an issue key
+                  // such as `SHOP-12`, another kind of address) is shown as text.
+                  if (!url) {
+                    return (
+                      <span
+                        key={`${link.type}-${link.url}`}
+                        data-testid="test-link-text"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                      >
+                        <Icon className="size-3.5" />
+                        {label}
+                      </span>
+                    );
+                  }
+                  return (
+                    <a
+                      key={`${link.type}-${link.url}`}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
+                    >
+                      <Icon className="size-3.5" />
+                      {label}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {test.parameters && test.parameters.length > 0 && (
+        <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
+          <dl className="grid grid-cols-[auto_1fr] overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-800">
+            {test.parameters.map((parameter) => (
+              <div key={parameter.name} className="contents">
+                <dt className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-medium text-slate-600 last-of-type:border-b-0 dark:border-slate-800/80 dark:bg-slate-900 dark:text-slate-400">
+                  {parameter.name}
+                </dt>
+                <dd className="border-b border-slate-100 px-3 py-1.5 font-mono text-xs break-all text-slate-800 dark:border-slate-800/80 dark:text-slate-200">
+                  {parameter.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       )}
 
@@ -462,11 +529,11 @@ export function TestDetail({
                   key={file.path}
                   className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
                 >
-                  <Paperclip className="size-4 text-slate-400" />
+                  <Paperclip className="size-4 text-subtle" />
                   <span className="font-medium text-slate-800 dark:text-slate-200">{file.name}</span>
-                  <span className="font-mono text-xs text-slate-400">{file.contentType}</span>
+                  <span className="font-mono text-xs text-subtle">{file.contentType}</span>
                   {isTrace && (
-                    <span className="flex items-center gap-1 text-xs text-slate-500">
+                    <span className="flex items-center gap-1 text-xs text-muted">
                       {t.traceHint}
                       <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
                         npx playwright show-trace {file.path}
@@ -490,7 +557,7 @@ export function TestDetail({
                     download
                     className={cx(
                       !isTextLike(file.contentType) && 'ml-auto',
-                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10',
+                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10',
                     )}
                   >
                     <Download className="size-3.5" />

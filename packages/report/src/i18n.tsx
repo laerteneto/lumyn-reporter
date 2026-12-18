@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { formatWait, hintText, practiceText, type LumynFailureHint, type LumynPractice } from '@lumyn/schema';
+import { setDurationLocale } from './utils';
 
 type HintText = (hint: LumynFailureHint) => { cause: string; fix: string };
 type PracticeText = (practice: LumynPractice) => { issue: string; fix: string };
@@ -15,7 +16,7 @@ const ptHint: HintText = (hint) => {
     case 'app-exception':
       return {
         cause: `A aplicação lançou um erro não tratado${ptSeen(evidence)}. A página quebrou e o teste falhou por causa disso.`,
-        fix: 'Corrija esse erro no código da aplicação (o stack trace está na seção do console). Se o erro é esperado, trate-o na aplicação.',
+        fix: 'Corrija esse erro no código da aplicação (o stack trace está logo abaixo da mensagem de erro). Se o erro é esperado, trate-o na aplicação.',
       };
     case 'server-error':
       return {
@@ -130,7 +131,14 @@ const ptHint: HintText = (hint) => {
     case 'never-passed':
       return {
         cause: `Falhou em todas as ${count} execuções do histórico.`,
-        fix: 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
+        fix:
+          hint.keep === 'quarantine'
+            ? 'Está em quarentena, então não conta para a liberação. Acompanhe a issue ou o motivo da entrada de quarentena e tire o teste da quarentena quando for corrigido.'
+            : hint.keep === 'app'
+              ? 'A aplicação falhou aqui em todas essas execuções, então o teste está fazendo o trabalho dele. Trate como bug do produto: abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção, para que ele pare de esconder falhas novas.'
+              : hint.keep === 'severity'
+                ? 'É um teste bloqueante ou crítico, então removê-lo não é a resposta. Corrija o teste ou a aplicação; se for um bug conhecido do produto, abra uma issue ou coloque o teste em quarentena com o tipo "product" até a correção.'
+                : 'Pode estar quebrado há muito tempo, ou testa algo que não existe mais. Corrija ou remova, para que ele pare de esconder falhas novas.',
       };
     case 'unstable': {
       const retried = hint.retried ? 'Falhou e depois passou numa nova tentativa, então a falha vai e volta.' : '';
@@ -179,6 +187,9 @@ const ptPractice: PracticeText = (practice) => {
 const en = {
   allPassed: 'All tests passed',
   someFailed: (n: number) => (n === 1 ? '1 test failed' : `${n} tests failed`),
+  inQuarantineCount: (n: number) => `${n} in quarantine`,
+  countedFailures: (n: number) =>
+    n === 1 ? '1 failure that counts for the release' : `${n} failures that count for the release`,
   noTests: 'No tests were executed',
   flakyNotice: (n: number) => (n === 1 ? '1 test is flaky' : `${n} tests are flaky`),
   passRate: 'Pass rate',
@@ -191,10 +202,14 @@ const en = {
   duration: 'Duration',
   all: 'All',
   search: 'Search tests, specs, tags, errors…',
+  clearSearch: 'Clear search',
+  resultsColumn: 'Results',
   noResults: 'No tests match your filters',
   clearFilters: 'Clear filters',
   specs: 'Specs',
   tests: 'tests',
+  testList: 'Tests',
+  skipToDetails: 'Skip to the details',
   attempt: 'Attempt',
   error: 'Error',
   steps: 'Steps',
@@ -249,13 +264,18 @@ const en = {
     noTests: 'No test ran',
   },
   featuresWithFailures: 'Features with failures',
+  releaseChecks: 'Release checks',
+  aboutTest: 'About this test',
+  /** Around the hook name: "Not run: the `before each` hook of its suite failed in <test>". */
+  skippedByHook: ['Not run: the', 'hook of its suite failed in'] as [string, string],
   healthScore: 'Health score',
   healthScoreExplain:
     'The pass rate where each severity counts twice as much as the one below it, and a flaky test counts half.',
   howCalculated: 'How is it calculated?',
+  allRules: 'All the rules',
   overviewEmpty: 'Nothing failed. Select a test on the left to see its steps.',
   specsTitle: 'Specs',
-  selectHint: 'Tip: press / to search, j / k to move between tests.',
+  selectHint: 'Keys: / search · j / k next and previous test · f only failures · Esc close the test',
   flakyExplain: 'Failed at least once, then passed on a retry.',
   copy: 'Copy',
   copied: 'Copied!',
@@ -298,6 +318,7 @@ const en = {
     'Copies every failure of this run as text for your AI assistant. The same text is saved as failures.md next to this report, for assistants that read your project files.',
   specError: 'This spec failed to run',
   generatedAt: 'Generated',
+  ranAt: 'Ran',
   close: 'Close',
   exception: 'Uncaught exception',
   shortcuts: 'Shortcuts',
@@ -308,6 +329,8 @@ const en = {
   videos: 'Video',
   open: 'Open',
   whyFailed: 'Why it failed',
+  fullMessage: 'Full message',
+  stackTrace: 'Stack trace',
   likelyCause: 'Likely cause',
   suggestedFix: 'Suggested fix',
   analysisNotice: 'Suggested by automatic rules, no AI',
@@ -390,6 +413,8 @@ const en = {
   } as Record<string, string>,
   changeBadge: { 'new-failure': 'new failure', fixed: 'fixed' } as Record<string, string>,
   removedTests: 'Removed tests',
+  noNewFailures: 'No new failures',
+  showSpecTests: 'Show the tests of this file in the list',
   trend: 'Pass rate over the last runs',
   mostFlaky: 'Most unstable tests',
   slowerTests: 'Became slower',
@@ -415,6 +440,7 @@ const en = {
   showFewerRuns: 'Show fewer',
   openRunBuild: 'Open the CI build of this run',
   trendHint: 'Click a past run to compare this one with it: the overview shows what changed.',
+  trendCaption: 'One bar per run, as tall as its number of tests.',
   tabs: { overview: 'Overview', insights: 'Insights', run: 'Run' },
   compareWithRun: 'Compare with this run',
   filters: 'Filters',
@@ -425,6 +451,8 @@ type Dict = typeof en;
 const pt: Dict = {
   allPassed: 'Todos os testes passaram',
   someFailed: (n) => (n === 1 ? '1 teste falhou' : `${n} testes falharam`),
+  inQuarantineCount: (n) => `${n} em quarentena`,
+  countedFailures: (n) => (n === 1 ? '1 falha que conta para a liberação' : `${n} falhas que contam para a liberação`),
   noTests: 'Nenhum teste foi executado',
   flakyNotice: (n) => (n === 1 ? '1 teste instável (flaky)' : `${n} testes instáveis (flaky)`),
   passRate: 'Taxa de sucesso',
@@ -437,10 +465,14 @@ const pt: Dict = {
   duration: 'Duração',
   all: 'Todos',
   search: 'Buscar testes, specs, tags, erros…',
+  clearSearch: 'Limpar busca',
+  resultsColumn: 'Resultados',
   noResults: 'Nenhum teste corresponde aos filtros',
   clearFilters: 'Limpar filtros',
   specs: 'Specs',
   tests: 'testes',
+  testList: 'Testes',
+  skipToDetails: 'Pular para os detalhes',
   attempt: 'Tentativa',
   error: 'Erro',
   steps: 'Passos',
@@ -493,13 +525,17 @@ const pt: Dict = {
     noTests: 'Nenhum teste executou',
   },
   featuresWithFailures: 'Funcionalidades com falhas',
+  releaseChecks: 'Critérios de liberação',
+  aboutTest: 'Sobre este teste',
+  skippedByHook: ['Não rodou: o hook', 'da suíte falhou em'],
   healthScore: 'Índice de saúde',
   healthScoreExplain:
     'A taxa de sucesso em que cada severidade vale o dobro da anterior, e um teste flaky vale metade.',
   howCalculated: 'Como é calculado?',
+  allRules: 'Todas as regras',
   overviewEmpty: 'Nada falhou. Selecione um teste à esquerda para ver os passos.',
   specsTitle: 'Specs',
-  selectHint: 'Dica: pressione / para buscar e j / k para navegar entre testes.',
+  selectHint: 'Teclas: / buscar · j / k próximo e anterior · f só as falhas · Esc fechar o teste',
   flakyExplain: 'Falhou pelo menos uma vez e passou numa nova tentativa.',
   copy: 'Copiar',
   copied: 'Copiado!',
@@ -539,6 +575,7 @@ const pt: Dict = {
     'Copia todas as falhas desta execução como texto para o seu assistente de IA. O mesmo texto fica salvo em failures.md ao lado deste relatório, para assistentes que leem os arquivos do projeto.',
   specError: 'Esta spec não conseguiu executar',
   generatedAt: 'Gerado em',
+  ranAt: 'Executado em',
   close: 'Fechar',
   exception: 'Exceção não tratada',
   shortcuts: 'Atalhos',
@@ -549,6 +586,8 @@ const pt: Dict = {
   videos: 'Vídeo',
   open: 'Abrir',
   whyFailed: 'Por que falhou',
+  fullMessage: 'Mensagem completa',
+  stackTrace: 'Pilha de chamadas (stack trace)',
   likelyCause: 'Causa provável',
   suggestedFix: 'Correção sugerida',
   analysisNotice: 'Sugerido por regras automáticas, sem IA',
@@ -622,12 +661,14 @@ const pt: Dict = {
   },
   changeBadge: { 'new-failure': 'nova falha', fixed: 'corrigido' },
   removedTests: 'Testes removidos',
+  noNewFailures: 'Nenhuma falha nova',
+  showSpecTests: 'Mostrar os testes deste arquivo na lista',
   trend: 'Taxa de sucesso nas últimas execuções',
   mostFlaky: 'Testes mais instáveis',
   slowerTests: 'Ficaram mais lentos',
   usually: 'normalmente',
   history: 'Histórico',
-  flakyScore: 'Flaky score',
+  flakyScore: 'Índice de instabilidade',
   flakyScoreExplain:
     'Porcentagem das execuções recentes em que este teste foi instável: passou só na retentativa ou ficou alternando entre passar e falhar.',
   lastRuns: (n: number) => `últimas ${n} execuções`,
@@ -647,6 +688,7 @@ const pt: Dict = {
   showFewerRuns: 'Mostrar menos',
   openRunBuild: 'Abrir o build de CI desta execução',
   trendHint: 'Clique numa execução anterior para comparar esta com ela: a visão geral mostra o que mudou.',
+  trendCaption: 'Uma barra por execução, da altura do número de testes.',
   tabs: { overview: 'Visão geral', insights: 'Análises', run: 'Execução' },
   compareWithRun: 'Comparar com esta execução',
   filters: 'Filtros',
@@ -675,6 +717,7 @@ const I18nContext = createContext<I18nValue>({ t: en, locale: 'en', setLocale: (
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(detectLocale);
+  setDurationLocale(locale);
   useEffect(() => {
     document.documentElement.lang = locale === 'pt' ? 'pt-BR' : 'en';
     try {

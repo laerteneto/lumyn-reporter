@@ -99,10 +99,13 @@ for (const rule of expected.tests ?? []) {
       const last = [...test.attempts].reverse().find((a) => a.category);
       check(last?.category === rule.category, `${where}: category expected ${rule.category}, got ${last?.category}`);
     }
-    // The likely cause found by the pre-analysis rules (the first hint).
+    // The likely cause found by the pre-analysis rules (the first hint). A list means any of them: some rules use the
+    // history, which a local run has and a fresh CI checkout does not (an element missing in every run of the
+    // history is `element-missing`, not `element-after-navigation`).
     if (rule.cause) {
       const cause = test.analysis?.[0]?.rule;
-      check(cause === rule.cause, `${where}: likely cause expected ${rule.cause}, got ${cause}`);
+      const expected = [rule.cause].flat();
+      check(expected.includes(cause), `${where}: likely cause expected ${expected.join(' or ')}, got ${cause}`);
     }
     // The requests of the application in the last attempt: method, status and URL, in order.
     if (rule.requests) {

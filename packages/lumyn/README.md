@@ -3,7 +3,7 @@
 Lumyn is a test report that tells you **why** a test failed. It is written for developers and QA, and also for
 teammates who don't write tests. The report is a single HTML file you open with a double click, no server needed.
 
-![The overview of a Lumyn report: the pass rate, a release verdict with its reasons, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
@@ -65,8 +65,10 @@ npx lumyn generate -r machine-1/lumyn-results -r machine-2/lumyn-results -r play
 
 ## Health score and quality gates
 
-The top of the report answers the question people outside the test team ask first: can we release? It shows a
-traffic light, the reasons behind it, a health score from 0 to 100 and the features that have failures.
+The top of the report answers the question people outside the test team ask first: can we release? It leads with a
+traffic light and a health score from 0 to 100 ("How is it calculated?" explains it in place), followed by the run in
+numbers. The overview lists the reasons behind the verdict ("Release checks", with the tests that block it) and the
+features that have failures.
 
 ### How the health score is calculated
 
@@ -180,9 +182,11 @@ What a quarantine does:
 
 - The test doesn't count in the health score or in the traffic light, whatever its result. `lumyn gate` follows the
   traffic light, so it no longer fails the build because of that test.
-- The test still runs and the numbers stay honest. The report shows it as failed, with a "quarantine" mark, a filter
-  in the test list and a panel with the reason, the kind of problem and the issue. The top of the report lists the
-  failures in quarantine, the counts read "3 failed (1 in quarantine)", the
+- The test still runs and the numbers stay honest. The report shows it as failed, in grey and with a "quarantine"
+  mark wherever it appears (the test list, the failures of the overview, the Run tab, the run comparison), with a
+  filter in the test list and a panel with the reason, the kind of problem and the issue. The release checks list
+  the failures in quarantine, the counts read "3 failed (1 in quarantine)", the number on the Overview tab and the
+  red counts of the test list leave them out, the
   [pull request comment](#commenting-on-pull-requests) lists them apart, and `failures.md` marks them.
 - An entry applies to its test in every browser or project.
 - After the `until` day (it ends at midnight UTC) the test counts again, and the report says that the quarantine
@@ -661,31 +665,31 @@ The others add context, and any number of them can apply. Each rule has a fixed 
 suggestion for the same signal, with what the rule saw (the console error, the request, the selector, the expected
 and received values) next to it.
 
-| Rule                       | Signal it looks at                                                                    | What it suggests                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `app-exception`            | An uncaught exception of the application before the failure                           | Fix the error in the application code                                                    |
-| `server-error`             | A 5xx answer in a request, the error or a console error                               | Look at the server logs and the test data of that environment                            |
-| `unauthorized`             | A 401 or 403 answer                                                                   | Check the login, an expired session or token, the test user's permissions                |
-| `request-failed`           | A network error (`ECONNREFUSED`, `net::ERR_…`, `Failed to fetch`, other 4xx)          | Check that the application and its API are up and reachable from the test machine        |
-| `element-covered`          | "covered by another element", "intercepts pointer events"                             | Close or wait for the modal, banner or overlay on top instead of forcing the click       |
-| `element-multiple`         | The selector matched several elements (strict mode violation)                         | Make the selector unique (`data-testid`, a role with its name, a parent)                 |
-| `element-detached`         | The element was detached from the page                                                | Find it again right before the action, after the page finishes updating                  |
-| `element-disabled`         | The element was disabled                                                              | Wait until it is enabled, or check what enables it                                       |
-| `element-hidden`           | The element was not visible                                                           | Open the menu or section that holds it, or wait for the animation                        |
-| `console-error`            | An error logged to the console before the failure                                     | Start from that error                                                                    |
-| `element-after-navigation` | Element not found up to two steps after a visit, a reload or a change of URL          | Wait for a sign that the new page is ready instead of a fixed time                       |
-| `element-missing`          | Element not found in any other situation                                              | Check the screenshot: update the selector, or find the step that left the page elsewhere |
-| `navigation-timeout`       | The page took too long to load                                                        | Check that the application is up and fast in that environment                            |
-| `test-timeout`             | The whole test ran out of time                                                        | Look for a missing `await`, a callback never called, a promise that never settles        |
-| `empty-value`              | An assertion that received an empty value                                             | Check the step that should fill it, and use an assertion that waits                      |
-| `wrong-value`              | An assertion that received another value                                              | Decide whether the behavior changed on purpose (update the test) or is a bug             |
-| `runtime-error`            | A `TypeError`, `ReferenceError` or similar thrown by the code under test (unit tests) | Open the first stack frame in your code: missing test data, a mock, a changed object     |
-| `timeout`                  | Any other timeout                                                                     | Find what the step waited for: wait for a clear signal, or raise that timeout            |
-| `same-error`               | The test is in a failure group (context)                                              | One shared cause: fix it once, starting from the simplest test                           |
-| `browser-only`             | The same test passed in other browsers or projects of the same run (context)          | Look for what differs there: engine, screen size, browser APIs, timing                   |
-| `failing-since`            | The history: failing in the last N runs, since a date and commit (context)            | Look at what changed between the last run that passed and the first that failed          |
-| `never-passed`             | The history: failed in every run it has, three or more (context)                      | Fix or remove it, so it stops hiding new failures                                        |
-| `unstable`                 | Passed on a retry, or a flaky score of 20% or more in the history (context)           | Timing or shared state: wait for conditions, give each test its own data                 |
+| Rule                       | Signal it looks at                                                                                                                                                                         | What it suggests                                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-exception`            | An uncaught exception of the application before the failure                                                                                                                                | Fix the error in the application code                                                                                                                                                                                                                                                    |
+| `server-error`             | A 5xx answer in a request, the error or a console error                                                                                                                                    | Look at the server logs and the test data of that environment                                                                                                                                                                                                                            |
+| `unauthorized`             | A 401 or 403 answer                                                                                                                                                                        | Check the login, an expired session or token, the test user's permissions                                                                                                                                                                                                                |
+| `request-failed`           | A network error (`ECONNREFUSED`, `net::ERR_…`, `Failed to fetch`, other 4xx)                                                                                                               | Check that the application and its API are up and reachable from the test machine                                                                                                                                                                                                        |
+| `element-covered`          | "covered by another element", "intercepts pointer events"                                                                                                                                  | Close or wait for the modal, banner or overlay on top instead of forcing the click                                                                                                                                                                                                       |
+| `element-multiple`         | The selector matched several elements (strict mode violation)                                                                                                                              | Make the selector unique (`data-testid`, a role with its name, a parent)                                                                                                                                                                                                                 |
+| `element-detached`         | The element was detached from the page                                                                                                                                                     | Find it again right before the action, after the page finishes updating                                                                                                                                                                                                                  |
+| `element-disabled`         | The element was disabled                                                                                                                                                                   | Wait until it is enabled, or check what enables it                                                                                                                                                                                                                                       |
+| `element-hidden`           | The element was not visible                                                                                                                                                                | Open the menu or section that holds it, or wait for the animation                                                                                                                                                                                                                        |
+| `console-error`            | An error logged to the console before the failure                                                                                                                                          | Start from that error                                                                                                                                                                                                                                                                    |
+| `element-after-navigation` | Element not found up to two steps after a visit, a reload or a change of URL, unless the test failed in every run of the history (then `element-missing`: a wait does not fail every time) | Wait for a sign that the new page is ready instead of a fixed time                                                                                                                                                                                                                       |
+| `element-missing`          | Element not found in any other situation                                                                                                                                                   | Check the screenshot: update the selector, or find the step that left the page elsewhere                                                                                                                                                                                                 |
+| `navigation-timeout`       | The page took too long to load                                                                                                                                                             | Check that the application is up and fast in that environment                                                                                                                                                                                                                            |
+| `test-timeout`             | The whole test ran out of time                                                                                                                                                             | Look for a missing `await`, a callback never called, a promise that never settles                                                                                                                                                                                                        |
+| `empty-value`              | An assertion that received an empty value                                                                                                                                                  | Check the step that should fill it, and use an assertion that waits                                                                                                                                                                                                                      |
+| `wrong-value`              | An assertion that received another value                                                                                                                                                   | Decide whether the behavior changed on purpose (update the test) or is a bug                                                                                                                                                                                                             |
+| `runtime-error`            | A `TypeError`, `ReferenceError` or similar thrown by the code under test (unit tests)                                                                                                      | Open the first stack frame in your code: missing test data, a mock, a changed object                                                                                                                                                                                                     |
+| `timeout`                  | Any other timeout                                                                                                                                                                          | Find what the step waited for: wait for a clear signal, or raise that timeout                                                                                                                                                                                                            |
+| `same-error`               | The test is in a failure group (context)                                                                                                                                                   | One shared cause: fix it once, starting from the simplest test                                                                                                                                                                                                                           |
+| `browser-only`             | The same test passed in other browsers or projects of the same run (context)                                                                                                               | Look for what differs there: engine, screen size, browser APIs, timing                                                                                                                                                                                                                   |
+| `failing-since`            | The history: failing in the last N runs, since a date and commit (context)                                                                                                                 | Look at what changed between the last run that passed and the first that failed                                                                                                                                                                                                          |
+| `never-passed`             | The history: failed in every run it has, three or more (context)                                                                                                                           | Fix or remove it, so it stops hiding new failures. Never "remove" when the test is in quarantine (follow its issue), when the cause is `app-exception` or `server-error` (a product bug: an issue, or quarantine with the kind `product`), or when the test is a blocker or critical one |
+| `unstable`                 | Passed on a retry, or a flaky score of 20% or more in the history (context)                                                                                                                | Timing or shared state: wait for conditions, give each test its own data                                                                                                                                                                                                                 |
 
 Keep in mind that this is a likely cause, not a diagnosis. The rules see the signals around a failure, but they don't
 read the logic of your code, so the suggestions are general and sometimes wrong. The report says so next to each
@@ -752,6 +756,31 @@ tests. When nothing failed, it says so, so an old file never describes failures 
 
 `failuresMarkdown(report)` and `testFailureMarkdown(report, testId)` are exported if you want the same text in your
 own tools.
+
+## Accessibility
+
+The people who open a report are not only the developer at a desk. It is also whoever is on call, a manager reading
+a pull request comment on a phone, and anyone who uses a keyboard or a screen reader. The report is built to meet
+WCAG 2.2 level AA for all of them.
+
+- Every text has a contrast of at least 4.5:1 with its background (3:1 for large text), in the light and the dark
+  theme. A browser test measures every visible text of the overview, its three tabs, a failed test and a failure in
+  quarantine, in Chromium, Firefox and WebKit, so a change that lowers it fails CI.
+- The whole report works with the keyboard. The first Tab reaches "Skip to the details". The list of tests is one
+  tab stop: the arrow keys and `j`/`k` move in it, and the focus follows the selection. The Overview, Insights and
+  Run tabs move with the arrow keys, Home and End. Opening a test takes the focus to its title, and Escape brings it
+  back. `/` goes to the search and `f` shows only the failures. Every control has a visible focus ring.
+- A status is never told by colour alone. Passed is a dot, failed a square, flaky a diamond and skipped a ring, and
+  screen readers hear the status in words ("Failed (quarantine)" included). The selected test, the filters that are
+  on and the sections that are open say so to assistive technology.
+- Copying a failure is announced to screen readers, and smooth scrolling and movement on hover stop when the
+  system asks for reduced motion.
+- On a phone the list of tests folds into one bar, so the verdict and the failures come first, and nothing is wider
+  than the screen.
+
+What is not checked: no third party has audited the report, and its tests read the accessibility tree of the
+browsers, not a session with VoiceOver, NVDA or JAWS. If something gets in your way, please
+[open an issue](https://github.com/laerteneto/lumyn-reporter/issues).
 
 ## Writing an adapter
 

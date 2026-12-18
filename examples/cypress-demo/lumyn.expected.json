@@ -65,7 +65,7 @@
     {
       "title": "lists users",
       "status": "failed",
-      "cause": "element-after-navigation",
+      "cause": ["element-after-navigation", "element-missing"],
       "category": "element",
       "codeFrame": true,
       "quarantine": true

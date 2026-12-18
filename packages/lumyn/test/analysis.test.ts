@@ -13,6 +13,7 @@ import {
   type LumynHistoryResult,
   type LumynReport,
   type LumynStep,
+  type LumynTest,
 } from '../src/index.js';
 import { attempt, spec, test as makeTest } from './fixtures.js';
 
@@ -356,9 +357,14 @@ describe('analyzeFailures: context from the rest of the report', () => {
     expect(everywhere.specs[0].tests[0].analysis?.map((h) => h.rule)).not.toContain('browser-only');
   });
 
-  function withHistory(results: Array<LumynHistoryResult | null>, flakyScore = 0): LumynReport {
+  function withHistory(
+    results: Array<LumynHistoryResult | null>,
+    flakyScore = 0,
+    attempt: LumynAttempt = notFoundAttempt(),
+    overrides: Partial<LumynTest> = {},
+  ): LumynReport {
     const report = reportWith(
-      spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [notFoundAttempt()] })]),
+      spec('cart.cy.js', [makeTest('total', { status: 'failed', attempts: [attempt], ...overrides })]),
     );
     const id = report.specs[0].tests[0].id;
     report.history = {
@@ -395,6 +401,57 @@ describe('analyzeFailures: context from the rest of the report', () => {
     expect(hintText(newFailure.find((h) => h.rule === 'failing-since')!).cause).toBe(
       'It started failing in this run, commit commit2: it passed the last time it ran.',
     );
+  });
+
+  it('does not blame the timing for an element that was not found in any run of the history', () => {
+    const notFound = 'Timed out retrying after 4000ms: Expected to find element: `#admin-panel`, but never found it.';
+    const afterVisit = failed(notFound, {
+      steps: [step('visit', '/admin'), step('get', '#admin-panel', { state: 'failed' })],
+    });
+    const rules = (results: LumynHistoryResult[]) =>
+      withHistory(results, 0, afterVisit).specs[0].tests[0].analysis!.map((h) => h.rule);
+    // Failing in every run: the element is missing, not late.
+    expect(rules([fail, fail, fail])).toEqual(['element-missing', 'never-passed']);
+    expect(withHistory([fail, fail, fail], 0, afterVisit).specs[0].tests[0].analysis![0]).toEqual({
+      rule: 'element-missing',
+      evidence: '#admin-panel',
+    });
+    // It passed before: a missing wait is still the likely cause.
+    expect(rules([pass, fail])[0]).toBe('element-after-navigation');
+  });
+
+  it('does not advise removing a test that never passed when the application is what fails', () => {
+    const appError = failed('expected the order to be placed', {
+      console: [appConsole("TypeError: Cannot read properties of undefined (reading 'rate')", { source: 'exception' })],
+    });
+    const hints = withHistory([fail, fail, fail], 0, appError).specs[0].tests[0].analysis!;
+    expect(hints.map((h) => h.rule)).toEqual(['app-exception', 'never-passed']);
+    const neverPassed = hints.find((h) => h.rule === 'never-passed')!;
+    expect(neverPassed.keep).toBe('app');
+    expect(hintText(neverPassed).fix).toContain('product bug');
+    expect(hintText(neverPassed).fix).not.toContain('remove');
+    // A test that fails on its own (an element not found) can still be the thing to fix or remove.
+    const own = withHistory([fail, fail, fail]).specs[0].tests[0].analysis!.find((h) => h.rule === 'never-passed')!;
+    expect(own.keep).toBeUndefined();
+    expect(hintText(own).fix).toContain('Fix it or remove it');
+  });
+
+  it('does not advise removing a quarantined or a critical test that never passed', () => {
+    const neverPassed = (overrides: Partial<LumynTest>) =>
+      withHistory([fail, fail, fail], 0, notFoundAttempt(), overrides).specs[0].tests[0].analysis!.find(
+        (h) => h.rule === 'never-passed',
+      )!;
+    const quarantined = neverPassed({ quarantine: { reason: 'Admin API not deployed', kind: 'environment' } });
+    expect(quarantined.keep).toBe('quarantine');
+    expect(hintText(quarantined).fix).toContain('It is in quarantine');
+    // An expired quarantine counts again: the test is no longer "known".
+    expect(neverPassed({ quarantine: { reason: 'old', expired: true } }).keep).toBeUndefined();
+    for (const severity of ['blocker', 'critical'] as const) {
+      const hint = neverPassed({ severity });
+      expect(hint.keep).toBe('severity');
+      expect(hintText(hint).fix).not.toContain('Fix it or remove it');
+    }
+    expect(neverPassed({ severity: 'normal' }).keep).toBeUndefined();
   });
 
   it('flags a test that never passed, and one that is unstable in the history', () => {

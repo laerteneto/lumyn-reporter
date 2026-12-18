@@ -310,6 +310,12 @@ export interface LumynFailureHint {
   since?: number;
   /** `unstable`: the test passed on a retry in this run. */
   retried?: boolean;
+  /**
+   * `never-passed`: why removing the test is the wrong advice. `quarantine`: the test is already in quarantine, a
+   * known problem with its own reason. `app`: the cause found in the error is in the application (an uncaught
+   * exception, a server error), so the test is doing its job. `severity`: a blocker or critical test.
+   */
+  keep?: 'quarantine' | 'app' | 'severity';
 }
 
 /** Metadata an adapter can attach to a test (from annotations, commands, labels…). */

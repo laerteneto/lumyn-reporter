@@ -6,7 +6,7 @@ import { ProjectBadge } from './StatusBadge';
 
 const RULE_STYLES: Record<LumynPractice['rule'], string> = {
   'fixed-wait': 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  'brittle-selector': 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  'brittle-selector': 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   'near-timeout': 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
 };
 
@@ -29,7 +29,7 @@ export function TestPractices({ practices }: { practices: LumynPractice[] }) {
       className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
     >
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-        <ListChecks className="size-4 text-sky-500" />
+        <ListChecks className="size-4 text-sky-600" />
         {t.practicesTitle}
       </h3>
       <ul className="space-y-3">
@@ -45,7 +45,7 @@ export function TestPractices({ practices }: { practices: LumynPractice[] }) {
                 <RuleBadge rule={practice.rule} /> {issue}
               </p>
               <p className="flex items-start gap-1.5 leading-relaxed text-slate-600 dark:text-slate-400">
-                <Wrench className="mt-1 size-3.5 shrink-0 text-slate-400" />
+                <Wrench className="mt-1 size-3.5 shrink-0 text-subtle" />
                 <span>
                   <span className="font-medium text-slate-700 dark:text-slate-300">{t.suggestedFix}:</span> {fix}
                 </span>
@@ -59,7 +59,7 @@ export function TestPractices({ practices }: { practices: LumynPractice[] }) {
         target="_blank"
         rel="noreferrer noopener"
         title={t.practicesNoticeHint}
-        className="inline-flex items-center gap-1 text-xs text-violet-600 hover:underline dark:text-violet-400"
+        className="inline-flex items-center gap-1 text-xs text-violet-700 hover:underline dark:text-violet-300"
       >
         <CircleHelp className="size-3.5" />
         {t.practicesNotice}
@@ -91,11 +91,11 @@ export function PracticesOverview({ report, onSelect }: { report: LumynReport; o
     <section className="space-y-3" data-testid="practices-overview">
       <div>
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <ListChecks className="size-4 text-sky-500" />
+          <ListChecks className="size-4 text-sky-600" />
           {t.practicesTitle}
-          <span className="text-xs font-normal text-slate-400 tabular-nums">{tests.length}</span>
+          <span className="text-xs font-normal text-subtle tabular-nums">{tests.length}</span>
         </h3>
-        <p className="mt-0.5 text-xs text-slate-500">{t.practicesHint}</p>
+        <p className="mt-0.5 text-xs text-muted">{t.practicesHint}</p>
       </div>
       <ul className="space-y-1.5">
         {tests.slice(0, MAX_OVERVIEW_TESTS).map(({ test, spec, project }) => {
@@ -114,14 +114,14 @@ export function PracticesOverview({ report, onSelect }: { report: LumynReport; o
                     {test.title}
                     {project && <ProjectBadge project={project} />}
                   </span>
-                  <span className="block truncate text-xs text-slate-400">{spec}</span>
+                  <span className="block truncate text-xs text-subtle">{spec}</span>
                 </span>
                 <span className="flex flex-wrap justify-end gap-1">
                   {[...byRule].map(([rule, count]) => (
                     <RuleBadge key={rule} rule={rule} count={count} />
                   ))}
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-violet-500" />
+                <ChevronRight className="size-4 shrink-0 text-slate-300 transition motion-safe:group-hover:translate-x-0.5 group-hover:text-violet-500" />
               </button>
             </li>
           );

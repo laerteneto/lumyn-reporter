@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from '../i18n';
 
 export interface ResultGroup {
   key: string;
@@ -11,6 +12,7 @@ export interface ResultGroup {
 
 /** One row per group with a stacked passed / failed / not-run bar. Clicking a row filters the test list. */
 export function ResultBars({ groups, onSelect }: { groups: ResultGroup[]; onSelect: (key: string) => void }) {
+  const { t } = useI18n();
   return (
     <ul className="space-y-1.5">
       {groups.map((group) => {
@@ -22,9 +24,10 @@ export function ResultBars({ groups, onSelect }: { groups: ResultGroup[]; onSele
               className="w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
             >
               <span className="flex items-center justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate font-medium text-violet-700 dark:text-violet-300">{group.label}</span>
-                <span className="shrink-0 tabular-nums text-slate-500">
+                <span className="min-w-0 truncate font-medium text-slate-800 dark:text-slate-200">{group.label}</span>
+                <span className="shrink-0 tabular-nums text-muted">
                   {group.passed}/{total - group.other}
+                  {group.other > 0 && ` · ${group.other} ${t.skipped.toLowerCase()}`}
                 </span>
               </span>
               <span className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">

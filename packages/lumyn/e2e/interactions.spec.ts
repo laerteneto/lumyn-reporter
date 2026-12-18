@@ -509,7 +509,8 @@ test('shows a failure in quarantine the same way everywhere, and keeps it out of
   const row = list(page).getByRole('button', { name: /lists users/ });
   await expect(row.getByTestId('quarantine-badge')).toBeVisible();
   await expect(row).toContainText('Failed (quarantine)');
-  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveText(/^admin\.cy\.js\s*2$/);
+  // Read as "2 tests": the failure in quarantine is not in the failures of its file.
+  await expect(list(page).getByRole('button', { name: /admin\.cy\.js/ })).toHaveAccessibleName('admin.cy.js 2 tests');
 
   // The overview: the number on the tab counts only the failure that matters, and the known one is listed last.
   await expect(page.getByRole('tab', { name: /Overview/ })).toContainText('1');

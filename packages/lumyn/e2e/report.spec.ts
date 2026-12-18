@@ -477,7 +477,7 @@ test('opens a link to a moment of the replay and a link to a step', async ({ pag
   await expect(page.getByTestId('replay-player')).toHaveAttribute('data-state', 'idle');
 
   // The buttons give those links.
-  const stepLink = page.getByTestId('attempt-timeline').getByRole('button', { name: 'Copy a link to this step' });
+  const stepLink = page.getByTestId('attempt-timeline').getByRole('button', { name: 'Copy a link to step 1' });
   await expect(stepLink).toHaveCount(1);
   await page.getByRole('button', { name: 'pt', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Reproduzir o replay' })).toBeVisible();
@@ -549,6 +549,25 @@ test('shows a test in quarantine with its reason, and gives the entry to quarant
   await expect(page.getByTestId('quarantine-panel')).toHaveCount(0);
   await page.getByTestId('copy-quarantine').click();
   await expect(page.getByTestId('copy-quarantine')).toContainText('Copied!');
+  expect(errors).toEqual([]);
+});
+
+test('tells a screen reader what the eye sees in a failed test', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`${report.url}#/test/${report.failedId}`);
+  const main = page.getByRole('main');
+  // Named regions to jump to: the verdict, the list of tests, the details.
+  await expect(page.getByRole('region', { name: 'Not ready for release' })).toBeVisible();
+  const list = page.getByRole('complementary', { name: 'Tests' });
+  await expect(list.getByRole('button', { name: /cart\.cy\.js.*1 failed of 2 tests/ })).toBeVisible();
+  // Moving by headings goes from the test to its error, then to the likely cause.
+  const headings = await main.getByRole('heading', { level: 3 }).allTextContents();
+  expect(headings.slice(0, 2)).toEqual(['Error', 'Likely cause']);
+  // The past results in words, the failed step said so, and buttons that tell their rows apart.
+  await expect(main.getByRole('img', { name: '1 passed, 2 failed, in the last 3 runs' })).toBeAttached();
+  const timeline = page.getByTestId('attempt-timeline');
+  await expect(timeline.locator('li[data-kind="step"]').filter({ hasText: '#total' })).toContainText('Failed:');
+  await expect(timeline.getByRole('button', { name: 'Show step 1 in the replay' })).toBeAttached();
   expect(errors).toEqual([]);
 });
 

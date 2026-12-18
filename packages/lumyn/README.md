@@ -770,6 +770,10 @@ WCAG 2.2 level AA for all of them.
   tab stop: the arrow keys and `j`/`k` move in it, and the focus follows the selection. The Overview, Insights and
   Run tabs move with the arrow keys, Home and End. Opening a test takes the focus to its title, and Escape brings it
   back. `/` goes to the search and `f` shows only the failures. Every control has a visible focus ring.
+- A screen reader can jump between named regions (the verdict, the list of tests, the details) and between
+  headings, which go from a test's title to its error and then to the likely cause. A failed step of the timeline
+  is announced as failed, the strip of past results is read as a sentence ("1 passed, 2 failed, in the last 3
+  runs"), and the buttons of each row name their step.
 - A status is never told by colour alone. Passed is a dot, failed a square, flaky a diamond and skipped a ring, and
   screen readers hear the status in words ("Failed (quarantine)" included). The selected test, the filters that are
   on and the sections that are open say so to assistive technology.
@@ -779,7 +783,7 @@ WCAG 2.2 level AA for all of them.
   than the screen.
 
 What is not checked: no third party has audited the report, and its tests read the accessibility tree of the
-browsers, not a session with VoiceOver, NVDA or JAWS. If something gets in your way, please
+browsers (in WebKit, the tree VoiceOver reads in Safari), not a session with VoiceOver, NVDA or JAWS. If something gets in your way, please
 [open an issue](https://github.com/laerteneto/lumyn-reporter/issues).
 
 ## Writing an adapter

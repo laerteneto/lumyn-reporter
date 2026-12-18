@@ -78,6 +78,7 @@ function StepRow({
   active,
   linked,
 }: { item: Extract<TimelineItem, { kind: 'step' }>; number?: number } & RowExtras) {
+  const { t } = useI18n();
   const { step } = item;
   const system = step.kind === 'system';
   return (
@@ -100,6 +101,7 @@ function StepRow({
       </span>
       <span className="pt-0.5">
         {system ? <Globe className="size-4 text-subtle" /> : <StepIcon state={step.state} />}
+        {step.state === 'failed' && <span className="sr-only">{t.status.failed}: </span>}
       </span>
       <span
         className={cx('min-w-0 flex-1', step.kind === 'child' && 'pl-4')}
@@ -379,6 +381,9 @@ export function AttemptTimeline({
             {group.items.map((item) => {
               const moment = itemMoment(item);
               const number = item.kind === 'step' ? numbers.get(item.step.id) : undefined;
+              // Named by step or by moment, so a list of the buttons tells them apart.
+              const seekLabel =
+                number !== undefined ? t.timelineSeekStep(number) : `${t.timelineSeek} (${offsetLabel(item.offsetMs)})`;
               const extras: RowExtras = {
                 active: item.key === active,
                 linked: number !== undefined && number === linkedStep,
@@ -387,15 +392,15 @@ export function AttemptTimeline({
                     {onSeek && moment !== undefined && (
                       <button
                         onClick={() => onSeek(moment)}
-                        title={t.timelineSeek}
-                        aria-label={t.timelineSeek}
+                        title={seekLabel}
+                        aria-label={seekLabel}
                         className="rounded-md p-[5px] text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
                       >
                         <CirclePlay className="size-3.5" />
                       </button>
                     )}
                     {stepLink && number !== undefined && (
-                      <CopyButton text={stepLink(number)} title={t.timelineCopyStep} iconOnly />
+                      <CopyButton text={stepLink(number)} title={t.timelineCopyStepN(number)} iconOnly />
                     )}
                   </span>
                 ),

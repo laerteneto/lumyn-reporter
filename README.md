@@ -277,7 +277,8 @@ licenses, issue templates), the demos are skipped and only the checks and the co
 - [CodeQL](.github/workflows/codeql.yml) checks the code and the workflows for security problems on every push and
   pull request, and once a week.
 - The [labeler](.github/labeler.yml) adds labels to pull requests based on the files they change (`cypress`,
-  `playwright`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on).
+  `playwright`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on). Pull requests from forks are
+  labelled by hand, because GitHub gives their workflows a read-only token.
 - Issue forms and the pull request template are in [.github](.github).
 - The `lumyn-history` branch holds the run history of the merged CI report (`--history-storage git`). It is data,
   not code: don't merge or delete it.

@@ -14,15 +14,15 @@ alone is not enough.
 The architecture is the same as Allure's: **one shared core** (format, report, interface, CLI) and **one thin adapter
 per framework**. Unlike Allure, the adapter generates the report at the end of the run (no extra step).
 
-| Allure's weak spot                                   | Lumyn's answer                                                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| On failure: a stack trace, a screenshot, maybe video | **Failure replay** (DOM you can browse command by command, like Cypress Cloud's Test Replay, which is paid) |
-| Flaky = "passed on retry"                            | **Flakiness engine**: score, trend, likely cause, quarantine                                                |
-| The same error scattered across many tests           | **Failure groups** by error signature                                                                       |
-| An interface for technical people                    | **Two modes**: Executive View and Debug View                                                                |
-| Comparing runs takes work                            | **Run diff**: new failures, fixed, still failing, slower                                                    |
-| Network/console missing or as loose attachments      | **Network, console and app errors** in sync on the timeline                                                 |
-| Little help with "why is it flaky?"                  | **Bad practice detector** (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)                  |
+| Allure's weak spot                                   | Lumyn's answer                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| On failure: a stack trace, a screenshot, maybe video | **Failure replay** (DOM you can browse command by command, like Cypress Cloud's Test Replay, which needs Cypress Cloud and a Chromium browser) |
+| Flaky = "passed on retry"                            | **Flakiness engine**: score, trend, likely cause, quarantine                                                                                   |
+| The same error scattered across many tests           | **Failure groups** by error signature                                                                                                          |
+| An interface for technical people                    | **Two modes**: Executive View and Debug View                                                                                                   |
+| Comparing runs takes work                            | **Run diff**: new failures, fixed, still failing, slower                                                                                       |
+| Network/console missing or as loose attachments      | **Network, console and app errors** in sync on the timeline                                                                                    |
+| Little help with "why is it flaky?"                  | **Bad practice detector** (`cy.wait(ms)`, brittle selectors, asserts close to the timeout)                                                     |
 
 ## Differentiating features
 

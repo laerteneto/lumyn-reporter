@@ -57,7 +57,7 @@ export function Summary({
       onClick={() => onFilter(filter === count.key ? 'all' : count.key)}
       aria-pressed={filter === count.key}
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition',
+        'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition sm:gap-1.5 sm:px-2.5',
         filter === count.key
           ? 'border-violet-400 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-500/10 dark:text-violet-300'
           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-700',
@@ -115,44 +115,51 @@ export function Summary({
             </span>
           )}
         </div>
-        <div className="flex flex-1 flex-wrap justify-end gap-1.5">{countButtons}</div>
+        <div className="hidden flex-1 flex-wrap justify-end gap-1.5 sm:flex">{countButtons}</div>
       </section>
     );
   }
 
   return (
-    <section data-testid="release-verdict" className={cx(SURFACE, tone?.box ?? PLAIN, 'p-5')}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+    <section data-testid="release-verdict" className={cx(SURFACE, tone?.box ?? PLAIN, 'p-4 sm:p-5')}>
+      {/* The headline and the score share the first row. The numbers of the run go under the headline on wide
+          screens and across the whole card on phones, where the score column would squeeze them. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
+        <div className="col-start-1 row-start-1 min-w-0">
           <div className="flex items-center gap-3">
             {mark}
-            <h2 className={cx('text-2xl font-semibold tracking-tight', tone?.text ?? 'text-slate-900 dark:text-white')}>
+            <h2
+              className={cx(
+                'text-xl font-semibold tracking-tight sm:text-2xl',
+                tone?.text ?? 'text-slate-900 dark:text-white',
+              )}
+            >
               {headline}
             </h2>
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700 dark:text-slate-300">
-            {status && <span className="font-medium">{failedText}</span>}
-            {status && <span aria-hidden="true">·</span>}
-            <span>{passRate}</span>
-            <span aria-hidden="true">·</span>
-            <span>{formatDuration(s.wallClockMs)}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {report.specs.length} {t.specs.toLowerCase()}, {s.total} {t.tests}
-            </span>
-            {s.flaky > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="size-4" />
-                {t.flakyNotice(s.flaky)}
-              </span>
-            )}
-          </p>
         </div>
+        <p className="col-span-2 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700 sm:col-span-1 sm:col-start-1 dark:text-slate-300">
+          {status && <span className="font-medium">{failedText}</span>}
+          {status && <span aria-hidden="true">·</span>}
+          <span>{passRate}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatDuration(s.wallClockMs)}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {report.specs.length} {t.specs.toLowerCase()}, {s.total} {t.tests}
+          </span>
+          {s.flaky > 0 && (
+            <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="size-4" />
+              {t.flakyNotice(s.flaky)}
+            </span>
+          )}
+        </p>
 
         {score !== undefined && (
-          <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end sm:text-right">
+          <div className="col-start-2 row-start-1 flex flex-col items-end gap-1 text-right sm:row-span-2">
             <span className="text-xs font-medium text-muted">{t.healthScore}</span>
-            <span className="text-4xl leading-none font-semibold text-slate-900 tabular-nums dark:text-white">
+            <span className="text-3xl leading-none font-semibold text-slate-900 tabular-nums sm:text-4xl dark:text-white">
               {score}
               <span className="text-base font-normal text-muted">/100</span>
             </span>
@@ -178,8 +185,8 @@ export function Summary({
         )}
       </div>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-1.5">{countButtons}</div>
+      <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap gap-1 sm:gap-1.5">{countButtons}</div>
         <div className="min-w-0 flex-1">{bar}</div>
       </div>
     </section>

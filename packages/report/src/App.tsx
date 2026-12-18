@@ -64,6 +64,9 @@ export function App({ report }: { report: LumynReport }) {
   // Kept here, not in the overview, so it is still the same tab after a test is opened and closed.
   const [tab, setTab] = useState<OverviewTab>(() => readTab() ?? 'overview');
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  // Phones only (below lg): the test list starts folded into one bar, so the overview comes right after the
+  // verdict instead of after a box of tests with its own scroll.
+  const [listOpen, setListOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
 
@@ -95,23 +98,29 @@ export function App({ report }: { report: LumynReport }) {
   // closed. The control that opened it (a failure in the overview, the back link) is gone by then, and a screen
   // reader would otherwise be left on the page body. Not after a click in the test list or j / k: focus stays there.
   const focusAfter = useRef(false);
+  const scrollToMain = useRef(false);
   const select = useCallback(
     (id: string | undefined, options?: { keepFocus?: boolean }) => {
-      focusAfter.current = !options?.keepFocus && !document.activeElement?.closest('[data-test-list]');
+      const wide = window.matchMedia('(min-width: 1024px)').matches;
+      // On a phone the list folds when a test opens, so the focus goes to the test, even from the list.
+      focusAfter.current = !options?.keepFocus && (!wide || !document.activeElement?.closest('[data-test-list]'));
       setSelectedId(id);
+      if (id && !wide) setListOpen(false);
       setTarget(undefined);
       history.replaceState(null, '', id ? `#/test/${id}` : tabUrl(tab));
-      const main = mainRef.current;
-      main?.scrollTo({ top: 0 });
-      // Stacked layout (narrow screens): bring the details panel into view.
-      if (id && main && !window.matchMedia('(min-width: 1024px)').matches) {
-        main.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-      }
+      mainRef.current?.scrollTo({ top: 0 });
+      // Stacked layout (narrow screens): bring the details panel into view, once the list has folded (see below).
+      scrollToMain.current = !!id && !wide;
     },
     [tab],
   );
 
   useEffect(() => {
+    // After the render: on a phone the list above has folded by now, so the panel is where the scroll will end.
+    if (scrollToMain.current) {
+      scrollToMain.current = false;
+      mainRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    }
     if (!focusAfter.current) return;
     focusAfter.current = false;
     const element = selectedId
@@ -167,7 +176,8 @@ export function App({ report }: { report: LumynReport }) {
       if (isTyping(e.target)) return;
       if (e.key === '/') {
         e.preventDefault();
-        searchRef.current?.focus();
+        setListOpen(true);
+        requestAnimationFrame(() => searchRef.current?.focus());
       } else if (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (flatVisible.length === 0) return;
         e.preventDefault();
@@ -189,7 +199,7 @@ export function App({ report }: { report: LumynReport }) {
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 lg:min-h-0 lg:flex-1 lg:p-5">
         <Summary report={report} filter={filter} onFilter={setFilter} compact={!!selected} />
         <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
-          <div className="flex h-[42vh] min-h-0 flex-col lg:h-auto">
+          <div className="flex min-h-0 flex-col lg:h-auto">
             <TestList
               visible={visible}
               filter={filter}
@@ -203,11 +213,13 @@ export function App({ report }: { report: LumynReport }) {
               onFacets={setFacets}
               options={options}
               changes={changes}
+              open={listOpen}
+              onOpen={setListOpen}
             />
           </div>
           <main
             ref={mainRef}
-            className="card scrollbar-thin scroll-mt-4 p-5 sm:scroll-mt-20 lg:min-h-0 lg:overflow-y-auto lg:p-6"
+            className="card scrollbar-thin scroll-mt-4 p-4 sm:scroll-mt-20 sm:p-5 lg:min-h-0 lg:overflow-y-auto lg:p-6"
           >
             {selected ? (
               <TestDetail

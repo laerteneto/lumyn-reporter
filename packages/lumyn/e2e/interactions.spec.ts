@@ -642,20 +642,29 @@ test('says so when nothing failed and there is no history yet', async ({ page })
 test.describe('on a narrow screen', () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
-  test('stacks the list and the details, with nothing wider than the screen', async ({ page }) => {
+  test('folds the list into a bar and opens a test at the top, with nothing wider than the screen', async ({
+    page,
+  }) => {
     const errors = watchErrors(page);
     await page.goto(suite.url);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(await fits()).toBe(true);
-    await expect(page.getByRole('tablist')).toBeVisible();
+    // The overview comes right after the verdict: the list is one bar until the reader unfolds it.
+    await expect(page.getByRole('tablist')).toBeInViewport();
+    const bar = list(page).getByRole('button', { name: /^Tests/ });
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
+    await expect(list(page).getByRole('button', { name: /calculates the cart total/ })).toBeHidden();
+    await bar.click();
 
-    // Opening a test brings its details into view, below the list.
+    // Opening a test folds the list again and brings the details to the top of the screen.
     await list(page)
       .getByRole('button', { name: /calculates the cart total/ })
       .click();
     const title = page.getByRole('main').getByRole('heading', { level: 2 });
     await expect(title).toHaveText('calculates the cart total');
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(title).toBeInViewport();
+    await expect(title).toBeFocused();
     expect(await fits()).toBe(true);
 
     await page.getByRole('button', { name: 'Back to overview' }).click();

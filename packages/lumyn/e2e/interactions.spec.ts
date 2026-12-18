@@ -238,9 +238,9 @@ test('filters the list by status, from the tabs, the summary cards and the f key
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
   await tab('Flaky').click();
   await expectListed(page, ['signs in']);
-  // A flaky test passed in the end, so it is also among the passed ones.
+  // Each test is under one status only, so the numbers add up: a flaky test is under Flaky, not Passed.
   await tab('Passed').click();
-  await expectListed(page, ['adds a product', 'signs in', 'logs out']);
+  await expectListed(page, ['adds a product', 'logs out']);
   await tab('Skipped').click();
   await expectListed(page, ['resets the password']);
   await tab('All').click();
@@ -248,7 +248,11 @@ test('filters the list by status, from the tabs, the summary cards and the f key
 
   // The numbers at the top are the same filters: a second click on a number goes back to every test.
   const card = (name: RegExp) => page.getByTestId('release-verdict').getByRole('button', { name });
+  // Six tests, each counted once: 2 passed, 1 flaky, 2 failed, 1 skipped.
+  await expect(card(/Passed$/)).toContainText('2');
+  await expect(card(/Flaky$/)).toContainText('1');
   await expect(card(/Failed$/)).toContainText('2');
+  await expect(card(/Skipped$/)).toContainText('1');
   await card(/Failed$/).click();
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
   await card(/Failed$/).click();

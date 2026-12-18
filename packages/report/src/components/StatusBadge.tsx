@@ -11,12 +11,15 @@ export function StatusDot({
   flaky,
   className,
   labelled = true,
+  quarantined = false,
 }: {
   status: LumynStatus;
   flaky?: boolean;
   className?: string;
   /** False when the status is already written next to the mark, so screen readers don't hear it twice. */
   labelled?: boolean;
+  /** A failure in quarantine: known and not counted, so it is grey instead of red. */
+  quarantined?: boolean;
 }) {
   const { t } = useI18n();
   const key = flaky ? 'flaky' : status;
@@ -36,11 +39,16 @@ export function StatusDot({
         className={cx(
           'inline-block size-2 shrink-0',
           shape,
-          shape.includes('border') ? tone.text : tone.dot,
+          quarantined ? 'bg-slate-400 dark:bg-slate-500' : shape.includes('border') ? tone.text : tone.dot,
           className,
         )}
       />
-      {labelled && <span className="sr-only">{t.status[key] ?? key}</span>}
+      {labelled && (
+        <span className="sr-only">
+          {t.status[key] ?? key}
+          {quarantined && ` (${t.quarantineBadge})`}
+        </span>
+      )}
     </>
   );
 }

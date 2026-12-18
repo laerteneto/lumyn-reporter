@@ -55,6 +55,10 @@ export function matchesFilter(test: LumynTest, filter: Filter): boolean {
   switch (filter) {
     case 'all':
       return true;
+    // Passed and flaky don't overlap, so the counts at the top add up to the number of tests: a flaky test passed in
+    // the end, but it is listed under Flaky only.
+    case 'passed':
+      return test.status === 'passed' && !test.flaky;
     case 'flaky':
       return test.flaky;
     case 'skipped':

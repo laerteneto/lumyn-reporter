@@ -1,4 +1,4 @@
-import type { LumynHistoryResult, LumynReport, LumynTest } from '@lumyn/schema';
+import { inQuarantine, type LumynHistoryResult, type LumynReport, type LumynTest } from '@lumyn/schema';
 import {
   ArrowDownRight,
   CheckCircle2,
@@ -87,7 +87,15 @@ export function RunComparison({
   }
 
   const counts = new Map<string, number>();
-  for (const change of Object.values(changes)) if (change) counts.set(change, (counts.get(change) ?? 0) + 1);
+  const quarantinedCounts = new Map<string, number>();
+  const quarantinedIds = new Set(
+    report.specs.flatMap((spec) => spec.tests.filter((test) => inQuarantine(test)).map((test) => test.id)),
+  );
+  for (const [id, change] of Object.entries(changes)) {
+    if (!change) continue;
+    counts.set(change, (counts.get(change) ?? 0) + 1);
+    if (quarantinedIds.has(id)) quarantinedCounts.set(change, (quarantinedCounts.get(change) ?? 0) + 1);
+  }
   const removed = removedSince(history, baseline);
   const past = history.runs.slice(0, -1);
   // The CI build of the compared run, where the full report of that run is kept.
@@ -156,6 +164,9 @@ export function RunComparison({
             <span className={cx('rounded-md p-1', CHANGE_STYLE[change].tone)}>{CHANGE_STYLE[change].icon}</span>
             <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{counts.get(change)}</span>
             <span className="text-slate-700 dark:text-slate-300">{t.changes[change]}</span>
+            {quarantinedCounts.get(change) ? (
+              <span className="text-xs text-muted">({t.inQuarantineCount(quarantinedCounts.get(change)!)})</span>
+            ) : null}
           </button>
         ))}
         {removed.length > 0 && (

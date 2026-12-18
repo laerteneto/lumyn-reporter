@@ -43,9 +43,11 @@ export function Summary({
   const passRate = `${formatNumber(s.passRate, locale)}% ${t.passRate.toLowerCase()}`;
 
   const counts: Array<{ key: Filter; label: string; value: number; dot: 'passed' | 'failed' | 'flaky' | 'skipped' }> = [
-    { key: 'passed', label: t.passed, value: s.passed, dot: 'passed' },
-    { key: 'failed', label: t.failed, value: s.failed, dot: 'failed' },
+    // The stats count a flaky test among the passed ones. Here each test is in one count only, in the order of the
+    // bar next to them, so the four numbers add up to the number of tests.
+    { key: 'passed', label: t.passed, value: s.passed - s.flaky, dot: 'passed' },
     { key: 'flaky', label: t.flaky, value: s.flaky, dot: 'flaky' },
+    { key: 'failed', label: t.failed, value: s.failed, dot: 'failed' },
     { key: 'skipped', label: t.skipped, value: skipped, dot: 'skipped' },
   ];
   const countButtons = counts.map((count) => (

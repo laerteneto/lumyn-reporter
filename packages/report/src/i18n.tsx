@@ -181,6 +181,8 @@ const en = {
   allPassed: 'All tests passed',
   someFailed: (n: number) => (n === 1 ? '1 test failed' : `${n} tests failed`),
   inQuarantineCount: (n: number) => `${n} in quarantine`,
+  countedFailures: (n: number) =>
+    n === 1 ? '1 failure that counts for the release' : `${n} failures that count for the release`,
   noTests: 'No tests were executed',
   flakyNotice: (n: number) => (n === 1 ? '1 test is flaky' : `${n} tests are flaky`),
   passRate: 'Pass rate',
@@ -438,6 +440,7 @@ const pt: Dict = {
   allPassed: 'Todos os testes passaram',
   someFailed: (n) => (n === 1 ? '1 teste falhou' : `${n} testes falharam`),
   inQuarantineCount: (n) => `${n} em quarentena`,
+  countedFailures: (n) => (n === 1 ? '1 falha que conta para a liberação' : `${n} falhas que contam para a liberação`),
   noTests: 'Nenhum teste foi executado',
   flakyNotice: (n) => (n === 1 ? '1 teste instável (flaky)' : `${n} testes instáveis (flaky)`),
   passRate: 'Taxa de sucesso',

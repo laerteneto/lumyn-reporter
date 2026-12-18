@@ -209,7 +209,11 @@ export function Overview({
           >
             {t.tabs[key]}
             {key === 'overview' && countedFailures > 0 && (
-              <span className="rounded-full bg-rose-50 px-1.5 text-[11px] font-semibold text-rose-700 tabular-nums dark:bg-rose-500/10 dark:text-rose-400">
+              <span
+                title={t.countedFailures(countedFailures)}
+                aria-label={t.countedFailures(countedFailures)}
+                className="rounded-full bg-rose-50 px-1.5 text-[11px] font-semibold text-rose-700 tabular-nums dark:bg-rose-500/10 dark:text-rose-400"
+              >
                 {countedFailures}
               </span>
             )}
@@ -412,14 +416,18 @@ export function Overview({
                   <tbody>
                     {report.specs.map((spec) => {
                       const s = spec.stats;
-                      const ok = s.failed === 0 && !spec.error;
+                      const quarantined = spec.tests.filter((x) => x.status === 'failed' && inQuarantine(x)).length;
+                      const failed = s.failed - quarantined;
+                      const ok = failed === 0 && !spec.error;
                       return (
                         <tr
                           key={spec.id}
                           className="border-b border-slate-100 last:border-b-0 dark:border-slate-800/80"
                         >
                           <td className="py-2.5 pl-3">
-                            {ok ? (
+                            {ok && quarantined > 0 ? (
+                              <XCircle className="size-4 text-subtle" />
+                            ) : ok ? (
                               <CheckCircle2 className="size-4 text-emerald-600" />
                             ) : (
                               <XCircle className="size-4 text-rose-500" />
@@ -444,11 +452,17 @@ export function Overview({
                               <span
                                 className={cx(
                                   'inline-flex items-center gap-1',
-                                  s.failed ? 'text-rose-700 dark:text-rose-400' : 'text-subtle',
+                                  failed ? 'text-rose-700 dark:text-rose-400' : 'text-subtle',
                                 )}
                               >
-                                <StatusDot status="failed" /> {s.failed}
+                                <StatusDot status="failed" /> {failed}
                               </span>
+                              {quarantined > 0 && (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted">
+                                  <StatusDot status="failed" quarantined labelled={false} />
+                                  {t.inQuarantineCount(quarantined)}
+                                </span>
+                              )}
                               <span className="inline-flex items-center gap-1 text-subtle">
                                 <StatusDot status="skipped" /> {s.skipped + s.pending}
                               </span>

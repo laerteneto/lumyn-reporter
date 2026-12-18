@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { LumynTest } from '@lumyn/schema';
+import { inQuarantine, type LumynTest } from '@lumyn/schema';
 import { ChevronRight, FileCode2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import {
@@ -277,7 +277,7 @@ export function TestList({
         )}
         {visible.map(({ spec, tests }) => {
           const isCollapsed = collapsed.has(spec.id);
-          const failed = spec.tests.filter((x) => x.status === 'failed').length;
+          const failed = spec.tests.filter((x) => x.status === 'failed' && !inQuarantine(x)).length;
           return (
             <div key={spec.id} className="mb-1">
               <button
@@ -315,7 +315,12 @@ export function TestList({
                               : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50',
                           )}
                         >
-                          <StatusDot status={test.status} flaky={test.flaky} className="mt-1.5" />
+                          <StatusDot
+                            status={test.status}
+                            flaky={test.flaky}
+                            quarantined={test.status === 'failed' && inQuarantine(test)}
+                            className="mt-1.5"
+                          />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm text-slate-800 dark:text-slate-200">{test.title}</span>

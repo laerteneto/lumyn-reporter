@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LumynHistoryResult, LumynReportHistory } from '@lumyn/schema';
+import type { LumynHistoryResult, LumynReportHistory, LumynTest } from '@lumyn/schema';
 import {
   assetUrl,
   changesSince,
@@ -8,6 +8,7 @@ import {
   formatDuration,
   httpUrl,
   lastPastRun,
+  matchesFilter,
   removedSince,
   setDurationLocale,
 } from '../src/utils';
@@ -66,6 +67,17 @@ describe('formatDuration', () => {
     expect(formatDuration(4_570)).toBe('4,57 s');
     expect(formatDuration(530)).toBe('530 ms');
     setDurationLocale('en');
+  });
+});
+
+describe('matchesFilter', () => {
+  it('puts each test under one status, so the counts add up', () => {
+    const test = (status: LumynTest['status'], flaky = false) => ({ status, flaky }) as LumynTest;
+    expect(matchesFilter(test('passed'), 'passed')).toBe(true);
+    expect(matchesFilter(test('passed', true), 'passed')).toBe(false);
+    expect(matchesFilter(test('passed', true), 'flaky')).toBe(true);
+    expect(matchesFilter(test('pending'), 'skipped')).toBe(true);
+    expect(matchesFilter(test('failed'), 'failed')).toBe(true);
   });
 });
 

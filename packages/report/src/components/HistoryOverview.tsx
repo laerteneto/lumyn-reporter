@@ -129,34 +129,32 @@ export function RunComparison({
           </a>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-        {CHANGE_ORDER.map((change) => (
+      {/* Only what changed is a button (it filters the list); "no new failures" is good news, so it is said. */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="run-changes">
+        {!counts.get('new-failure') && (
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="size-4" />
+            {t.noNewFailures}
+          </span>
+        )}
+        {CHANGE_ORDER.filter((change) => counts.get(change)).map((change) => (
           <button
             key={change}
+            type="button"
             onClick={() => onChange(change)}
-            disabled={!counts.get(change)}
-            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition enabled:hover:border-violet-300 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white py-1 pr-2.5 pl-1 text-sm transition hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/50"
           >
-            <span className={cx('rounded-lg p-1.5', CHANGE_STYLE[change].tone)}>{CHANGE_STYLE[change].icon}</span>
-            <span>
-              <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
-                {counts.get(change) ?? 0}
-              </span>
-              <span className="text-xs text-muted">{t.changes[change]}</span>
-            </span>
+            <span className={cx('rounded-md p-1', CHANGE_STYLE[change].tone)}>{CHANGE_STYLE[change].icon}</span>
+            <span className="font-semibold text-slate-900 tabular-nums dark:text-white">{counts.get(change)}</span>
+            <span className="text-slate-700 dark:text-slate-300">{t.changes[change]}</span>
           </button>
         ))}
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-          <span className="rounded-lg bg-slate-100 p-1.5 text-muted dark:bg-slate-800">
+        {removed.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-sm text-muted">
             <Trash2 className="size-4" />
+            <span className="font-semibold tabular-nums">{removed.length}</span> {t.removedTests.toLowerCase()}
           </span>
-          <span>
-            <span className="block text-lg leading-tight font-semibold tabular-nums text-slate-900 dark:text-white">
-              {removed.length}
-            </span>
-            <span className="text-xs text-muted">{t.removedTests}</span>
-          </span>
-        </div>
+        )}
       </div>
     </section>
   );

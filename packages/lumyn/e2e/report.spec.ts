@@ -181,12 +181,15 @@ test('opens from disk and shows the run', async ({ page }) => {
 test('says at the top whether the run is ready for release, and why', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(report.url);
+  // The answer and the score at the top of the report, the reasons in the overview.
+  const verdict = page.getByTestId('release-verdict');
   const summary = page.getByTestId('executive-summary');
   // One failed test and one passed, and the flaky one in quarantine does not count: (0 + 1) / 2 = 50.
-  await expect(summary).toContainText('Not ready for release');
+  await expect(verdict.getByRole('heading', { level: 2 })).toHaveText('Not ready for release');
+  await expect(verdict).toContainText('50/100');
   await expect(summary).toContainText('Health score 50 is below 80');
   await expect(summary).toContainText('1 other test failed');
-  await expect(summary.getByRole('link', { name: 'How is it calculated?' })).toHaveAttribute(
+  await expect(verdict.getByRole('link', { name: 'How is it calculated?' })).toHaveAttribute(
     'href',
     /README\.md#health-score-and-quality-gates$/,
   );
@@ -198,19 +201,21 @@ test('compares the run with an older one picked by the reader', async ({ page })
   await page.goto(report.url);
   const compareWith = page.getByTestId('compare-with');
   const list = page.getByRole('complementary'); // the test list
-  const newFailures = page.getByRole('button', { name: /New failures/ });
-  const stillFailing = page.getByRole('button', { name: /Still failing/ });
+  const changes = page.getByTestId('run-changes');
+  const newFailures = changes.getByRole('button', { name: /New failures/ });
+  const stillFailing = changes.getByRole('button', { name: /Still failing/ });
 
-  // By default, the last run: the cart test was already failing there.
+  // By default, the last run: the cart test was already failing there. Only what changed is listed.
   await expect(compareWith.locator('option:checked')).toContainText('Last run');
   await expect(stillFailing).toContainText('1');
-  await expect(newFailures).toBeDisabled();
+  await expect(newFailures).toHaveCount(0);
+  await expect(changes).toContainText('No new failures');
   await expect(list.getByText('new failure', { exact: true })).toHaveCount(0);
 
   // The first run, when the cart test still passed: now it is a new failure, in the overview and in the test list.
   await compareWith.selectOption({ index: 1 });
   await expect(newFailures).toContainText('1');
-  await expect(stillFailing).toBeDisabled();
+  await expect(stillFailing).toHaveCount(0);
   await expect(list.getByText('new failure', { exact: true })).toHaveCount(1);
   await newFailures.click();
   await expect(list.getByRole('button', { name: /calculates the cart total/ })).toBeVisible();
@@ -238,6 +243,8 @@ test('shows why a test failed, with its screenshot loaded from the attachments f
   await expect(detail.getByTestId('test-link-text')).toHaveText(['SHOP-77', 'Notes']);
   await expect(detail.getByRole('link', { name: /SHOP-77|Notes/ })).toHaveCount(0);
   const screenshot = detail.locator('img').first();
+  // Screenshots load lazily and sit below the error, so the reader scrolls to them.
+  await screenshot.scrollIntoViewIfNeeded();
   await expect(screenshot).toBeVisible();
   // Visible comes before loaded: wait for the image itself (Firefox in CI was once a moment behind).
   await expect

@@ -207,7 +207,7 @@ export function App({ report }: { report: LumynReport }) {
           </div>
           <main
             ref={mainRef}
-            className="card scrollbar-thin h-[calc(100dvh-5.5rem)] scroll-mt-20 overflow-y-auto p-5 lg:h-auto lg:min-h-0 lg:p-6"
+            className="card scrollbar-thin scroll-mt-4 p-5 sm:scroll-mt-20 lg:min-h-0 lg:overflow-y-auto lg:p-6"
           >
             {selected ? (
               <TestDetail
@@ -233,6 +233,10 @@ export function App({ report }: { report: LumynReport }) {
                   setFacets({ category });
                 }}
                 onTag={(tag) => setFacets({ tag })}
+                onSpec={(path) => {
+                  setFilter('all');
+                  setQuery(path);
+                }}
                 onFeature={(feature) => setFacets({ feature })}
                 onGroup={(group) => {
                   setFilter('all');

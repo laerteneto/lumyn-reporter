@@ -42,7 +42,7 @@ export function Header({
   const env = report.environment;
   const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80">
+    <header className="z-30 border-b sm:sticky sm:top-0 border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
         <Logo />
         <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-800" />
@@ -52,7 +52,7 @@ export function Header({
             {t.generatedAt} {formatDate(report.generatedAt, locale)}
           </p>
         </div>
-        <div className="flex flex-1 flex-wrap items-center gap-2">
+        <div className="hidden flex-1 flex-wrap items-center gap-2 sm:flex">
           {env.framework?.name && env.framework.name !== 'unknown' && (
             <Chip icon={<span className="size-2 rounded-full bg-emerald-500" />}>
               {env.framework.name.split(' + ').map(capitalize).join(' + ')} {env.framework.version ?? ''}

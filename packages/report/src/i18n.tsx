@@ -179,6 +179,7 @@ const ptPractice: PracticeText = (practice) => {
 const en = {
   allPassed: 'All tests passed',
   someFailed: (n: number) => (n === 1 ? '1 test failed' : `${n} tests failed`),
+  inQuarantineCount: (n: number) => `${n} in quarantine`,
   noTests: 'No tests were executed',
   flakyNotice: (n: number) => (n === 1 ? '1 test is flaky' : `${n} tests are flaky`),
   passRate: 'Pass rate',
@@ -251,6 +252,8 @@ const en = {
     noTests: 'No test ran',
   },
   featuresWithFailures: 'Features with failures',
+  releaseChecks: 'Release checks',
+  aboutTest: 'About this test',
   healthScore: 'Health score',
   healthScoreExplain:
     'The pass rate where each severity counts twice as much as the one below it, and a flaky test counts half.',
@@ -392,6 +395,8 @@ const en = {
   } as Record<string, string>,
   changeBadge: { 'new-failure': 'new failure', fixed: 'fixed' } as Record<string, string>,
   removedTests: 'Removed tests',
+  noNewFailures: 'No new failures',
+  showSpecTests: 'Show the tests of this file in the list',
   trend: 'Pass rate over the last runs',
   mostFlaky: 'Most unstable tests',
   slowerTests: 'Became slower',
@@ -427,6 +432,7 @@ type Dict = typeof en;
 const pt: Dict = {
   allPassed: 'Todos os testes passaram',
   someFailed: (n) => (n === 1 ? '1 teste falhou' : `${n} testes falharam`),
+  inQuarantineCount: (n) => `${n} em quarentena`,
   noTests: 'Nenhum teste foi executado',
   flakyNotice: (n) => (n === 1 ? '1 teste instável (flaky)' : `${n} testes instáveis (flaky)`),
   passRate: 'Taxa de sucesso',
@@ -497,6 +503,8 @@ const pt: Dict = {
     noTests: 'Nenhum teste executou',
   },
   featuresWithFailures: 'Funcionalidades com falhas',
+  releaseChecks: 'Critérios de liberação',
+  aboutTest: 'Sobre este teste',
   healthScore: 'Índice de saúde',
   healthScoreExplain:
     'A taxa de sucesso em que cada severidade vale o dobro da anterior, e um teste flaky vale metade.',
@@ -626,6 +634,8 @@ const pt: Dict = {
   },
   changeBadge: { 'new-failure': 'nova falha', fixed: 'corrigido' },
   removedTests: 'Testes removidos',
+  noNewFailures: 'Nenhuma falha nova',
+  showSpecTests: 'Mostrar os testes deste arquivo na lista',
   trend: 'Taxa de sucesso nas últimas execuções',
   mostFlaky: 'Testes mais instáveis',
   slowerTests: 'Ficaram mais lentos',

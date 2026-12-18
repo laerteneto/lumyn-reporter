@@ -52,6 +52,7 @@ export function Overview({
   onSelect,
   onCategory,
   onTag,
+  onSpec,
   onFeature,
   onChange,
   onGroup,
@@ -65,6 +66,8 @@ export function Overview({
   onSelect: (id: string) => void;
   onCategory: (category: string) => void;
   onTag: (tag: string) => void;
+  /** Shows only the tests of a spec file in the list. */
+  onSpec: (path: string) => void;
   onFeature: (feature: string) => void;
   onChange: (change: string) => void;
   onGroup: (group: string) => void;
@@ -410,10 +413,15 @@ export function Overview({
                             )}
                           </td>
                           <td className="w-full px-3 py-2.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                            <span className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onSpec(spec.relativePath)}
+                              title={t.showSpecTests}
+                              className="inline-flex items-center gap-2 text-left hover:text-violet-700 hover:underline dark:hover:text-violet-300"
+                            >
                               {spec.relativePath}
                               {spec.project && <ProjectBadge project={spec.project} />}
-                            </span>
+                            </button>
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="flex items-center gap-3 text-xs tabular-nums">

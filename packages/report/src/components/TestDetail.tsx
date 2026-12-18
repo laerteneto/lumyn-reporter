@@ -13,6 +13,7 @@ import {
   FileCode2,
   Layers3,
   Film,
+  Info,
   Link2,
   ListChecks,
   MonitorPlay,
@@ -188,97 +189,13 @@ export function TestDetail({
             <Clock className="size-3.5" />
             {formatDuration(test.durationMs)}
           </span>
-          {test.location && (
-            <span className="inline-flex items-center gap-1 font-mono">
-              <Link2 className="size-3.5" />
-              {test.location.file}
-              {test.location.line ? `:${test.location.line}` : ''}
-            </span>
-          )}
-          {test.severity && (
-            <span
-              className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}
-              title={t.severity}
-            >
-              {t.severities[test.severity] ?? test.severity}
-            </span>
-          )}
-          {test.owner && (
-            <span className="inline-flex items-center gap-1" title={t.owner}>
-              <User className="size-3.5" />
-              {test.owner}
-            </span>
-          )}
-          {test.tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
-            >
-              <Tag className="size-3" />@{tag}
-            </span>
-          ))}
         </div>
       </div>
 
       <QuarantinePanel test={test} />
 
-      {(test.epic || test.feature || test.story) && (
-        <nav className="flex flex-wrap items-center gap-1.5 text-xs">
-          <Layers3 className="size-3.5 text-subtle" />
-          {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
-            <span key={i} className="inline-flex items-center gap-1.5">
-              {i > 0 && <ChevronRight className="size-3 text-subtle" />}
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                {part}
-              </span>
-            </span>
-          ))}
-        </nav>
-      )}
-
-      {test.description && (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-          {test.description}
-        </p>
-      )}
-
-      {test.links && test.links.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {test.links.map((link) => {
-            const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
-            const label = link.name ?? link.url.replace(/^https?:\/\//, '');
-            const url = httpUrl(link.url);
-            // Like every address read from the results, only http(s) is followed. Anything else (an issue key
-            // such as `SHOP-12`, another kind of address) is shown as text.
-            if (!url) {
-              return (
-                <span
-                  key={`${link.type}-${link.url}`}
-                  data-testid="test-link-text"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300"
-                >
-                  <Icon className="size-3.5" />
-                  {label}
-                </span>
-              );
-            }
-            return (
-              <a
-                key={`${link.type}-${link.url}`}
-                href={url}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </a>
-            );
-          })}
-        </div>
-      )}
-
-      {/* What failed and why come first; the history, the review notes and the parameters follow. */}
+      {/* What failed and why come first: the error, the likely cause, how the test did before and what
+          happened in the attempt. What the test is about (owner, tags, links, description) follows. */}
       {test.flaky && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           <Zap className="mt-0.5 size-4 shrink-0" />
@@ -364,49 +281,6 @@ export function TestDetail({
         </section>
       )}
 
-      {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
-
-      {test.parameters && test.parameters.length > 0 && (
-        <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
-          <dl className="grid grid-cols-[auto_1fr] overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-800">
-            {test.parameters.map((parameter) => (
-              <div key={parameter.name} className="contents">
-                <dt className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-medium text-slate-600 last-of-type:border-b-0 dark:border-slate-800/80 dark:bg-slate-900 dark:text-slate-400">
-                  {parameter.name}
-                </dt>
-                <dd className="border-b border-slate-100 px-3 py-1.5 font-mono text-xs break-all text-slate-800 dark:border-slate-800/80 dark:text-slate-200">
-                  {parameter.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-      )}
-
-      {attempt && attempt.screenshots.length > 0 && (
-        <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {attempt.screenshots.map((shot) => (
-              <button
-                key={shot.path}
-                onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
-                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-              >
-                <img
-                  src={assetUrl(shot.path)}
-                  alt={shot.name}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover object-top"
-                />
-                <p className="truncate px-3 py-2 text-xs text-muted group-hover:text-slate-800 dark:group-hover:text-slate-300">
-                  {shot.name}
-                </p>
-              </button>
-            ))}
-          </div>
-        </Section>
-      )}
-
       {replay && (
         <Section icon={<MonitorPlay className="size-4" />} title={t.replayTitle}>
           <ReplayPlayer
@@ -441,6 +315,150 @@ export function TestDetail({
           />
           {/* Undefined when the adapter cannot capture the app console; empty when the app logged nothing. */}
           {appConsole?.length === 0 && <p className="px-1 text-xs text-muted">{t.noConsole}</p>}
+        </Section>
+      )}
+
+      {attempt && attempt.screenshots.length > 0 && (
+        <Section icon={<Camera className="size-4" />} title={t.screenshots} count={attempt.screenshots.length}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {attempt.screenshots.map((shot) => (
+              <button
+                key={shot.path}
+                onClick={() => setPreview({ src: assetUrl(shot.path), caption: shot.name })}
+                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+              >
+                <img
+                  src={assetUrl(shot.path)}
+                  alt={shot.name}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover object-top"
+                />
+                <p className="truncate px-3 py-2 text-xs text-muted group-hover:text-slate-800 dark:group-hover:text-slate-300">
+                  {shot.name}
+                </p>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {test.practices && test.practices.length > 0 && <TestPractices practices={test.practices} />}
+
+      {(test.location ||
+        test.severity ||
+        test.owner ||
+        test.tags.length > 0 ||
+        test.epic ||
+        test.feature ||
+        test.story ||
+        test.description ||
+        (test.links?.length ?? 0) > 0) && (
+        <Section icon={<Info className="size-4" />} title={t.aboutTest}>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              {test.location && (
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <Link2 className="size-3.5" />
+                  {test.location.file}
+                  {test.location.line ? `:${test.location.line}` : ''}
+                </span>
+              )}
+              {test.severity && (
+                <span
+                  className={cx('rounded-full px-2 py-0.5 font-medium', severityTone[test.severity])}
+                  title={t.severity}
+                >
+                  {t.severities[test.severity] ?? test.severity}
+                </span>
+              )}
+              {test.owner && (
+                <span className="inline-flex items-center gap-1" title={t.owner}>
+                  <User className="size-3.5" />
+                  {test.owner}
+                </span>
+              )}
+              {test.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+                >
+                  <Tag className="size-3" />@{tag}
+                </span>
+              ))}
+            </div>
+            {(test.epic || test.feature || test.story) && (
+              <nav className="flex flex-wrap items-center gap-1.5 text-xs">
+                <Layers3 className="size-3.5 text-subtle" />
+                {[test.epic, test.feature, test.story].filter(Boolean).map((part, i) => (
+                  <span key={i} className="inline-flex items-center gap-1.5">
+                    {i > 0 && <ChevronRight className="size-3 text-subtle" />}
+                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                      {part}
+                    </span>
+                  </span>
+                ))}
+              </nav>
+            )}
+
+            {test.description && (
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                {test.description}
+              </p>
+            )}
+
+            {test.links && test.links.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {test.links.map((link) => {
+                  const Icon = link.type === 'issue' ? Bug : link.type === 'tms' ? ClipboardList : ExternalLink;
+                  const label = link.name ?? link.url.replace(/^https?:\/\//, '');
+                  const url = httpUrl(link.url);
+                  // Like every address read from the results, only http(s) is followed. Anything else (an issue key
+                  // such as `SHOP-12`, another kind of address) is shown as text.
+                  if (!url) {
+                    return (
+                      <span
+                        key={`${link.type}-${link.url}`}
+                        data-testid="test-link-text"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                      >
+                        <Icon className="size-3.5" />
+                        {label}
+                      </span>
+                    );
+                  }
+                  return (
+                    <a
+                      key={`${link.type}-${link.url}`}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-slate-800 dark:text-slate-300 dark:hover:text-violet-300"
+                    >
+                      <Icon className="size-3.5" />
+                      {label}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {test.parameters && test.parameters.length > 0 && (
+        <Section icon={<SlidersHorizontal className="size-4" />} title={t.parameters} count={test.parameters.length}>
+          <dl className="grid grid-cols-[auto_1fr] overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-800">
+            {test.parameters.map((parameter) => (
+              <div key={parameter.name} className="contents">
+                <dt className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 font-medium text-slate-600 last-of-type:border-b-0 dark:border-slate-800/80 dark:bg-slate-900 dark:text-slate-400">
+                  {parameter.name}
+                </dt>
+                <dd className="border-b border-slate-100 px-3 py-1.5 font-mono text-xs break-all text-slate-800 dark:border-slate-800/80 dark:text-slate-200">
+                  {parameter.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       )}
 

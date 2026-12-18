@@ -246,8 +246,8 @@ test('filters the list by status, from the tabs, the summary cards and the f key
   await tab('All').click();
   await expectListed(page, TITLES);
 
-  // The numbers at the top are the same filters: a second click on a card goes back to every test.
-  const card = (name: RegExp) => page.locator('section').filter({ hasText: 'Pass rate' }).getByRole('button', { name });
+  // The numbers at the top are the same filters: a second click on a number goes back to every test.
+  const card = (name: RegExp) => page.getByTestId('release-verdict').getByRole('button', { name });
   await expect(card(/Failed$/)).toContainText('2');
   await card(/Failed$/).click();
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
@@ -255,7 +255,9 @@ test('filters the list by status, from the tabs, the summary cards and the f key
   await expectListed(page, TITLES);
   await card(/Skipped$/).click();
   await expectListed(page, ['resets the password']);
-  await card(/Total$/).click();
+  await expect(card(/Skipped$/)).toHaveAttribute('aria-pressed', 'true');
+  await card(/Skipped$/).click();
+  await expectListed(page, TITLES);
 
   await page.keyboard.press('f');
   await expectListed(page, ['calculates the cart total', 'pays with a saved card']);
@@ -530,8 +532,10 @@ test('says so when nothing failed and there is no history yet', async ({ page })
   const errors = watchErrors(page);
   await page.goto(clean);
   const main = page.getByRole('main');
-  await expect(page.getByRole('heading', { name: 'All tests passed' })).toBeVisible();
-  await expect(page.getByTestId('executive-summary')).toContainText('Ready for release');
+  // The verdict leads; nothing to explain, so no release checks below it.
+  await expect(page.getByRole('heading', { name: 'Ready for release' })).toBeVisible();
+  await expect(page.getByTestId('release-verdict')).toContainText('All tests passed');
+  await expect(page.getByTestId('executive-summary')).toHaveCount(0);
   await expect(main.getByText('Nothing failed. Select a test on the left to see its steps.')).toBeVisible();
   await expect(main.getByText('History starts now')).toBeVisible();
   // No failures: no number on the first tab, and no trend without older runs.

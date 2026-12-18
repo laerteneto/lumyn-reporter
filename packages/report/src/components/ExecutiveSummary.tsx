@@ -1,5 +1,4 @@
 import { inQuarantine, type LumynGateReason, type LumynReport, type LumynTest } from '@lumyn/schema';
-import { CircleHelp } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { cx } from '../utils';
 import type { ResultGroup } from './ResultBars';
@@ -8,19 +7,20 @@ import { ProjectBadge } from './StatusBadge';
 export const QUALITY_DOCS_URL =
   'https://github.com/laerteneto/lumyn-reporter/blob/main/packages/lumyn/README.md#health-score-and-quality-gates';
 
-const LIGHT: Record<string, { dot: string; box: string; text: string }> = {
+/** Colours of the traffic light, shared by the verdict at the top of the report. */
+export const VERDICT_TONE: Record<string, { dot: string; box: string; text: string }> = {
   green: {
-    dot: 'bg-emerald-500 shadow-emerald-500/40',
+    dot: 'bg-emerald-500',
     box: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/5',
     text: 'text-emerald-800 dark:text-emerald-300',
   },
   yellow: {
-    dot: 'bg-amber-400 shadow-amber-400/40',
+    dot: 'bg-amber-400',
     box: 'border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/5',
     text: 'text-amber-800 dark:text-amber-300',
   },
   red: {
-    dot: 'bg-rose-500 shadow-rose-500/40',
+    dot: 'bg-rose-500',
     box: 'border-rose-200 bg-rose-50/60 dark:border-rose-500/30 dark:bg-rose-500/5',
     text: 'text-rose-800 dark:text-rose-300',
   },
@@ -75,7 +75,7 @@ export function ExecutiveSummary({
       {list.length > 5 && <span className="text-xs text-muted">+{list.length - 5}</span>}
     </span>
   );
-  const light = quality.status ? LIGHT[quality.status] : undefined;
+  const light = quality.status ? VERDICT_TONE[quality.status] : undefined;
 
   const reasonText = (reason: LumynGateReason) => {
     switch (reason.rule) {
@@ -95,21 +95,21 @@ export function ExecutiveSummary({
     }
   };
 
+  const hasDetails =
+    quality.reasons.length > 0 ||
+    quarantined.length > 0 ||
+    expired.length > 0 ||
+    unmatched.length > 0 ||
+    failingFeatures.length > 0;
+  if (!hasDetails) return null;
+
   return (
-    <section
-      data-testid="executive-summary"
-      className={cx(
-        'grid grid-cols-1 gap-4 rounded-2xl border p-4 sm:grid-cols-[1fr_auto]',
-        light?.box ?? 'border-slate-200 dark:border-slate-800',
-      )}
-    >
+    <section data-testid="executive-summary" className="space-y-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+        {light && <span aria-hidden="true" className={cx('size-2.5 rounded-full', light.dot)} />}
+        {t.releaseChecks}
+      </h3>
       <div className="min-w-0 space-y-3">
-        {quality.status && light && (
-          <div className="flex items-center gap-3">
-            <span className={cx('size-4 shrink-0 rounded-full shadow-[0_0_0_4px]', light.dot)} />
-            <h3 className={cx('text-base font-semibold', light.text)}>{t.gateStatus[quality.status]}</h3>
-          </div>
-        )}
         {quality.reasons.length > 0 && (
           <ul className="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
             {quality.reasons.map((reason) => (
@@ -183,7 +183,7 @@ export function ExecutiveSummary({
         )}
         {failingFeatures.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t.featuresWithFailures}</p>
+            <p className="text-xs font-medium text-muted">{t.featuresWithFailures}</p>
             <div className="flex flex-wrap gap-1.5">
               {failingFeatures.map((group) => (
                 <button
@@ -199,26 +199,6 @@ export function ExecutiveSummary({
           </div>
         )}
       </div>
-
-      {quality.score !== undefined && (
-        <div className="flex flex-col items-start justify-center gap-1 sm:items-end sm:text-right">
-          <span className="text-xs font-semibold tracking-wide text-muted uppercase">{t.healthScore}</span>
-          <span className="text-4xl leading-none font-semibold text-slate-900 tabular-nums dark:text-white">
-            {quality.score}
-            <span className="text-base font-normal text-subtle">/100</span>
-          </span>
-          <a
-            href={QUALITY_DOCS_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            title={t.healthScoreExplain}
-            className="flex items-center gap-1 text-xs text-violet-600 hover:underline dark:text-violet-400"
-          >
-            <CircleHelp className="size-3.5" />
-            {t.howCalculated}
-          </a>
-        </div>
-      )}
     </section>
   );
 }

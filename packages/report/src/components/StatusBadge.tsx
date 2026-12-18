@@ -6,7 +6,18 @@ import { cx, statusTone } from '../utils';
  * Status mark of a test row. Each status has its own shape, not only its own colour (WCAG 1.4.1): passed is a dot,
  * failed a square, flaky a diamond, skipped and pending a ring. Screen readers get the status as text.
  */
-export function StatusDot({ status, flaky, className }: { status: LumynStatus; flaky?: boolean; className?: string }) {
+export function StatusDot({
+  status,
+  flaky,
+  className,
+  labelled = true,
+}: {
+  status: LumynStatus;
+  flaky?: boolean;
+  className?: string;
+  /** False when the status is already written next to the mark, so screen readers don't hear it twice. */
+  labelled?: boolean;
+}) {
   const { t } = useI18n();
   const key = flaky ? 'flaky' : status;
   const tone = statusTone[key];
@@ -29,7 +40,7 @@ export function StatusDot({ status, flaky, className }: { status: LumynStatus; f
           className,
         )}
       />
-      <span className="sr-only">{t.status[key] ?? key}</span>
+      {labelled && <span className="sr-only">{t.status[key] ?? key}</span>}
     </>
   );
 }

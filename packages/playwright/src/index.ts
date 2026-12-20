@@ -94,6 +94,20 @@ export { REPLAY_ATTACHMENT, REPLAY_ENV };
 
 type Annotation = { type: string; description?: string };
 
+/**
+ * The annotations of a test and the ones of its results overlap: newer versions of Playwright repeat in each result
+ * what was declared with the test. Each one counts once, or a parameter would show up twice in the report.
+ */
+function uniqueAnnotations(annotations: Annotation[]): Annotation[] {
+  const seen = new Set<string>();
+  return annotations.filter((annotation) => {
+    const key = `${annotation.type}\n${annotation.description ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // Playwright colors its messages with ANSI escape codes; the control character is intentional.
 // eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*m/g;
@@ -366,7 +380,7 @@ export default class LumynReporter implements Reporter {
       tags: [...new Set([...test.tags.map((t) => t.replace(/^@/, '')), ...extractTags(...titlePath)])],
       attempts,
       location: { file: spec.file, line: test.location.line, column: test.location.column },
-      ...metaFromAnnotations([...test.annotations, ...annotations]),
+      ...metaFromAnnotations(uniqueAnnotations([...test.annotations, ...annotations])),
     };
   }
 

@@ -73,7 +73,10 @@ describe('@lumyn/playwright', () => {
     const file = fakeSuite('file', 'tests/cart.spec.ts', project);
     const describe = fakeSuite('describe', 'Cart', file);
     const flaky = fakeTest(root, 'total', describe, 'flaky', 20, {
-      annotations: [{ type: 'severity', description: 'blocker' }],
+      annotations: [
+        { type: 'severity', description: 'blocker' },
+        { type: 'parameter', description: 'user=admin' },
+      ],
     });
     const passing = fakeTest(root, 'adds', describe, 'expected', 10);
     const allTests = [flaky, passing];
@@ -130,7 +133,11 @@ describe('@lumyn/playwright', () => {
           },
           { name: 'lumyn-replay', contentType: 'application/gzip', body: recordedPage() },
         ],
-        annotations: [{ type: 'owner', description: 'Ana' }],
+        // Playwright repeats the annotations declared with the test in each result.
+        annotations: [
+          { type: 'parameter', description: 'user=admin' },
+          { type: 'owner', description: 'Ana' },
+        ],
       } as any,
     );
     reporter.onTestEnd(
@@ -169,6 +176,7 @@ describe('@lumyn/playwright', () => {
     const total = spec.tests[1];
     expect(total).toMatchObject({ status: 'passed', flaky: true, tags: ['smoke'], severity: 'blocker', owner: 'Ana' });
     expect(total.titlePath).toEqual(['Cart', 'total']);
+    expect(total.parameters).toEqual([{ name: 'user', value: 'admin' }]); // once, though it came twice
 
     const [first, second] = total.attempts;
     expect(first.status).toBe('failed');

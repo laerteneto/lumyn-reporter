@@ -4,8 +4,6 @@ WebdriverIO adapter for [Lumyn](../lumyn/README.md), a test report that tells yo
 is a single HTML file you open with a double click, no server needed. The Cypress, Playwright, Jest and Vitest
 adapters produce the same report, and reports from different frameworks can be merged into one.
 
-> This adapter is new and not published yet.
-
 ![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
 
 What you get:

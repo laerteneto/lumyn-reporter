@@ -10,7 +10,7 @@ The user's general preferences (language, Git, Conventional Commits, pull reques
 in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 
 - commitlint checks commit messages (the `commit-msg` hook and CI). Suggested scopes: lumyn, cypress, playwright,
-  report, schema, demo, ci, deps, release.
+  webdriverio, report, schema, demo, ci, deps, release.
 - A squash merge writes its commit on GitHub, past the `commit-msg` hook, and CI lints it once it lands on `main`
   (the "Conventional Commits" job). Keep its title as the pull request title and every line of its body at 100
   characters or less, or merge with an empty body (`gh pr merge <n> --squash --delete-branch --body ""`).
@@ -35,7 +35,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   - `@lumyn/core` (packages/lumyn): the published core with the types, `ResultsWriter`, `writeReport`, the HTML interface
     and the `lumyn` CLI.
   - `@lumyn/cypress` (packages/cypress), `@lumyn/playwright` (packages/playwright),
-    `@lumyn/jest` (packages/jest) and `@lumyn/vitest` (packages/vitest): the adapters.
+    `@lumyn/webdriverio` (packages/webdriverio), `@lumyn/jest` (packages/jest) and `@lumyn/vitest`
+    (packages/vitest): the adapters.
   - `@lumyn/schema` and `@lumyn/report` are private and get bundled into `@lumyn/core` at build time.
   - Every published package lives in the npm org `lumyn` (Dec 2026 decision): npm refused the name `lumyn` (too
     similar to `luxon`), and the user wanted all names under one scope. Folders keep their names (`packages/lumyn`
@@ -48,7 +49,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   `cypress run` picks it as the default browser, so every Cypress command of the project names a browser
   (`pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome, which has to be installed).
 - **Cypress: version 16+ only.** No compatibility with older versions.
-- **Browsers to cover**: Chrome, Edge, Firefox and WebKit (Safari), in both Cypress and Playwright.
+- **Browsers to cover**: Chrome, Edge, Firefox and WebKit (Safari), in both Cypress and Playwright. WebdriverIO
+  is covered on Chrome, Edge and Firefox: Safari needs a macOS runner in CI and was left for later.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `@lumyn/jest` and `@lumyn/vitest`.
 - **Images in the README**: the user wants screenshots/GIFs of the interface in the README. They were left for the
@@ -89,37 +91,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   Run (specs, environment); a click on a past run of the trend picks it as the compared run and goes back to the
   Overview tab, and the link to its CI build is next to the "Compared with" menu. No settings section: there is
   nothing to configure in a static report. A merged report lists specs by framework, then file, then browser
-  (`loadResults`). Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40):
-  - The top of the report (`Summary.tsx`) leads with the traffic light and the health score ("How is it calculated?"
-    opens the explanation in place); the run's numbers follow, and the status counts partition the tests: passed
-    means passed without a retry, so passed, flaky, failed and skipped add up to the total (the `passed` filter
-    follows). The overview keeps the reasons as "Release checks". No donut and no stat cards.
-  - A failure in quarantine looks the same everywhere: grey, with the quarantine mark, listed last, and left out of
-    the Overview tab number, the red counts of the test list and the Run tab; the comparison says "(1 in
-    quarantine)". A failure reason lists failed tests only, like its count.
-  - Text colours: the `text-muted` and `text-subtle` tokens of `styles.css` (AA in both themes), never slate-400/500
-    for text. Violet is for links, focus, selection and the main action only. One focus ring for every control.
-  - The test detail: status, severity and owner under the title, then the error (Cypress's wrapper around an
-    application error folded, `errorHeadline`), the likely cause, the history, the replay (it opens and plays from
-    the failing step) and the timeline; "About this test" (tags, epic, description, links) after them. The stack
-    trace marks the project's first frame (`stackFrames`); a test skipped because a hook failed says which test
-    (`skippedByHook`).
-  - Below `lg` the test list folds into a "Tests (n)" bar: a filter set from the overview or the counts unfolds it
-    and scrolls to it, and opening a test folds it and moves the focus to the title. The page never scrolls past
-    the panels on wide screens (cards are `relative` so screen-reader-only text stays inside them).
-  - Keyboard: one tab stop for the whole test list (arrows and `j`/`k` move, the focus follows the selection), a
-    "Skip to the details" link first, the overview tabs follow the WAI-ARIA tabs pattern, and focus moves to an
-    opened test's title and back to the tab on close.
-  - "Export" in the header (`ExportMenu.tsx`, Dec 2026, item 14 of PLAN.md): "Summary in PDF" calls `window.print()`
-    and "All tests in CSV" downloads a file (`export.ts`). The user chose the browser's print window over a PDF
-    library in every report (simpler and lighter; the cost is one more click). `PrintSummary.tsx`, next to `App` in
-    `main.tsx`, is what any print of the page gives: always light, 10 tests per list, only the likely cause (the
-    suggested fix points at things that are not on paper). The CSV follows the language, uses `;` in Portuguese and
-    neutralizes cells that would run as formulas. Its columns are listed in the `@lumyn/core` README.
-  - The header shows when the tests ran; the generation date only when the report was generated later.
-  - Accessibility is a documented selling point (the "Accessibility" section of the `@lumyn/core` README, WCAG 2.2
-    AA). Keep what it says true: the contrast is guarded by a browser test (`lowContrastText` in
-    `packages/lumyn/e2e/helpers.ts`), and the keyboard paths by the tests of `interactions.spec.ts`.
+  (`loadResults`).
+  The details of each part (top of the report, quarantine, colours, test detail, narrow screens, keyboard,
+  export, accessibility) are in [docs/development-notes.md](docs/development-notes.md) › Interface details:
+  read it before any change to `packages/report`.
 - **CI: GitHub Actions only** (Dec 2026 decision, to keep the project simple). `detectCi` reads branch, commit and
   build link from GitHub Actions only; any other CI is a generic `{ provider: 'CI' }` from the `CI` variable, which
   is enough for the history warning and for the `git` storage to push. `lumyn comment` only posts on GitHub. Don't
@@ -132,59 +107,16 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 ## Current state
 
 - **Launched in Dec 2026 with 0.11.1.** Phases 0 to 5, 7 (README images and comparison table) and 7.1 (no
-  Electron) are done; Phase 6 (more adapters) has no date. There is no planned phase after the launch: what is
+  Electron) are done; Phase 6 has the WebdriverIO adapter built (Dec 2026, not released yet) and no date for the
+  other adapters. There is no planned phase after the launch: what is
   wanted is described, item by item, under "Future roadmap (no date)" in PLAN.md, and the order comes from what
   users ask for. PLAN.md is the source of truth: each of the 23 features there ends with its status (done, a phase,
   or no date). Keep those statuses and the Future roadmap up to date when something is picked or delivered, and
   give every new no-date item a description there.
-  - **Done in Phase 3:** local history (`history.ts` in the core: `analyzeHistory`, `flakyScore`, `updateHistory`;
-    the `history` option in all 4 adapters; CLI `--history`), failure groups (`grouping.ts`: signature = category +
-    normalized message + `file:line`), the per-test timeline (`TestTimeline.tsx`; history results carry `e`, a short
-    error, and `k`, an error key without the failing line), the link from each run to its CI build, and the `git`
-    storage (`history-git.ts`, CLI `--history-storage git`), and the "Compared with" menu (the change of each test
-    comes from `testChange` in `@lumyn/schema`, shared by the core and the UI; `removedSince` holds the removed tests
-    per older run), and the Executive View with quality gates (`quality.ts`: `healthScore`, `evaluateQuality`,
-    stored as `report.quality`; the verdict and the score at the top of the report (`Summary.tsx`), the reasons in
-    `ExecutiveSummary.tsx`; the `gates` option in all 4 adapters, CLI flags and `lumyn gate`, which exits with 1 on
-    red). The health score formula is documented in the `@lumyn/core` README and must stay in sync with
-    `SEVERITY_WEIGHTS`.
-  - **Phase 4, in this order:** "Copy for AI" + `failures.md` (done: `failures.ts` in `@lumyn/schema`, shared by
-    the core, which writes the file, and the UI buttons), the pre-analysis by rules (done: `analysis.ts` in the core,
-    `analyzeFailures` fills `test.analysis` with rule ids and evidence and runs again after the history is added;
-    English texts in `hintText` in `@lumyn/schema`, Portuguese in `i18n.tsx`; `FailureAnalysis.tsx` in the test
-    detail), the bad practice detector (done: `practices.ts` in the core, `checkPractices` fills `test.practices` for
-    Cypress and Playwright specs, using the framework of each spec's run; texts in `practiceText` in `@lumyn/schema`
-    and in `i18n.tsx`; `TestPractices.tsx` in the test detail and the overview), the unified timeline (done:
-    `buildTimeline` in `packages/report/src/timeline.ts` merges the steps, the requests, the console and the
-    screenshots of an attempt by time, and `AttemptTimeline.tsx` replaced the separate steps and console sections;
-    `attempt.requests` holds method, URL, status and times, never headers or bodies), the Cypress replay (done:
-    `attempt.replay` points to a gzipped script file written by `ResultsWriter.writeReplay`; `ReplayPlayer.tsx`
-    plays it with rrweb's replayer and stays in sync with the timeline; links to a step and to a moment of the
-    replay), and the Playwright replay (done: the optional fixture records the page, `recording.ts` in the adapter
-    holds what the fixture and the reporter share, and the file format, the writer and the player are the ones of
-    Cypress). Every Phase 4 item is done. Phase 5 (team features) is in progress, in the order listed under the roadmap
-    table in PLAN.md. The PR comment on GitHub is done: `lumyn comment` (CLI only), `summary.ts` in the core
-    (`summarizeRun` gives the data, `summaryMarkdown` the text),
-    `comment.ts` (GitHub REST calls with `fetch`, the event file for the PR number, the job summary). One comment per
-    key, found by the hidden `commentMarker` line and updated on each run; posting only warns, never fails the build;
-    `@name` and `#12` in titles get a zero-width space so nobody is notified. The `merged-report` job in `ci.yml`
-    runs it, so every pull request of this repository checks it against the real API. Notifications (Slack, Teams,
-    Discord) left Phase 5 and have no date (Dec 2026: they can't be tested for real now); when they come back they
-    reuse `summarizeRun`. Failure triage left Phase 5 too and has no date (too much interface and file format
-    design for a static report): the quarantine entries carry the kind of problem (product, test, environment) and
-    the issue link instead. Quarantine (the last item of Phase 5) is done: `lumyn.quarantine.json` in the project
-    root lists tests by spec file and full title; `quarantine.ts` in the core reads it (`loadQuarantine`, never
-    throws, a bad entry is skipped with a warning) and marks the tests (`applyQuarantine`, called in `buildReport`
-    before the stats and the quality); `inQuarantine` in `@lumyn/schema` is the one check used by the score, the
-    gates, the stats, the summary and the UI. A quarantined test counts for nothing in the health score and the
-    traffic light whatever its result, but stays "failed" in the numbers (`stats.quarantined`). After `until` the
-    quarantine is `expired` and the test counts again. An entry is "unmatched" only when its spec file ran. The
-    4 adapters take `quarantine` (a path or `false`) and the CLI `--quarantine` (repeatable) / `--no-quarantine`.
-    UI: `QuarantinePanel.tsx`, a list filter and lines in `ExecutiveSummary.tsx`. Each demo has a quarantine file
-    and `lumyn.expected.json` marks the test with `"quarantine": true`. The rule
-    tables in the `@lumyn/core` README ("Likely cause and suggested fix", "Test practices to review")
-    must stay in sync with the rules. The demo verifier fails on practices in a test that `lumyn.expected.json` does
-    not list, so a new rule that flags a demo test needs its entry there.
+  - **How Phases 3 to 5 are built** (history, failure groups, quality gates, "Copy for AI", the analysis and
+    practice rules, the timeline, the replays, the PR comment, quarantine): the files, functions and rules
+    that must stay in sync are in [docs/development-notes.md](docs/development-notes.md) › How each feature
+    is built. Read it before changing one of them.
   - **Before the announcement (done):** the `git` history push is checked on GitHub Actions by the `merged-report` job of
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
     PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
@@ -204,7 +136,16 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - Adapters: Cypress, Playwright, Jest and Vitest. Tests: `pnpm test` (Vitest, 224 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - **WebdriverIO adapter (Dec 2026, built, not released yet):** `@lumyn/webdriverio`, WebdriverIO 10+ with
+    Mocha, picked by the user after the launch. A Selenium/Java/JUnit adapter was considered first and set
+    aside: the user wants one ecosystem (Node) to maintain, so don't propose adapters outside it. It covers
+    what the Cypress and Playwright adapters cover (steps, metadata API, screenshots, console, requests,
+    replay, practices, categories, likely causes). Before its first release: the user publishes the first
+    version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
+    goes into the pack list of `release.yml`; release-please already keeps its version in sync. Not covered:
+    Safari, Jasmine, Cucumber, Appium, multiremote. How it is built and its pitfalls are in
+    [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 261 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
@@ -212,110 +153,24 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     key. The shortcuts are registered in a layout effect of `App.tsx`, so they exist as soon as the report is on
     the page: with a plain effect a key pressed right after the first paint was lost (a WebKit test in CI lost one).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
-    Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; Jest; Vitest.
+    Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; WebdriverIO on Chrome, Firefox and Edge
+    (`LUMYN_DEMO_BROWSER`); Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
     of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,
     issue templates, the `marketing/` folder); the quality gates and the commit check always run.
   - `marketing/` holds the user's promotional images (LinkedIn cover and the like). Nothing in the project uses it,
     it is not in any package, and the README images stay in `docs/images`.
-  - Supported versions: Node 22+, Cypress 16+, Playwright 1.42+, Jest 29+, Vitest 5+. Change the `engines` and
+  - Supported versions: Node 22+, Cypress 16+, Playwright 1.42+, WebdriverIO 10+, Jest 29+, Vitest 5+. Change the `engines` and
     `peerDependencies` only together with what CI runs.
 
 ## Technical pitfalls found so far
 
-- **Cypress 16 closed the internal `cy.task` channel** (`run:privileged`). The support file sends data to Node
-  through a **synchronous** XHR to a local HTTP server started by the plugin; the port reaches the browser through
-  `config.expose` / `Cypress.expose()` (not `Cypress.env`). Any page open in a browser of the machine can reach that
-  port, so the address carries a random token made for each run (`TOKEN_KEY`, exposed like the port), and
-  `parseMessage` keeps only the fields of the protocol: a message must never set what the plugin works out (the
-  status of a test, the path of a file).
-- **Cypress logs every `xhr`/`fetch` request in the Command Log**, so there is only one message per attempt (in
-  `test:after:run`) and the support file filters out the collector's own URL. Those logs (`name: 'request'`) become
-  `attempt.requests`, not steps. Cypress sends their `log:changed` late, sometimes during the next test: the support
-  file keeps the live log from `log:added` and reads `log.toJSON()` at the end of the attempt for the status, and a
-  `log:changed` for an unknown id never starts a request. The log's `updatedAtTimestamp` moves when the test ends,
-  so the duration comes from when the first answered `log:changed` arrived. A request still open at the end of the
-  attempt is sent without a status and kept in `openRequests`: if its answer is reported before the next test
-  starts, a `request:update` message completes it in the collector. After that Cypress closes the log (state
-  `passed`, no status) and drops the answer, so "no answer" is final. This race showed up in CI on WebKit only: a
-  demo test that checks a request must wait for it (`cy.wait('@alias')`).
-- **Playwright requests** come from the same optional fixture as the console (`context.on('request' | 'response' |
-'requestfinished' | 'requestfailed')`), sent to the reporter as the `lumyn-network` attachment. `fetch`/XHR are
-  always kept; other resource types only when they fail, and cancelled loads (`ERR_ABORTED`) are ignored.
-- **Replay (rrweb 2)**. The recorder has to run inside the page of the application, which is another window than
-  the support file's: its UMD build is embedded in the support bundle as a string (the `virtual:rrweb-record`
-  import, resolved by an esbuild plugin in `packages/cypress/tsup.config.ts` and typed in `src/virtual.d.ts`),
-  evaluated in the page on `window:before:load`, and its global is deleted at once. A page left open by the
-  previous test is dropped, unless `testIsolation` is `false`: then the attempt asks for a fresh full snapshot.
-  The plugin writes each recording on arrival (`Collector` keeps only the reference) as
-  `window.__lumynReplay(id, "<base64 gzip>")`, loaded by a `<script>` tag because `fetch` is blocked on `file://`.
-  The player is rrweb's replayer UMD plus its styles, built into `dist/replay-player.js` by
-  `packages/lumyn/scripts/copy-template.mjs` and copied next to a report only when it has a recording: the two
-  parts appended to it need a `;` between them. rrweb's npm packages don't ship the license text, so
-  `third-party-licenses/rrweb.txt` holds it and both builds put it in a header comment. The esbuild plugin and the
-  header live in `scripts/rrweb-recorder.mjs`, shared by the Cypress and Playwright tsup configs. Paused at a
-  moment, rrweb's replayer shows what happened before it, not at it: `ReplayPlayer` pauses one millisecond later.
-  rrweb stamps events with the clock of the page, and `cy.clock()` before `cy.visit()` replaces it (every event at
-  0, or at the fake date): `pushReplayEvent` stamps each event with the support window's `Date.now()` instead,
-  which `cy.clock()` leaves alone. With a clock, rrweb's mouse moves wait on the page's `setTimeout` until a
-  `cy.tick()`, so a test that never ticks records none (clicks and typing are still there).
-- **Playwright replay** (`packages/playwright/src/recording.ts`). The fixture adds the recorder with
-  `context.addInitScript` (evaluated against a private object, so the page gets no global) and receives each event
-  through `context.exposeBinding('__lumynRecord')`. Events are stamped with the worker's clock on arrival, not the
-  page's (a test may replace the clock, a browser may run on another machine). The reporter's `replay` option
-  reaches the workers through the `LUMYN_PLAYWRIGHT_REPLAY` variable, set in the reporter's constructor. A new tab
-  starts as an empty page that is already loaded (`readyState` is not `loading`, the body is empty): the recorder
-  is not even evaluated there, and a `MutationObserver` starts it if content is written in (`page.setContent`, a
-  script of the test). Don't tell that page by its address: Firefox reports an empty one. `page.setContent` on a
-  page being recorded rewrites the document and removes the recorder's listeners (a `MutationObserver` on the
-  document survives): the script starts the recorder again when a new root element shows up after a snapshot. One
-  page at a time: another tab is recorded only after the first closes. On WebKit rrweb leaves a hidden `rr-block`
-  frame in its snapshots, which is harmless.
-- Cypress screenshots are attached to the next `test:end` message (the failure screenshot is taken before the
-  attempt ends).
-- Hook name for each step: `Cypress.state('runnable')` with `type === 'hook'` at the time of `log:added`.
-- Playwright 1.65: the step title is short (`Click`); the target (locator/URL) comes in `step.subtitle`. Devices
-  (`devices[...]`) use `defaultBrowserType`, not `browserName`.
-- **Cypress on WebKit**: Cypress produces no code frame and no source-mapped stack for errors (its own limitation);
-  the verifier accepts this through `noCodeFrameBrowsers`.
-- Public adapter APIs: Cypress uses `cy.lumyn({...})` (severity, owner, description, issue, tms, links, parameters,
-  epic, feature, story), `cy.lumynAttach(...)`, `cy.lumynStep(title, fn)` and `composeOn(on)`; Playwright uses
-  `annotation` (same fields; `parameter` as `name=value`), `testInfo.attach`, `test.step` and the
-  `@lumyn/playwright/fixture` fixture (the reporter reads its `lumyn-console` attachment). Both accept the
-  `environment` option (free-form values shown in the Environment section). Jest and Vitest:
-  `lumyn.meta / step / attach` imported from `@lumyn/jest/api` / `@lumyn/vitest/api` (Vitest also
-  accepts `annotate`).
-- `cy.lumynStep` uses Command Log grouping (`Cypress.log({ groupStart: true })` + `endGroup()`); each command's level
-  comes from `groupLevel` in `log:added` and becomes the step's `depth`.
-- Failure categories (`categorizeFailure` in the core): Playwright assertion errors always include "waiting for
-  locator" in the call log, so that alone doesn't mean the element is missing.
-- **Jest**: tests run in workers; the API (`@lumyn/jest/api`) writes JSONL events to a temporary folder (the
-  `LUMYN_JEST_RUNTIME_DIR` variable, set in the reporter's constructor) and registers a `beforeEach` that marks the
-  start of each attempt. `retryReasons` only exists with `jest.retryTimes(n, { logErrorsBeforeRetry: true })`;
-  flaky = passed after more than one run (`invocations`). With TypeScript 6, `ts-jest` needs an explicit `rootDir`.
-- **Vitest 5**: the reporter uses `onTestRunEnd` + `TestCase.attempts()/logs()/meta()/annotations()`; the API writes
-  to `task.meta.lumyn` through `TestRunner.getCurrentTest()`. The reporter turns on `includeTaskLocation`. Console
-  timestamps are whole milliseconds, so attempts in the same millisecond put the console on the last one.
-- API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
-- When merging different frameworks, specs with the same path stay separate and get the framework as `project`.
-  The same goes for one framework in several browsers (Cypress on Chrome and Firefox): the spec id has no browser,
-  so `loadResults` keeps them apart by the run's browser and uses it as `project`. Machines that split one run in
-  the same browser are still merged.
-- **History and partial runs**: each test is compared with the last run that included it, and a test is "removed"
-  only when its spec file ran again without it (history runs store `specs` and, per test, the index `p`). Never go
-  back to comparing only with the previous run: a run of one file would mark the rest of the suite as removed.
-- **`git` history storage** (`history-git.ts`): plumbing only, in the project's own repository. A temporary
-  `GIT_INDEX_FILE` builds the commit (`read-tree`, `hash-object`, `update-index`, `write-tree`, `commit-tree`), so the
-  user's index and working tree are never touched. `fetch` uses `--refmap=` (only FETCH_HEAD) and `--depth=1` only
-  when the clone is already shallow (it would turn a full clone shallow). A push still updates
-  `refs/remotes/origin/lumyn-history`, like any push. Every git call sets `GIT_TERMINAL_PROMPT=0` so nothing waits
-  for a password. Tests use a local bare repository as the remote (`history-git.test.ts`) and clear
-  `GITHUB_BASE_REF`, which feeds the base branch.
-- Results and history with a `schemaVersion` newer than the core's are skipped with a warning, and a newer history
-  file is never rewritten.
-- **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not
-  contain that string (it detects data with `startsWith('{')`).
+Read [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls before touching these areas:
+the Cypress collector channel and request logs, Playwright requests, the replay in both adapters (rrweb),
+screenshots, hooks and step names, WebKit, the public adapter APIs, failure categories, WebdriverIO, Jest, Vitest, merged
+reports, history with partial runs, the `git` history storage, `schemaVersion` and the report template. Add
+new pitfalls there.
 
 ## This machine's environment
 
@@ -323,7 +178,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - Workspace package bins (`lumyn`) are only linked if `dist` exists at install time: run `pnpm build` first and, if
   the bin is missing, delete the example's `node_modules` and run `pnpm install` again.
 - Hooks from a local plugin block inline `python3 -c` / `node -e`: use a heredoc (`python3 - <<'EOF'`).
-- `playwright-webkit` has `allowBuilds: false` (its install script would download WebKit).
+- `playwright-webkit` has `allowBuilds: false` (its install script would download WebKit). So do `edgedriver`
+  and `geckodriver`, pulled in by WebdriverIO, which fetches the driver it needs when a run starts.
+- WebdriverIO 10.2 declares Node 24.22.1+ and this machine has 24.19.0: it runs, with an engine warning on
+  install.
 - **CI and WebKit**: the Playwright jobs and the Cypress · WebKit job run in the
   `mcr.microsoft.com/playwright:vX-noble` image (browsers and libraries already installed). Installing with `apt` on
   the runner once took 20 minutes on slow mirrors. When updating Playwright, change these together:
@@ -332,8 +190,9 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 - Old Playwright versions (tried 1.42 and 1.50) hang on this machine's Node 24 before running any test, so the
   oldest supported Playwright can't be checked locally by swapping the version in the demo.
 - `.claude/launch.json` has servers for the demo reports (4173 Cypress, 4174 Playwright, 4175 merged, 4176 Jest,
-  4177 Vitest) and the UI in dev mode (5173). The Python server caches files: after regenerating, reload the page
-  without cache.
+  4177 Vitest, 4178 WebdriverIO) and the UI in dev mode (5173). The Python server caches files: after
+  regenerating, reload the page without cache. The preview pane opens a `file://` report without the files next
+  to it, so screenshots and the replay only show through one of these servers.
 
 ## Commands
 
@@ -346,6 +205,7 @@ pnpm bench:overhead      # run time of each demo with and without Lumyn (--extra
 pnpm readme:images       # retakes docs/images from the Cypress demo (after pnpm build and pnpm demo:cypress)
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
+pnpm demo:webdriverio    # examples/webdriverio-demo/lumyn-report/index.html (Chrome; LUMYN_DEMO_BROWSER=firefox|edge)
 pnpm demo:merged         # examples/merged-report/index.html
 pnpm verify:demos
 ```

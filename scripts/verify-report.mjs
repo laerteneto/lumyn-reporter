@@ -9,7 +9,7 @@
  *
  *   node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const demoDir = process.argv[2];
@@ -77,6 +77,19 @@ if (expected.replay === 'on-failure') {
 } else {
   check(!attempts.some((a) => a.replay), 'unexpected replay in a demo that should record none');
   check(!existsSync(join(reportDir, 'replay-player.js')), 'replay-player.js in a report without replays');
+}
+
+// Videos, when the demo ran with them (LUMYN_DEMO_VIDEO=1): one that is a real file for every failed attempt,
+// and none for the others.
+if (process.env.LUMYN_DEMO_VIDEO) {
+  for (const attempt of attempts) {
+    const failed = attempt.status === 'failed';
+    const video = (attempt.attachments ?? []).find((a) => a.name === 'video');
+    check(Boolean(video) === failed, `a ${attempt.status} attempt ${failed ? 'has no' : 'has a'} video`);
+    if (!video) continue;
+    const file = join(reportDir, video.path);
+    check(existsSync(file) && statSync(file).size > 1000, `missing or empty video file: ${video.path}`);
+  }
 }
 
 // A test that the expected file does not list must not get practices either: false alarms are bugs too.

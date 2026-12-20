@@ -55,6 +55,31 @@ describe('@lumyn/webdriverio video made of pictures of the page', () => {
     expect(args.at(-1)).toBe('/tmp/video.webm');
   });
 
+  it('goes on after a picture the browser never answers, and stops without waiting for one', async () => {
+    const path = join(folder(), 'video.webm');
+    const fake = fakeEncoder(path);
+    let pictures = 0;
+    const recorder = new FrameRecorder(
+      () => {
+        pictures += 1;
+        // Chrome never answers a picture asked for while the page navigates.
+        if (pictures !== 2) return new Promise<string>(() => undefined);
+        return Promise.resolve(Buffer.from('frame 2;').toString('base64'));
+      },
+      path,
+      () => fake.encoder,
+      50,
+      30,
+    );
+    recorder.start();
+    await wait(100);
+    const started = Date.now();
+    expect(await recorder.stop()).toBe(path);
+    expect(Date.now() - started).toBeLessThan(25);
+    expect(pictures).toBeGreaterThanOrEqual(3);
+    expect(readFileSync(path, 'utf8')).toBe('frame 2;');
+  });
+
   it('sends a picture a few times a second and gives the file when it stops', async () => {
     const path = join(folder(), 'video.webm');
     const fake = fakeEncoder(path);

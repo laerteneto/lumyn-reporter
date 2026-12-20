@@ -8,6 +8,11 @@ import { existsSync, statSync } from 'node:fs';
 
 /** Pictures a second. Enough to follow a test, and light enough to take while it runs. */
 export const FRAMES_PER_SECOND = 5;
+/**
+ * How long a picture may take. Chrome never answers a picture asked for while the page is navigating, so without
+ * this limit one lost picture would stop the video and hold the end of the test.
+ */
+export const CAPTURE_TIMEOUT_MS = 1_000;
 /** How long ffmpeg may take to finish the file once the last picture is in. */
 const FINISH_TIMEOUT_MS = 15_000;
 
@@ -68,6 +73,7 @@ export class FrameRecorder {
   private encoder?: Encoder;
   private broken = false;
   private frames = 0;
+  private interrupt?: () => void;
 
   constructor(
     /** Takes a picture of the page: a JPEG in base64. It may fail while the page changes; that picture is skipped. */
@@ -75,6 +81,7 @@ export class FrameRecorder {
     readonly path: string,
     private readonly startEncoder: StartEncoder = ffmpeg,
     private readonly fps = FRAMES_PER_SECOND,
+    private readonly captureTimeout = CAPTURE_TIMEOUT_MS,
   ) {}
 
   start(): void {
@@ -92,7 +99,10 @@ export class FrameRecorder {
     while (this.running && !this.broken) {
       const started = Date.now();
       try {
-        const picture = await this.capture();
+        const asked = this.capture();
+        // A picture that comes late, or fails late, is of no use to anyone.
+        asked.catch(() => undefined);
+        const picture = await Promise.race([asked, this.wake(this.captureTimeout).then(() => '')]);
         if (this.running && !this.broken && picture) {
           this.encoder?.stdin.write(Buffer.from(picture, 'base64'));
           this.frames += 1;
@@ -100,14 +110,26 @@ export class FrameRecorder {
       } catch {
         // The page is navigating or the tab is gone: the next picture will do.
       }
-      await sleep(Math.max(0, interval - (Date.now() - started)));
+      await this.wake(Math.max(0, interval - (Date.now() - started)));
     }
+  }
+
+  /** A pause that `stop()` cuts short, so the end of an attempt never waits for a picture. */
+  private wake(ms: number): Promise<void> {
+    return new Promise((done) => {
+      const timer = setTimeout(done, ms);
+      this.interrupt = () => {
+        clearTimeout(timer);
+        done();
+      };
+    });
   }
 
   /** Ends the video. Gives the path of the file, or nothing when there is no video to keep. */
   async stop(): Promise<string | undefined> {
     if (!this.running) return undefined;
     this.running = false;
+    this.interrupt?.();
     await this.loop;
     const encoder = this.encoder;
     if (!encoder) return undefined;

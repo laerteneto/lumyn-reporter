@@ -57,6 +57,8 @@ export const config = {
       {
         reportTitle: 'Lumyn Shop: WebdriverIO',
         environment: { 'App version': '1.0.0', 'Test server': 'local file' },
+        // LUMYN_DEMO_VIDEO=1 also records a video of each failed attempt (Chrome and Edge need ffmpeg).
+        ...(process.env.LUMYN_DEMO_VIDEO ? { video: 'on-failure' } : {}),
       },
     ],
   ],

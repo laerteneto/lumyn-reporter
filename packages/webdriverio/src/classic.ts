@@ -4,8 +4,9 @@
  * adds a small script to the page after each navigation, which keeps what happens there, and reads it after each
  * command of the test.
  *
- * It sees less than the events do: what a page logs or requests while it loads, before the script is added, is
- * missed, and so is what happens between the last command on a page and the page going away.
+ * It sees less than the events do. What a page logs while it loads, before the script is added, is missed (its
+ * requests of that time are read from the list the browser keeps, without their method), and so is what happens
+ * between the last command on a page and the page going away.
  */
 import { REPLAY_BINDING } from './shared';
 
@@ -153,6 +154,35 @@ export function installScript(recorder = ''): string {
       return send.apply(this, arguments);
     };
   }
+  // The requests the page made while it loaded, before this script was here: the browser keeps their list, and
+  // adds to it the ones that were still going when the script came (the ones after it are seen above).
+  try {
+    var since = performance.now();
+    var past = function (entries) {
+      for (var p = 0; p < entries.length; p++) {
+        var kind = entries[p].initiatorType;
+        if ((kind !== 'fetch' && kind !== 'xmlhttprequest') || entries[p].startTime >= since) continue;
+        keep(
+          state.requests,
+          {
+            // The list does not say the method.
+            method: 'GET',
+            url: String(entries[p].name),
+            type: kind === 'fetch' ? 'fetch' : 'xhr',
+            at: Math.round(performance.timeOrigin + entries[p].startTime),
+            ms: Math.round(entries[p].duration),
+            status: entries[p].responseStatus || undefined,
+          },
+          ${MAX_PAGE_ENTRIES},
+        );
+      }
+    };
+    if (typeof PerformanceObserver === 'function') {
+      new PerformanceObserver(function (list) {
+        past(list.getEntries());
+      }).observe({ type: 'resource', buffered: true });
+    } else past(performance.getEntriesByType('resource'));
+  } catch (error) {}
   window[${JSON.stringify(REPLAY_BINDING)}] = function (type, json) {
     keep(state.replay, [Date.now(), json], ${MAX_PAGE_EVENTS});
   };

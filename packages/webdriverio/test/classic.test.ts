@@ -102,6 +102,37 @@ describe('@lumyn/webdriverio in a session without WebDriver BiDi (Safari)', () =
     ]);
   });
 
+  it('lists the requests the page made while it loaded, from the list the browser keeps', () => {
+    const { win, execute } = page();
+    let observed: (list: { getEntries(): object[] }) => void = () => undefined;
+    win.performance = { timeOrigin: 1_000_000, now: () => 500 };
+    win.PerformanceObserver = class {
+      constructor(callback: typeof observed) {
+        observed = callback;
+      }
+      observe() {}
+    };
+    win.Math = Math;
+    execute(installScript());
+    observed({
+      getEntries: () => [
+        { initiatorType: 'fetch', name: 'https://api.test/me', startTime: 120.4, duration: 35.2, responseStatus: 200 },
+        { initiatorType: 'img', name: 'https://shop.test/logo.png', startTime: 50, duration: 5 },
+      ],
+    });
+    // One that was still going when the script came ends later; one that started after it is seen by the script.
+    observed({
+      getEntries: () => [
+        { initiatorType: 'xmlhttprequest', name: 'https://api.test/cart', startTime: 200, duration: 10 },
+        { initiatorType: 'fetch', name: 'https://api.test/later', startTime: 900, duration: 10 },
+      ],
+    });
+    expect((execute(READ_SCRIPT) as PageData).requests).toEqual([
+      { method: 'GET', url: 'https://api.test/me', type: 'fetch', at: 1_000_120, ms: 35, status: 200 },
+      { method: 'GET', url: 'https://api.test/cart', type: 'xhr', at: 1_000_200, ms: 10 },
+    ]);
+  });
+
   it('starts the recorder in the page and keeps its events for the replay', () => {
     const { win, execute } = page();
     execute(installScript(`window.__lumynRecord(4, '{"type":4}');`));

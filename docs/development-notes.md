@@ -226,7 +226,8 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   moved to the clock of the worker by the difference at the moment of reading. A request with no end yet stays
   in the page. The video there is a `FrameRecorder` fed with the last picture `readPage` took (PNG, so
   `encoderArgs` takes the codec): one picture per command, repeated five times a second. Limits, also in the
-  README: what happens while a page loads, before the script, is missed. Cost measured in Dec 2026: about 1 ms
+  README: what a page logs while it loads, before the script, is missed (its requests of that time are read from
+  `performance.getEntriesByType('resource')`, with no method). Cost measured in Dec 2026: about 1 ms
   per command (300 `getText` on Chrome with `'wdio:enforceWebDriverClassic': true`: 1.31 s with the adapter, 1.01 s
   without, the same with the replay on or off).
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then

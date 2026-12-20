@@ -127,8 +127,10 @@ tells what happens in the page. There the adapter adds a small script to each pa
 the console, the `fetch` and XHR requests and the recording for the replay, and reads it after each command of
 your test. The report has the same parts, with these limits:
 
-- What a page logs or requests while it loads, before the script is there, is missed. So is what happens between
-  the last command on a page and the page going away (a click that leaves the page, for example).
+- What a page logs while it loads, before the script is there, is missed. The `fetch` and XHR requests of that
+  time are listed, from the list the browser keeps, all as `GET` (that list does not say the method) and, in
+  browsers that do not tell it, without a status. What happens between the last command on a page and the page
+  going away (a click that leaves the page, for example) is missed too.
 - `fetch` and XHR requests are listed, and the scripts, styles and images that fail to load once the script is
   there. A page that fails to load is not: the script cannot be added to it.
 - `browser.mock()` is a WebdriverIO command that needs BiDi, so answers written by the test do not exist there.

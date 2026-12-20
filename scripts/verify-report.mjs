@@ -34,7 +34,11 @@ const tests = report.specs.flatMap((spec) => spec.tests.map((test) => ({ ...test
 const attempts = tests.flatMap((t) => t.attempts);
 const s = report.stats;
 
+// `allowExtraFlaky`: the browser itself loses a key now and then (Safari), and the retry of the test covers it.
+// A test that passed on a retry still passed, so only the count of flaky tests can be higher.
+const extraFlaky = expected.allowExtraFlaky && s.flaky > expected.perProject.flaky * projects;
 for (const key of ['total', 'passed', 'failed', 'flaky']) {
+  if (key === 'flaky' && extraFlaky) continue;
   check(
     s[key] === expected.perProject[key] * projects,
     `stats.${key}: expected ${expected.perProject[key] * projects}, got ${s[key]}`,

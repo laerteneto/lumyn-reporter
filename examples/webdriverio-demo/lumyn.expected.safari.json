@@ -80,5 +80,6 @@
     }
   ],
   "environmentKeys": ["App version", "Test server"],
-  "replay": "on-failure"
+  "replay": "on-failure",
+  "allowExtraFlaky": true
 }

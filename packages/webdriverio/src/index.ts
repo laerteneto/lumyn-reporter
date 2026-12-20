@@ -15,7 +15,7 @@ import {
   SCHEMA_VERSION,
   ResultsWriter,
   generateReportSafely,
-  recorderScript,
+  recorderShell,
   stableId,
   toPosix,
   resolveHistoryOptions,
@@ -335,8 +335,9 @@ export default class LumynService {
     script.on('data', (json) => {
       if (typeof json === 'string') collector.replayEvent(json);
     });
+    const shell = recorderShell(REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT });
     await browser.scriptAddPreloadScript({
-      functionDeclaration: `function () {\n${recorderScript(source, REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT })}\n}`,
+      functionDeclaration: `function () {\n${shell.before}${source}${shell.after}\n}`,
       // The tab the session starts with, like the init script: another tab would have no way to send its events.
       contexts: [await browser.getWindowHandle()],
     });

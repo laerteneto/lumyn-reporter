@@ -1,6 +1,12 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { MAX_REPLAY_EVENTS, Recording, recorderScript } from '../src/index.js';
+import { MAX_REPLAY_EVENTS, Recording, recorderShell } from '../src/index.js';
+
+/** The script as an adapter builds it: the recorder it carries between the two halves. */
+function recorderScript(source: string, binding: string, options?: { snapshot?: string }): string {
+  const { before, after } = recorderShell(binding, options);
+  return before + source + after;
+}
 
 /** A stand-in for rrweb's recorder: it keeps the options it was given and counts the snapshots asked of it. */
 const fakeRecorder = `this.rrwebRecord = { record: Object.assign(function (options) {

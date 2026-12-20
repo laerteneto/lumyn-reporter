@@ -268,10 +268,13 @@ describe('@lumyn/webdriverio', () => {
     expect(existsSync(join(root, 'lumyn-results'))).toBe(true);
     service.onComplete();
     expect(existsSync(join(root, 'lumyn-report'))).toBe(false);
+  });
 
-    // `cleanResults: false` keeps what is there (several runs into one folder).
-    writeFileSync(stale, '{}');
+  it('keeps the results of earlier runs with cleanResults: false (several runs into one folder)', () => {
+    const { root } = project();
+    mkdirSync(join(root, 'lumyn-results'));
+    writeFileSync(join(root, 'lumyn-results/spec-old.json'), '{}');
     new LumynLauncher({ cleanResults: false }, [], { rootDir: root }).onPrepare();
-    expect(existsSync(stale)).toBe(true);
+    expect(readdirSync(join(root, 'lumyn-results'))).toEqual(['spec-old.json']);
   });
 });

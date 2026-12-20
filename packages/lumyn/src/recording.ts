@@ -1,6 +1,6 @@
 /**
  * Replay: what the adapters that record the page from Node share (Playwright and WebdriverIO). They add rrweb's
- * recorder to the pages of a test with `recorderScript` and keep the events it sends in a `Recording`.
+ * recorder to the pages of a test with `recorderShell` and keep the events it sends in a `Recording`.
  */
 import { gzipSync } from 'node:zlib';
 import type { ReplayEvent } from './replay.js';
@@ -13,15 +13,19 @@ export const MAX_REPLAY_CHARS = 25_000_000;
 const META = 4;
 
 /**
- * The script added to every page of the test. It runs before the scripts of the page and starts the recorder,
- * which sends each event to the adapter through `binding`, a function of the page the adapter provides. The
- * recorder is evaluated against a private object, so it adds nothing to `window`.
+ * The script added to every page of the test, in two halves: the adapter puts the source of rrweb's recorder,
+ * which it carries, between `before` and `after`. The script runs before the scripts of the page and starts the
+ * recorder, which sends each event to the adapter through `binding`, a function of the page the adapter
+ * provides. The recorder is evaluated against a private object, so it adds nothing to `window`.
+ *
+ * It comes in halves so that this package never builds code out of text it is given: the only values it puts in
+ * the script are the two names, as JSON strings.
  *
  * `options.snapshot` names a function the script adds to the page: calling it records the whole page again. An
  * adapter whose tests share one page needs it, so that the recording of each test starts with the page as it is.
  */
-export function recorderScript(source: string, binding: string, options: { snapshot?: string } = {}): string {
-  return `(function () {
+export function recorderShell(binding: string, options: { snapshot?: string } = {}): { before: string; after: string } {
+  const before = `(function () {
   // Frames of the same site are part of the recording of their page, and other sites are left out.
   if (window.top !== window) return;
   try {
@@ -44,7 +48,8 @@ export function recorderScript(source: string, binding: string, options: { snaps
         if (!record) {
           var target = {};
           (function () {
-${source}
+`;
+  const after = `
           }).call(target);
           record = target.rrwebRecord.record;
         }
@@ -111,6 +116,7 @@ ${
     // The test must go on without the recording.
   }
 })();`;
+  return { before, after };
 }
 
 /**

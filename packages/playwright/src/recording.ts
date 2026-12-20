@@ -3,13 +3,7 @@
  * keeps the events it sends; the recording of an attempt travels to the reporter as an attachment.
  */
 import { gunzipSync } from 'node:zlib';
-import {
-  MAX_REPLAY_CHARS,
-  MAX_REPLAY_EVENTS,
-  Recording,
-  recorderScript as coreRecorderScript,
-  type ReplayEvent,
-} from '@lumyn/core';
+import { MAX_REPLAY_CHARS, MAX_REPLAY_EVENTS, Recording, recorderShell, type ReplayEvent } from '@lumyn/core';
 
 /** Attachment written by the fixture with the recording of the page. */
 export const REPLAY_ATTACHMENT = 'lumyn-replay';
@@ -38,7 +32,8 @@ export function replayModeOf(option: 'on-failure' | 'always' | false): ReplayMod
  * and the `Recording` that keeps its events are shared with the other adapters that record from Node.
  */
 export function recorderScript(source: string, binding = REPLAY_BINDING): string {
-  return coreRecorderScript(source, binding);
+  const { before, after } = recorderShell(binding);
+  return before + source + after;
 }
 
 export { MAX_REPLAY_CHARS, MAX_REPLAY_EVENTS, Recording };

@@ -223,19 +223,28 @@ jobs:
           CYPRESS_INSTALL_BINARY: '0'
       - run: pnpm build
       # Firefox records the video itself. On Chrome and Edge the adapter makes it of pictures, with ffmpeg.
+      # The apt mirrors of the runners hang now and then (this step once sat for over ten minutes), so each apt
+      # command has a time limit. Without ffmpeg the demo still runs and is checked, only without the videos.
       - name: Install ffmpeg
+        id: ffmpeg
         if: ${{ matrix.browser != 'firefox' }}
-        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+        run: |
+          install() { sudo timeout -k 5 90 apt-get install -y --no-install-recommends ffmpeg; }
+          if command -v ffmpeg || install || { sudo timeout -k 5 60 apt-get update && install; }; then
+            echo "video=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ffmpeg could not be installed in time: the videos are not checked on ${{ matrix.browser }} in this run."
+          fi
       # WebdriverIO downloads the driver that matches the browser of the runner.
       - name: Run the demo (some tests fail on purpose), with a video of each failed attempt
         run: pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
         env:
           LUMYN_DEMO_BROWSER: ${{ matrix.browser }}
-          LUMYN_DEMO_VIDEO: '1'
+          LUMYN_DEMO_VIDEO: ${{ matrix.browser == 'firefox' && '1' || steps.ffmpeg.outputs.video }}
       - name: Verify the Lumyn report and its videos
         run: node scripts/verify-report.mjs examples/webdriverio-demo
         env:
-          LUMYN_DEMO_VIDEO: '1'
+          LUMYN_DEMO_VIDEO: ${{ matrix.browser == 'firefox' && '1' || steps.ffmpeg.outputs.video }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

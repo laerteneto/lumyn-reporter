@@ -214,7 +214,7 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`.
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
   `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
-  `in "suite"`: `HOOK_STOP` reads all of them, and a hook that names no test fails the first test it stopped
+  `in "suite"`: `hookStop` reads all of them (piece by piece, not with one regular expression: CodeQL flagged that one as slow on long titles), and a hook that names no test fails the first test it stopped
   (`hookOwners`). Two tests of a suite with the same title get ids with a suffix (`ended`), like the rows of a
   scenario outline. A test that calls `this.skip()` after it started (`started`) gets a `pending` attempt with
   its steps, or they would land on the test before it. A worker can run several files as one

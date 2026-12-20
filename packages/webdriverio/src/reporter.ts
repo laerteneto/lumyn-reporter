@@ -151,17 +151,27 @@ export function parseWdioError(error: unknown, specPath: string, rootDir: string
  * cause. The title is `"before each" hook`, then `: name` for a hook with a name, then `for "test"`, or
  * `in "suite"` for a `before` hook of a suite whose tests are all in suites inside it.
  */
-const HOOK_STOP =
-  /^Test skipped due to failure in hook ""((?:before|after) (?:each|all))" hook(?:: [\s\S]*?)?(?: for "([\s\S]*?)"| in "[\s\S]*?")?": /;
+const HOOK_STOP = 'Test skipped due to failure in hook "';
+const HOOK_KIND = /^"((?:before|after) (?:each|all))" hook/;
 
 /**
  * A failing `before` or `beforeEach` hook: WebdriverIO fails every test the hook stopped, all with the same text.
  * This tells the test the hook ran for from the ones that never started, and gives the cause without that text.
+ * The text is read piece by piece: titles are written by the user, and can be long.
  */
 export function hookStop(error: unknown): { hook: string; test?: string; cause: string } | undefined {
   const message = String((error as { message?: unknown } | undefined)?.message ?? '');
-  const match = HOOK_STOP.exec(message);
-  return match ? { hook: match[1], test: match[2], cause: message.slice(match[0].length) } : undefined;
+  if (!message.startsWith(HOOK_STOP)) return undefined;
+  const rest = message.slice(HOOK_STOP.length);
+  const kind = HOOK_KIND.exec(rest);
+  const end = kind ? rest.indexOf('": ', kind[0].length) : -1;
+  if (!kind || end === -1) return undefined;
+  // What follows `hook`: nothing, `: name`, ` for "test"`, ` in "suite"`, or a name and then one of the two.
+  const title = rest.slice(kind[0].length, end);
+  const named = title.startsWith(': ');
+  const forAt = named ? title.indexOf(' for "') : title.startsWith(' for "') ? 0 : -1;
+  const test = forAt !== -1 && title.endsWith('"') ? title.slice(forAt + 6, -1) : undefined;
+  return { hook: kind[1], test, cause: rest.slice(end + 3) };
 }
 
 /** The sentence that says an error came from a hook. The report reads the hook from it (and so from Cypress's). */
@@ -213,10 +223,6 @@ function reindex(attempts: LumynAttempt[]): LumynAttempt[] {
   attempts.forEach((attempt, index) => (attempt.index = index));
   return attempts;
 }
-
-/** Used on a stack, whose first line repeats the message after the name of the error. */
-const HOOK_STOP_IN_STACK =
-  /^((?:[\w$.]+: )?)Test skipped due to failure in hook ""(?:before|after) (?:each|all)" hook(?:: [\s\S]*?)?(?: for "[\s\S]*?"| in "[\s\S]*?")?": /;
 
 /** What a run file says about where the tests ran. Shared with the launcher, which writes one for a dead worker. */
 export function environmentOf(
@@ -449,9 +455,12 @@ export class LumynReporter extends WDIOReporter {
   private errorOf(error: unknown): LumynError {
     const stop = hookStop(error);
     if (!stop) return parseWdioError(error, this.specPath, this.rootDir);
-    const raw = error as { name?: string; stack?: string };
+    const raw = error as { name?: string; message?: unknown; stack?: string };
+    // WebdriverIO's "Test skipped…" text, which the stack repeats in its first line.
+    const message = String(raw.message ?? '');
+    const skipped = message.slice(0, message.length - stop.cause.length);
     const parsed = parseWdioError(
-      { name: raw.name, message: stop.cause, stack: raw.stack?.replace(HOOK_STOP_IN_STACK, '$1') },
+      { name: raw.name, message: stop.cause, stack: raw.stack?.replace(skipped, '') },
       this.specPath,
       this.rootDir,
     );

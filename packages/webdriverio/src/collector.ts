@@ -1,3 +1,4 @@
+import type { PageData } from './classic';
 import {
   Recording,
   stripAnsi,
@@ -492,6 +493,43 @@ export class Collector {
   /** An event of rrweb's recorder, as the text the page sent. */
   replayEvent(json: string): void {
     this.recording.add(json);
+  }
+
+  /** True while a command of the test is running. */
+  get busy(): boolean {
+    return this.running.length > 0;
+  }
+
+  /**
+   * What the script of a session without WebDriver BiDi gathered in the page (see `classic.ts`). `offset` turns
+   * the clock of the page into the one of this process, which times everything else.
+   */
+  pageData(data: PageData, offset: number): void {
+    for (const entry of data.console ?? []) {
+      if (this.consoleEntries.length >= MAX_ENTRIES) break;
+      this.consoleEntries.push({
+        level: entry.level === 'warn' ? 'warn' : 'error',
+        source: entry.source === 'exception' ? 'exception' : 'app',
+        message: shorten(String(entry.message ?? ''), MAX_TEXT),
+        timestamp: entry.at + offset,
+        stack: entry.stack ? shorten(String(entry.stack), MAX_TEXT) : undefined,
+      });
+    }
+    for (const request of data.requests ?? []) {
+      if (this.requests.length >= MAX_REQUESTS) break;
+      const url = String(request.url ?? '');
+      if (!url || url.startsWith('data:') || url.startsWith('blob:')) continue;
+      this.requests.push({
+        method: request.method || 'GET',
+        url: shorten(url, MAX_URL),
+        type: request.type,
+        startedAt: request.at + offset,
+        durationMs: request.ms,
+        status: request.status,
+        error: request.error ? shorten(String(request.error), MAX_TEXT) : undefined,
+      });
+    }
+    for (const [at, json] of data.replay ?? []) this.recording.add(json, at + offset);
   }
 
   /** Hands over what was gathered and starts again. A command still running stops counting as a step. */

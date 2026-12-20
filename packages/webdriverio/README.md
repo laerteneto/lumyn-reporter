@@ -71,9 +71,9 @@ is shown once.
 With more than one entry in `capabilities`, each browser gets its own results in the same report, and the test
 list can be filtered by browser.
 
-The adapter is checked on Chrome, Edge, Firefox and Safari. Safari's driver has no WebDriver BiDi yet, so a run on
-Safari has the tests, the steps, the errors, the screenshots and everything you add with the `lumyn` API, but not
-the console, the requests, the replay or the video. Safari runs your tests in a real window, and loses keys and
+The adapter is checked on Chrome, Edge, Firefox and Safari. Safari's driver has no WebDriver BiDi yet, so there
+the console, the requests, the replay and the video are collected another way, which sees a little less (see
+[Without WebDriver BiDi](#without-webdriver-bidi)). Safari runs your tests in a real window, and loses keys and
 clicks when another application takes the focus: leave the machine alone while it runs, or run it in CI.
 
 ## Steps, metadata and attachments (optional)
@@ -117,9 +117,23 @@ What is typed into a password field (`setValue` and `addValue` on an `<input typ
 
 ## Console and requests
 
-They come from WebDriver BiDi events, which WebdriverIO turns on by default where the browser has them. Checked on
-Chrome, Edge and Firefox. In a session without BiDi (Safari, `'wdio:enforceWebDriverClassic': true`, or a cloud
-grid that lacks it) the report is the same without the console, the requests, the replay and the video.
+They come from WebDriver BiDi events, which WebdriverIO turns on by default where the browser has them (Chrome,
+Edge and Firefox).
+
+### Without WebDriver BiDi
+
+In a session without BiDi (Safari, `'wdio:enforceWebDriverClassic': true`, or a cloud grid that lacks it) no event
+tells what happens in the page. There the adapter adds a small script to each page the test opens, which keeps
+the console, the `fetch` and XHR requests and the recording for the replay, and reads it after each command of
+your test. The report has the same parts, with these limits:
+
+- What a page logs or requests while it loads, before the script is there, is missed. So is what happens between
+  the last command on a page and the page going away (a click that leaves the page, for example).
+- Only `fetch` and XHR requests are listed, not pages, scripts or images that fail to load.
+- `browser.mock()` is a WebdriverIO command that needs BiDi, so answers written by the test do not exist there.
+- The video is made of a picture taken after each command, with ffmpeg: it shows the page step by step, not
+  everything in between.
+- Reading the page costs one more call to the browser for each command.
 
 Requests to an API (`fetch` and XHR) are always listed. Pages, scripts, styles and images are listed only when
 they fail, and a load cancelled by a navigation is not a failure.
@@ -132,7 +146,8 @@ jumps to that moment. Passwords are masked in the recording. Set `replay: 'alway
 attempt, or `replay: false` to record nothing.
 
 Recording adds about 10 ms to each test in our measurements; the rest of what Lumyn collects costs nothing that
-can be measured. It needs WebDriver BiDi, like the console and the requests. Two limits: only the tab the session starts with is
+can be measured. Without WebDriver BiDi it is recorded another way (see
+[Without WebDriver BiDi](#without-webdriver-bidi)). Two limits: only the tab the session starts with is
 recorded (a window opened with `browser.newWindow()` is not; after `browser.reloadSession()` the new session is
 recorded again), and a page with a Content Security Policy that
 blocks scripts from the browser's automation may not be recorded.
@@ -153,9 +168,10 @@ How the video is made depends on the browser:
   picture of the page five times a second while the attempt runs and [ffmpeg](https://ffmpeg.org) makes the video of
   them. `ffmpeg` has to be installed and on the `PATH`. Those pictures are taken while your test runs, so a run with
   `video` is slower there.
+- **Safari**, and any session without WebDriver BiDi: a picture after each command of the test, joined by ffmpeg.
 
 Without a screencast and without ffmpeg, the run goes on without videos and says so once. The replay needs
-neither, works in Chrome, Edge and Firefox and shows the same moments. To add the video of another recorder, attach its
+neither and shows the same moments. To add the video of another recorder, attach its
 file with `lumyn.attachFile`.
 
 ## Mocha, Jasmine and Cucumber

@@ -36,8 +36,8 @@ export function hasFfmpeg(): boolean {
   }
 }
 
-/** The arguments that make ffmpeg read JPEG pictures from its input and write a WebM video. */
-export function encoderArgs(path: string, fps = FRAMES_PER_SECOND): string[] {
+/** The arguments that make ffmpeg read pictures (JPEG, or PNG) from its input and write a WebM video. */
+export function encoderArgs(path: string, fps = FRAMES_PER_SECOND, codec: 'mjpeg' | 'png' = 'mjpeg'): string[] {
   return [
     '-loglevel',
     'error',
@@ -46,7 +46,7 @@ export function encoderArgs(path: string, fps = FRAMES_PER_SECOND): string[] {
     '-framerate',
     String(fps),
     '-c:v',
-    'mjpeg',
+    codec,
     '-i',
     '-',
     // The encoder wants even sizes, and the size of a window can be odd.
@@ -82,11 +82,12 @@ export class FrameRecorder {
     private readonly startEncoder: StartEncoder = ffmpeg,
     private readonly fps = FRAMES_PER_SECOND,
     private readonly captureTimeout = CAPTURE_TIMEOUT_MS,
+    private readonly codec: 'mjpeg' | 'png' = 'mjpeg',
   ) {}
 
   start(): void {
     if (this.running) return;
-    this.encoder = this.startEncoder(encoderArgs(this.path, this.fps));
+    this.encoder = this.startEncoder(encoderArgs(this.path, this.fps, this.codec));
     // ffmpeg can end early (a missing codec) or never start: the pictures have nowhere to go from then on.
     this.encoder.on('error', () => (this.broken = true));
     this.encoder.stdin.on('error', () => (this.broken = true));

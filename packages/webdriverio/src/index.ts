@@ -26,6 +26,7 @@ import {
 import { collector, hookLabel, type AssertionInfo, type BidiLogEntry, type BidiNetworkEvent } from './collector';
 import { LumynReporter, browserName, environmentOf, type LumynReporterOptions } from './reporter';
 import { REPLAY_BINDING, REPLAY_SNAPSHOT } from './shared';
+import { installScript, READ_SCRIPT, type PageData } from './classic';
 import { FrameRecorder, hasFfmpeg } from './video';
 
 export interface LumynWebdriverioOptions {
@@ -210,6 +211,9 @@ const MOVES_THE_PAGE = new Set([
   'closeWindow',
 ]);
 
+/** The commands that can take the test away from the page, with what the page gathered and was not read yet. */
+const LEAVES_THE_PAGE = new Set(['url', 'back', 'forward', 'refresh', 'switchWindow', 'closeWindow', 'reloadSession']);
+
 interface WdioBrowser {
   takeScreenshot(): Promise<string>;
   getUrl?(): Promise<string>;
@@ -262,6 +266,13 @@ export default class LumynService {
   private pictured = false;
   /** Whether ffmpeg can be run, asked once. */
   private encoder?: boolean;
+  /** A session without WebDriver BiDi: the console, the requests and the replay come from a script in the page. */
+  private classic = false;
+  /** The script that starts rrweb's recorder in the page of such a session. */
+  private pageRecorder = '';
+  /** The last picture of the page of such a session, which its video is made of. */
+  private picture?: string;
+  private picturing = false;
 
   constructor(options: LumynWebdriverioOptions = {}) {
     this.options = options ?? {};
@@ -295,6 +306,7 @@ export default class LumynService {
     }
     try {
       if (this.options.replay !== false) await this.record(browser);
+      await this.gatherInPage(browser);
     } catch (error) {
       console.warn('[lumyn] The page could not be recorded for the replay:', error);
     } finally {
@@ -329,6 +341,42 @@ export default class LumynService {
       } catch {
         // Not an event of this browser.
       }
+    }
+  }
+
+  /**
+   * A session without WebDriver BiDi (Safari): from here on a script in the page keeps its console, its requests
+   * and the events of the recorder, and `readPage` fetches them after each command of the test.
+   */
+  private async gatherInPage(browser?: WdioBrowser): Promise<void> {
+    if (!browser || browser.isBidi || !browser.execute) return;
+    this.classic = true;
+    collector.capturing = true;
+    if (this.options.replay === false) return;
+    const shell = recorderShell(REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT });
+    this.pageRecorder = `${shell.before}${await this.recorderSource()}${shell.after}`;
+    collector.recordingPage = true;
+  }
+
+  /**
+   * Fetches what the page gathered, and adds the script to a page that does not have it yet (a new one). It runs
+   * inside the hooks of the service, where WebdriverIO reports no command, or with the collector muted.
+   */
+  private async readPage(leaving = false): Promise<void> {
+    const browser = this.browser;
+    if (!this.classic || !browser?.execute) return;
+    const muted = collector.muted;
+    collector.muted = true;
+    try {
+      const data = ((await browser.execute(READ_SCRIPT)) ?? {}) as PageData;
+      // (Not to a page the test is about to leave.)
+      if (data.missing && !leaving) await browser.execute(installScript(this.pageRecorder));
+      else if (!data.missing) collector.pageData(data, Date.now() - (data.now ?? Date.now()));
+      if (this.picturing) this.picture = await browser.takeScreenshot();
+    } catch {
+      // No page to read (a dialog is open, the window is gone): what it gathered is read after the next command.
+    } finally {
+      collector.muted = muted;
     }
   }
 
@@ -384,8 +432,8 @@ export default class LumynService {
   }
 
   /** A recorder that turns pictures of the page into a video. Tests replace it, so they need no ffmpeg. */
-  protected frameRecorder(capture: () => Promise<string>, path: string): FrameRecorder {
-    return new FrameRecorder(capture, path);
+  protected frameRecorder(capture: () => Promise<string>, path: string, codec?: 'mjpeg' | 'png'): FrameRecorder {
+    return new FrameRecorder(capture, path, undefined, undefined, undefined, codec);
   }
 
   protected hasEncoder(): boolean {
@@ -400,6 +448,7 @@ export default class LumynService {
   private async startVideo(): Promise<void> {
     const browser = this.browser;
     if (!this.options.video || this.videoUnavailable || this.screencast || this.frames) return;
+    if (this.classic) return this.startPagedVideo();
     if (!browser?.isBidi || !browser.getWindowHandle) return;
     const muted = collector.muted;
     collector.muted = true;
@@ -444,12 +493,37 @@ export default class LumynService {
     }
   }
 
+  /**
+   * The video of a session without WebDriver BiDi: a picture of the page is taken after each command of the test
+   * (see `readPage`), and the video shows the last one until the next comes. It needs ffmpeg.
+   */
+  private async startPagedVideo(): Promise<void> {
+    if (!(this.encoder ??= this.hasEncoder())) {
+      this.videoUnavailable = true;
+      console.warn(
+        '[lumyn] No video of the tests: ffmpeg, which makes one from pictures of the page, was not found. Install ffmpeg to get videos here.',
+      );
+      return;
+    }
+    this.videoDir ??= mkdtempSync(join(tmpdir(), 'lumyn-wdio-video-'));
+    this.videoCount += 1;
+    this.picturing = true;
+    await this.readPage();
+    this.frames = this.frameRecorder(
+      async () => this.picture ?? '',
+      join(this.videoDir, `video-${this.videoCount}.webm`),
+      'png',
+    );
+    this.frames.start();
+  }
+
   /** Ends the video and hands its file to the reporter, which keeps it or not once it knows how the attempt ended. */
   private async stopVideo(): Promise<void> {
     let path: string | undefined;
     if (this.frames) {
       const recorder = this.frames;
       this.frames = undefined;
+      this.picturing = false;
       path = await recorder.stop().catch(() => undefined);
     } else if (this.screencast && this.browser?.browsingContextStopScreencast) {
       const video = this.screencast;
@@ -517,6 +591,7 @@ export default class LumynService {
   // A hook that fails stops its test before `afterTest`: the picture of that failure is taken here.
   async afterHook(_test?: unknown, _context?: unknown, result?: { passed?: boolean; error?: unknown }): Promise<void> {
     if (result && (result.passed === false || result.error)) {
+      await this.readPage();
       await this.failureScreenshot();
       await this.stopVideo();
     }
@@ -529,11 +604,14 @@ export default class LumynService {
   }
 
   async afterScenario(_world?: unknown, result?: { passed?: boolean }): Promise<void> {
+    await this.readPage();
     if (result?.passed === false) await this.failureScreenshot();
     await this.stopVideo();
   }
 
-  beforeCommand(name: string, args: unknown[]): void {
+  async beforeCommand(name: string, args: unknown[]): Promise<void> {
+    // Without WebDriver BiDi, what the page gathered goes away with it: it is fetched before the test leaves.
+    if (this.classic && !collector.busy && !collector.muted && LEAVES_THE_PAGE.has(name)) await this.readPage(true);
     collector.commandStart(name, args);
   }
 
@@ -542,7 +620,10 @@ export default class LumynService {
     // Without WebDriver BiDi (Safari) no event tells where the page went: the browser is asked after the
     // commands that can change the page. WebdriverIO waits for this hook, and runs no hooks for what it calls.
     const browser = this.browser;
-    if (!browser || browser.isBidi || !browser.getUrl || !MOVES_THE_PAGE.has(name)) return;
+    if (!browser || browser.isBidi) return;
+    // Once the outer command ended: finding an element (`$`) changes nothing in the page.
+    if (this.classic && !collector.busy && !collector.muted && !name.startsWith('$')) await this.readPage();
+    if (!browser.getUrl || !MOVES_THE_PAGE.has(name)) return;
     try {
       collector.navigated({ url: await browser.getUrl() });
     } catch {
@@ -565,6 +646,7 @@ export default class LumynService {
     result?: { passed?: boolean; retries?: { attempts?: unknown } },
   ): Promise<void> {
     collector.testRerun(result?.retries?.attempts);
+    await this.readPage();
     if (result?.passed === false) await this.failureScreenshot();
     await this.stopVideo();
   }

@@ -246,8 +246,8 @@ jobs:
           if-no-files-found: warn
 
   webdriverio-safari:
-    # Safari only exists on macOS. safaridriver has no WebDriver BiDi, so this run has no console, requests or
-    # replay, and is checked against expectations of its own.
+    # Safari only exists on macOS. safaridriver has no WebDriver BiDi: the console, the replay and the video come
+    # from a script in the page there, and `browser.mock` does not exist, so it has expectations of its own.
     name: WebdriverIO demo · safari
     needs: [checks, changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
@@ -265,12 +265,17 @@ jobs:
       - run: pnpm build
       - name: Allow Safari to be automated
         run: sudo safaridriver --enable
-      - name: Run the demo (some tests fail on purpose)
+      - name: Install ffmpeg, which makes the videos
+        run: command -v ffmpeg || brew install ffmpeg
+      - name: Run the demo (some tests fail on purpose), with a video of each failed attempt
         run: pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
         env:
           LUMYN_DEMO_BROWSER: safari
-      - name: Verify the Lumyn report
+          LUMYN_DEMO_VIDEO: '1'
+      - name: Verify the Lumyn report and its videos
         run: node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json
+        env:
+          LUMYN_DEMO_VIDEO: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

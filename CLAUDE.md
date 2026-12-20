@@ -50,8 +50,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   (`pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome, which has to be installed).
 - **Cypress: version 16+ only.** No compatibility with older versions.
 - **Browsers to cover**: Chrome, Edge, Firefox and WebKit (Safari), in both Cypress and Playwright. WebdriverIO
-  is covered on Chrome, Edge and Firefox, and on Safari (a macOS runner in CI) with what the classic WebDriver
-  protocol gives: no console, requests, replay or video there.
+  is covered on Chrome, Edge and Firefox, and on Safari (a macOS runner in CI), where the console, the requests,
+  the replay and the video come from a script in the page, since Safari has no WebDriver BiDi.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `@lumyn/jest` and `@lumyn/vitest`.
 - **Images in the README**: the user wants screenshots/GIFs of the interface in the README. They were left for the
@@ -145,11 +145,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     replay, practices, categories, likely causes). Before its first release: the user publishes the first
     version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
     goes into the pack list of `release.yml`; release-please already keeps its version in sync. It runs with Mocha, Jasmine and
-    Cucumber (a scenario is a test). Safari runs without WebDriver BiDi, so without the console, the requests,
-    the replay and the video (the demo has `lumyn.expected.safari.json` for it). Not covered: Appium, multiremote. The video comes from Firefox's own
+    Cucumber (a scenario is a test). Safari runs without WebDriver BiDi: the console, the requests, the
+    replay and the video come from a script the service adds to the page and reads after each command
+    (`classic.ts`; the demo has `lumyn.expected.safari.json` for it, since `browser.mock` does not exist there). Not covered: Appium, multiremote. The video comes from Firefox's own
     screencast, and on Chrome and Edge from pictures of the page that ffmpeg (on the `PATH`) joins. How it is built and its pitfalls are in
     [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
-  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 317 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 322 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a

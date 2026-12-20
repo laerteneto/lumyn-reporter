@@ -208,14 +208,25 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   service's `onReload` adds the recorder again. The code frame comes from the first stack frame inside the
   project (page objects). Mocha gives no line for a test, so `lineOfTitle` looks for it in the text of the file.
   Safari (checked Dec 2026 on Safari 27): it needs "Allow remote automation" turned on (`sudo safaridriver
---enable` on a CI runner), its session has no WebDriver BiDi (`browser.isBidi` is false, so no console,
-  requests, replay or video, and `browser.mock` throws), it runs one session at a time (`maxInstances: 1`), has
+--enable` on a CI runner), its session has no WebDriver BiDi (`browser.isBidi` is false, so `browser.mock` throws and no event tells of
+  the console, the requests or the page), it runs one session at a time (`maxInstances: 1`), has
   no headless mode and does not open `file://` pages ("Failed to open page"), so the demo serves the shop over
   HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`. Without BiDi events, the service asks for the URL of the
   page after the commands that can change it (`MOVES_THE_PAGE`). Safari types and clicks in a real window that
   must keep the focus: on a machine in use, another app taking the focus makes it lose keys and clicks (a
   field left empty, `aa@` for `ana@`), which was reproduced on purpose by activating Finder during a run. Run
   it locally with the machine left alone; the CI runner has nobody on it.
+- **WebdriverIO without WebDriver BiDi (Safari, `classic.ts`).** The service's `gatherInPage` turns it on when
+  `browser.isBidi` is false. `readPage` runs `READ_SCRIPT` with `browser.execute` after each outer command of the
+  test (not after `$`), before the commands that leave the page (`LEAVES_THE_PAGE`) and when an attempt ends; a
+  page that answers `missing` gets `installScript`, which wraps `console.warn/error`, `fetch` and XHR, listens
+  for `error` and `unhandledrejection`, and starts rrweb's recorder with the page's own buffer as its binding.
+  WebdriverIO waits for `beforeCommand`/`afterCommand` and reports no command run inside them, so these calls
+  are never steps; from the test hooks the collector is muted instead. Times come from the clock of the page,
+  moved to the clock of the worker by the difference at the moment of reading. A request with no end yet stays
+  in the page. The video there is a `FrameRecorder` fed with the last picture `readPage` took (PNG, so
+  `encoderArgs` takes the codec): one picture per command, repeated five times a second. Limits, also in the
+  README: what happens while a page loads, before the script, is missed.
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
   `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
   `in "suite"`: `hookStop` reads all of them (piece by piece, not with one regular expression: CodeQL flagged that one as slow on long titles), and a hook that names no test fails the first test it stopped

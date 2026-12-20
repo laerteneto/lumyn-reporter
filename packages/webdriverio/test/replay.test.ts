@@ -110,10 +110,11 @@ describe('@lumyn/webdriverio replay', () => {
     expect(collector.drain().recording?.size).toBe(2);
   });
 
-  it('records nothing when the replay is off or the session has no WebDriver BiDi', async () => {
+  it('records nothing when the replay is off or the session can add no script to the page', async () => {
     const setups: Array<[LumynWebdriverioOptions, object]> = [
       [{ replay: false }, {}],
-      [{}, { isBidi: false }],
+      // Without WebDriver BiDi the recorder is added with `execute` (see classic.test.ts): here there is none.
+      [{}, { isBidi: false, execute: undefined }],
       [{}, { addInitScript: undefined }],
       [{}, { scriptAddPreloadScript: undefined }],
     ];

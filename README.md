@@ -207,7 +207,7 @@ adapter produces the same report.
 | Vitest 5+        | `@lumyn/vitest`      | [packages/vitest](packages/vitest/README.md)           |
 
 Supported browsers are Chrome, Edge, Firefox and WebKit (Safari's engine); the WebdriverIO adapter is checked on
-Chrome, Edge, Firefox and Safari (in Safari without the console, the requests and the replay). Your tests can be written in
+Chrome, Edge, Firefox and Safari. Your tests can be written in
 JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`@lumyn/core`](packages/lumyn/README.md), contains the report generator
 and the `lumyn` CLI.
 

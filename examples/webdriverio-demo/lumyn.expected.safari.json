@@ -7,7 +7,7 @@
     "notRun": 3,
     "minSteps": 100,
     "minScreenshots": 8,
-    "minConsole": 0
+    "minConsole": 3
   },
   "tests": [
     {
@@ -53,7 +53,7 @@
       "codeFrame": true,
       "feature": "Checkout",
       "groupedStep": "add every product",
-      "cause": "empty-value"
+      "cause": "app-exception"
     },
     {
       "title": "loads the shop eventually (flaky on purpose)",
@@ -79,5 +79,6 @@
       "status": "skipped"
     }
   ],
-  "environmentKeys": ["App version", "Test server"]
+  "environmentKeys": ["App version", "Test server"],
+  "replay": "on-failure"
 }

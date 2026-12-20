@@ -242,7 +242,13 @@ interface WdioBrowser {
   }): Promise<{ data: string }>;
 }
 
-const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
+const BIDI_EVENTS = [
+  'log.entryAdded',
+  'network.beforeRequestSent',
+  'network.responseStarted',
+  'network.responseCompleted',
+  'network.fetchError',
+];
 /** Where the page is, for the URL of each step. Asked for one by one: a browser may not have all of them. */
 const URL_EVENTS = ['browsingContext.load', 'browsingContext.fragmentNavigated', 'browsingContext.historyUpdated'];
 
@@ -324,6 +330,7 @@ export default class LumynService {
     await browser.sessionSubscribe({ events: BIDI_EVENTS });
     browser.on('log.entryAdded', (entry) => collector.logEntry(entry as BidiLogEntry));
     browser.on('network.beforeRequestSent', (event) => collector.requestStart(event as BidiNetworkEvent));
+    browser.on('network.responseStarted', (event) => collector.requestAnswered(event as BidiNetworkEvent));
     browser.on('network.responseCompleted', (event) => collector.requestEnd(event as BidiNetworkEvent));
     browser.on('network.fetchError', (event) => collector.requestFailed(event as BidiNetworkEvent));
     collector.capturing = true;
@@ -334,6 +341,12 @@ export default class LumynService {
   private async followUrl(browser: WdioBrowser): Promise<void> {
     if (!browser.sessionSubscribe || !browser.on) return;
     browser.on('browsingContext.contextCreated', (event) => collector.frameCreated(event as object));
+    try {
+      await browser.sessionSubscribe({ events: ['browsingContext.contextDestroyed'] });
+      browser.on('browsingContext.contextDestroyed', (event) => collector.contextClosed(event as object));
+    } catch {
+      // Not an event of this browser: the URL of a closed tab stays until the test opens another page.
+    }
     for (const name of URL_EVENTS) {
       try {
         await browser.sessionSubscribe({ events: [name] });
@@ -643,11 +656,12 @@ export default class LumynService {
   async afterTest(
     _test: unknown,
     _context: unknown,
-    result?: { passed?: boolean; retries?: { attempts?: unknown } },
+    result?: { passed?: boolean; skipped?: boolean; retries?: { attempts?: unknown } },
   ): Promise<void> {
     collector.testRerun(result?.retries?.attempts);
     await this.readPage();
-    if (result?.passed === false) await this.failureScreenshot();
+    // A test that left itself out (`this.skip()`) did not pass, and did not fail either: no picture of a failure.
+    if (result?.passed === false && !result.skipped) await this.failureScreenshot();
     await this.stopVideo();
   }
 

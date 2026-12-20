@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LumynSpecResult } from '@lumyn/core';
-import { collector } from '../src/collector';
+import { Collector, collector } from '../src/collector';
 import LumynService, { LumynReporter, type LumynReporterOptions } from '../src/index';
 import { hookStop, MAX_STEPS } from '../src/reporter';
 
@@ -257,6 +257,106 @@ describe('@lumyn/webdriverio: cases found by the final audit', () => {
     await bidi.before({}, [], { ...browser, isBidi: true });
     await bidi.afterCommand('click', [], null);
     expect(asked).toEqual(['getUrl']);
+    collector.drain();
+  });
+
+  // Found by a suite written to be hard on the adapter (lumyn-ci-examples, Dec 2026).
+  it('keeps the status of a request whose page left before the answer ended', () => {
+    const target = new Collector();
+    target.capturing = true;
+    const request = { request: '7', url: 'https://shop.test/api/stock', method: 'GET', initiatorType: 'fetch' };
+    target.requestStart({ request });
+    // The headers came with the status; the test ended and the next page was opened before the body did.
+    target.requestAnswered({ request, response: { status: 500 } });
+    expect(target.drain().requests).toMatchObject([{ url: 'https://shop.test/api/stock', status: 500 }]);
+    // An answer for a request nobody saw start changes nothing.
+    expect(() => target.requestAnswered({ request: { request: '8' }, response: { status: 200 } })).not.toThrow();
+  });
+
+  it('marks the requests a mock answered even when the test restores the mock', () => {
+    const target = new Collector();
+    target.capturing = true;
+    const calls: object[] = [];
+    const mock = {
+      calls,
+      respond: () => undefined,
+      restore: () => void calls.splice(0),
+    };
+    target.commandStart('mock', ['**/api/recommendations']);
+    target.commandEnd('mock', ['**/api/recommendations'], mock, undefined);
+    mock.respond();
+    target.requestStart({
+      request: { request: '1', url: 'https://shop.test/api/recommendations', initiatorType: 'fetch' },
+    });
+    target.requestStart({ request: { request: '2', url: 'https://shop.test/api/products', initiatorType: 'fetch' } });
+    calls.push({ request: { request: '1' } });
+    // `restore` empties the calls of the mock, and its call to the browser is shown by its own name.
+    mock.restore();
+    target.commandStart('networkRemoveIntercept', [{ intercept: 'abc' }]);
+    target.commandEnd('networkRemoveIntercept', [{ intercept: 'abc' }], null, undefined);
+    const collected = target.drain();
+    expect(collected.requests?.map((entry) => [entry.url.split('/').pop(), entry.stubbed])).toEqual([
+      ['recommendations', true],
+      ['products', undefined],
+    ]);
+    expect(collected.steps.map((step) => [step.name, step.message])).toEqual([
+      ['mock', '**/api/recommendations'],
+      ['restore', 'mock'],
+    ]);
+  });
+
+  it('gives each step the URL of the tab or frame its command was called on', () => {
+    const target = new Collector();
+    target.navigated({ context: 'shop', url: 'https://shop.test/' });
+    target.navigated({ context: 'details', url: 'https://shop.test/details.html' });
+    target.frameCreated({ context: 'newsletter', parent: 'shop' });
+    const run = (name: string, context: string) => {
+      target.commandStart(name, []);
+      // What WebdriverIO asks the browser for names the context of the command.
+      target.commandStart('browsingContextLocateNodes', [{ context, locator: { type: 'css', value: 'h1' } }]);
+      target.commandEnd('browsingContextLocateNodes', [], [], undefined);
+      target.commandEnd(name, [], null, undefined);
+    };
+    run('$', 'details');
+    run('getText', 'shop');
+    // A frame is part of its tab.
+    run('click', 'newsletter');
+    run('$', 'details');
+    // The tab was closed: the next step is back in the one that is left, whatever it asks the browser.
+    target.contextClosed({ context: 'details' });
+    target.commandStart('pause', [10]);
+    target.commandEnd('pause', [10], null, undefined);
+    // An assertion reads its element in a context too.
+    target.assertionStart({ matcherName: 'toHaveText', expectedValue: 'Details' });
+    target.commandStart('scriptCallFunction', [{ target: { context: 'shop' } }]);
+    target.commandEnd('scriptCallFunction', [], null, undefined);
+    target.assertionEnd({ matcherName: 'toHaveText', result: { pass: true } });
+    expect(target.drain().steps.map((step) => [step.name, step.url])).toEqual([
+      ['$', 'https://shop.test/details.html'],
+      ['getText', 'https://shop.test/'],
+      ['click', 'https://shop.test/'],
+      ['$', 'https://shop.test/details.html'],
+      ['pause', 'https://shop.test/'],
+      ['expect', 'https://shop.test/'],
+    ]);
+  });
+
+  it('takes no failure picture of a test that left itself out', async () => {
+    let pictures = 0;
+    const browser = {
+      takeScreenshot: async () => {
+        pictures += 1;
+        return 'cG5n';
+      },
+    };
+    const service = new LumynService({ replay: false });
+    await service.before({}, [], browser);
+    await service.beforeTest();
+    await service.afterTest({}, {}, { passed: false, skipped: true });
+    expect(pictures).toBe(0);
+    await service.beforeTest();
+    await service.afterTest({}, {}, { passed: false });
+    expect(pictures).toBe(1);
     collector.drain();
   });
 

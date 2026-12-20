@@ -237,8 +237,12 @@ Paths are relative to the folder of the WebdriverIO config file.
 - A spec file whose worker crashed before it reported anything is listed with a note, so it is never just missing.
 - There is no trace: that is a file of Playwright, which WebdriverIO has no equal of. The replay and the timeline
   show what a trace is opened for. A video is recorded where the browser can (see [Video](#video)).
-- With several tabs open, each step shows the URL of the tab the test is working in (`switchWindow`,
-  `newWindow`).
+- With several tabs open, each step shows the URL of the tab its command was called on, and a step inside an
+  iframe shows the URL of its page. In a WebDriver BiDi session WebdriverIO 10 has no `switchWindow` or
+  `switchFrame`: a tab or a frame is an object with commands of its own (`browser.browsingContexts()`,
+  `page.frame('#newsletter')`), and the commands run on it are steps like any other.
+- The status of a request is kept even when the page leaves before the answer ends, and a request answered by a
+  mock stays marked after the test calls `restore()` on it.
 - A spec file that cannot be loaded (a failing import, a syntax error) is listed with a note. WebdriverIO prints the
   cause in its own output.
 - A multiremote session is reported without a browser name.

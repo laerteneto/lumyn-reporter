@@ -207,7 +207,9 @@ function fixedWait(step: LumynStep, framework: PracticeFramework): number | unde
 function stepTimeout(step: LumynStep, framework: PracticeFramework): number | undefined {
   if (framework === 'cypress') return CYPRESS_RETRYING.has(step.name) ? CYPRESS_TIMEOUT_MS : undefined;
   if (framework === 'webdriverio') {
-    return step.name === 'expect' || /^wait(?:For[A-Z]\w*|Until)$/.test(step.name) ? WEBDRIVERIO_TIMEOUT_MS : undefined;
+    // The adapter records the timeout each of these steps ran with (`waitforTimeout`, or the one given in the call).
+    const waits = step.name === 'expect' || /^wait(?:For[A-Z]\w*|Until)$/.test(step.name);
+    return waits ? (step.timeoutMs ?? WEBDRIVERIO_TIMEOUT_MS) : undefined;
   }
   return step.name === 'expect' ? PLAYWRIGHT_EXPECT_TIMEOUT_MS : undefined;
 }

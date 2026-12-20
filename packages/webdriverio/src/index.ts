@@ -7,7 +7,8 @@
  * generates the HTML report when it ends.
  */
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -48,6 +49,12 @@ export interface LumynWebdriverioOptions {
    */
   replay?: 'on-failure' | 'always' | false;
   /**
+   * A video of each attempt, kept for the ones that failed (`on-failure`) or for all (`always`). Default: `false`.
+   * It uses the screencast of WebDriver BiDi, which Firefox has and Chrome and Edge do not have yet: where the
+   * browser cannot record, the run goes on without videos and says so once.
+   */
+  video?: 'on-failure' | 'always' | false;
+  /**
    * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
    */
@@ -71,6 +78,7 @@ interface WdioConfig {
   rootDir?: string;
   capabilities?: unknown;
   reporters?: unknown[];
+  waitforTimeout?: unknown;
 }
 
 function adapterVersion(): string {
@@ -198,6 +206,12 @@ interface WdioBrowser {
   /** WebDriver BiDi `script.addPreloadScript`: a function the browser runs in every page of the contexts. */
   scriptAddPreloadScript?(params: { functionDeclaration: string; contexts?: string[] }): Promise<unknown>;
   getWindowHandle?(): Promise<string>;
+  /** WebDriver BiDi screencast: the browser records the tab into a file of `destinationFolder`. */
+  browsingContextStartScreencast?(params: {
+    context: string;
+    destinationFolder: string;
+  }): Promise<{ screencast: string; path: string }>;
+  browsingContextStopScreencast?(params: { screencast: string }): Promise<{ path?: string } | undefined>;
 }
 
 const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
@@ -211,6 +225,10 @@ const URL_EVENTS = ['browsingContext.load', 'browsingContext.fragmentNavigated',
 export default class LumynService {
   private readonly options: LumynWebdriverioOptions;
   private browser?: WdioBrowser;
+  /** The video being recorded, and the folder of this worker the browser writes it to. */
+  private screencast?: { id: string; path: string };
+  private videoDir?: string;
+  private videoUnavailable = false;
 
   constructor(options: LumynWebdriverioOptions = {}) {
     this.options = options ?? {};
@@ -218,6 +236,7 @@ export default class LumynService {
 
   // WebdriverIO starts the reporters of a worker right after this hook.
   beforeSession(config: WdioConfig, _capabilities: unknown, _specs: string[], cid: string): void {
+    if (typeof config.waitforTimeout === 'number') collector.waitTimeout = config.waitforTimeout;
     const reporters = (config.reporters ??= []);
     const registered = reporters.some((entry) => (Array.isArray(entry) ? entry[0] : entry) === LumynReporter);
     if (registered) return;
@@ -228,6 +247,7 @@ export default class LumynService {
       environment: this.options.environment,
       project: projectOf(config.capabilities, cid),
       replay: this.options.replay,
+      video: this.options.video,
     };
     reporters.push([LumynReporter, options]);
   }
@@ -329,6 +349,55 @@ export default class LumynService {
     }
   }
 
+  /** Starts the video of an attempt, where the browser can record one. */
+  private async startVideo(): Promise<void> {
+    const browser = this.browser;
+    if (!this.options.video || this.videoUnavailable || this.screencast) return;
+    if (!browser?.isBidi || !browser.browsingContextStartScreencast || !browser.getWindowHandle) return;
+    const muted = collector.muted;
+    collector.muted = true;
+    try {
+      this.videoDir ??= mkdtempSync(join(tmpdir(), 'lumyn-wdio-video-'));
+      const started = await browser.browsingContextStartScreencast({
+        context: await browser.getWindowHandle(),
+        destinationFolder: this.videoDir,
+      });
+      this.screencast = { id: started.screencast, path: started.path };
+    } catch (error) {
+      // Chrome and Edge answer "not implemented" today. Asked once, not before every test.
+      this.videoUnavailable = true;
+      const reason = String((error as { message?: unknown } | undefined)?.message ?? error).split('\n')[0];
+      console.warn(`[lumyn] This browser cannot record a video of the tests: ${reason}`);
+    } finally {
+      collector.muted = muted;
+    }
+  }
+
+  /** Ends the video and hands its file to the reporter, which keeps it or not once it knows how the attempt ended. */
+  private async stopVideo(): Promise<void> {
+    const video = this.screencast;
+    if (!video || !this.browser?.browsingContextStopScreencast) return;
+    this.screencast = undefined;
+    const muted = collector.muted;
+    collector.muted = true;
+    try {
+      const stopped = await this.browser.browsingContextStopScreencast({ screencast: video.id });
+      // A video nobody collected (the attempt before this one never reported) is replaced, and its file removed.
+      if (collector.video) rmSync(collector.video.path, { force: true });
+      collector.video = { path: stopped?.path ?? video.path };
+    } catch {
+      // The session is gone: there is no video of this attempt.
+    } finally {
+      collector.muted = muted;
+    }
+  }
+
+  /** An attempt is about to start: a fresh picture of the page for the replay, and its video. */
+  private async attemptStart(): Promise<void> {
+    await this.freshSnapshot();
+    await this.startVideo();
+  }
+
   /**
    * `browser.reloadSession()` starts a new browser session. The console and the requests keep coming, but the
    * scripts added to the page belong to the session that ended: the recorder is added again.
@@ -347,23 +416,41 @@ export default class LumynService {
   }
 
   // The tests are over: closing the session is not a step of the last one.
-  after(): void {
+  async after(): Promise<void> {
+    await this.stopVideo();
     collector.muted = true;
+    if (this.videoDir) rmSync(this.videoDir, { recursive: true, force: true });
   }
 
   async beforeHook(test?: { title?: string }, _context?: unknown, hookName?: string): Promise<void> {
-    await this.freshSnapshot();
-    collector.hook = hookLabel(hookName, test?.title);
+    const hook = hookLabel(hookName, test?.title);
+    // A `before` hook is where an attempt starts; an `after` hook runs when its video is already done.
+    if (hook?.startsWith('before')) await this.attemptStart();
+    else await this.freshSnapshot();
+    collector.hook = hook;
   }
 
   async beforeTest(): Promise<void> {
-    await this.freshSnapshot();
+    await this.attemptStart();
   }
 
   // A hook that fails stops its test before `afterTest`: the picture of that failure is taken here.
   async afterHook(_test?: unknown, _context?: unknown, result?: { passed?: boolean; error?: unknown }): Promise<void> {
-    if (result && (result.passed === false || result.error)) await this.failureScreenshot();
+    if (result && (result.passed === false || result.error)) {
+      await this.failureScreenshot();
+      await this.stopVideo();
+    }
     collector.hook = undefined;
+  }
+
+  // Cucumber has no `beforeTest`/`afterTest`: a scenario is what starts and ends an attempt there.
+  async beforeScenario(): Promise<void> {
+    await this.attemptStart();
+  }
+
+  async afterScenario(_world?: unknown, result?: { passed?: boolean }): Promise<void> {
+    if (result?.passed === false) await this.failureScreenshot();
+    await this.stopVideo();
   }
 
   beforeCommand(name: string, args: unknown[]): void {
@@ -385,6 +472,7 @@ export default class LumynService {
   // WebdriverIO waits for this hook before it reports the result, so the screenshot reaches the failed attempt.
   async afterTest(_test: unknown, _context: unknown, result?: { passed?: boolean }): Promise<void> {
     if (result?.passed === false) await this.failureScreenshot();
+    await this.stopVideo();
   }
 
   private async failureScreenshot(): Promise<void> {

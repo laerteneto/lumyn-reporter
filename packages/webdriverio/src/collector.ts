@@ -29,6 +29,8 @@ export interface Collected {
   recording?: Recording;
   /** Files the test attached with `lumyn.attachFile`. */
   files: PendingFile[];
+  /** The video of the attempt that just ended, when the service recorded one. */
+  video?: { path: string };
 }
 
 /** A file of the test's machine to copy into the report. */
@@ -63,6 +65,8 @@ export interface BidiNetworkEvent {
 export interface AssertionInfo {
   matcherName?: string;
   expectedValue?: unknown;
+  /** The options the matcher ran with: `wait` is how long it keeps trying. */
+  options?: { wait?: unknown };
   result?: { pass?: boolean; message?: string | (() => string) };
 }
 
@@ -97,6 +101,20 @@ function describe(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+/** Commands that move the test to another tab. */
+const TAB_COMMANDS = new Set(['switchWindow', 'switchToWindow', 'newWindow']);
+/** Commands that wait for something until a timeout: `waitForDisplayed`, `waitUntil`… */
+const WAITS = /^wait(?:For[A-Z]\w*|Until)$/;
+
+/** The `timeout` given in the call of a wait (`waitForExist({ timeout: 1000 })`), if any. */
+function timeoutIn(args: unknown): number | undefined {
+  for (const value of Array.isArray(args) ? args : []) {
+    const timeout = (value as { timeout?: unknown } | null)?.timeout;
+    if (typeof timeout === 'number' && timeout > 0) return timeout;
+  }
+  return undefined;
 }
 
 const shorten = (text: string, max = MAX_MESSAGE) => (text.length > max ? `${text.slice(0, max)}…` : text);
@@ -185,6 +203,13 @@ export class Collector {
   hook?: string;
   /** The URL of the page of the test, when the browser tells (see `navigated`). */
   private url?: string;
+  /** The last URL of each tab, and the tab the test switched to, when it did. */
+  private readonly urls = new Map<string, string>();
+  private activeTab?: string;
+  /** `waitforTimeout` of the WebdriverIO config: how long a wait or an assertion keeps trying by default. */
+  waitTimeout?: number;
+  /** The video of the attempt that just ended, set by the service. */
+  video?: { path: string };
   /** Frames of a page: their navigations are not the page's. */
   private readonly frames = new Set<string>();
   /** While true, commands are not recorded (the adapter's own calls to the browser). */
@@ -218,6 +243,7 @@ export class Collector {
       return;
     }
     entry.step = this.step(name, describeArgs(args), ELEMENT_COMMANDS.has(name) ? 'child' : 'parent');
+    if (WAITS.test(name)) entry.step.timeoutMs = timeoutIn(args) ?? this.waitTimeout;
   }
 
   commandEnd(name: string, args: unknown, result: unknown, error: unknown): void {
@@ -235,6 +261,7 @@ export class Collector {
     step.state = error ? 'failed' : 'passed';
     if (error) step.error = shorten(String((error as { message?: unknown }).message ?? error));
     else if (name === 'mock') this.mockCreated(result);
+    else if (TAB_COMMANDS.has(name)) this.tabSwitched(name, args, result);
     else this.ownScreenshot(name, args, result);
   }
 
@@ -256,13 +283,36 @@ export class Collector {
   /** The page went to another URL: a load, a change of `#fragment` or of the history (`pushState`). */
   navigated(event: { context?: string; url?: string } = {}): void {
     if (!event.url || (event.context && this.frames.has(event.context))) return;
-    this.url = shorten(event.url, MAX_URL);
+    const url = shorten(event.url, MAX_URL);
+    if (event.context) this.urls.set(event.context, url);
+    // With several tabs open, the steps show the URL of the one the test is working in.
+    if (!this.activeTab || !event.context || event.context === this.activeTab) this.url = url;
+  }
+
+  /** The test moved to another tab (`switchWindow`, `newWindow`): its URL is the one the steps show from now on. */
+  private tabSwitched(name: string, args: unknown, result: unknown): void {
+    const handle =
+      name === 'switchWindow' || name === 'switchToWindow'
+        ? typeof result === 'string'
+          ? result
+          : Array.isArray(args) && name === 'switchToWindow'
+            ? args[0]
+            : undefined
+        : name === 'newWindow'
+          ? (result as { handle?: unknown } | null)?.handle
+          : undefined;
+    if (typeof handle !== 'string' || !handle) return;
+    this.activeTab = handle;
+    this.url = this.urls.get(handle) ?? this.url;
   }
 
   assertionStart(info: AssertionInfo = {}): void {
     if (this.muted || this.assertion) return;
     const expected = info.expectedValue === undefined ? '' : ` ${describe(info.expectedValue)}`;
-    this.assertion = { step: this.step('expect', shorten(`${info.matcherName ?? 'assertion'}${expected}`), 'child') };
+    const step = this.step('expect', shorten(`${info.matcherName ?? 'assertion'}${expected}`), 'child');
+    const wait = info.options?.wait;
+    step.timeoutMs = typeof wait === 'number' && wait > 0 ? wait : this.waitTimeout;
+    this.assertion = { step };
   }
 
   assertionEnd(info: AssertionInfo = {}): void {
@@ -426,8 +476,10 @@ export class Collector {
       events: this.events,
       screenshots: this.screenshots,
       files: this.files,
+      video: this.video,
     };
     this.files = [];
+    this.video = undefined;
     if (this.capturing) {
       // A request still waiting for its answer stays in the list it is in: the answer completes it there.
       collected.console = this.consoleEntries;

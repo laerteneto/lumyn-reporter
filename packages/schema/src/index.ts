@@ -61,6 +61,8 @@ export interface LumynStep {
   durationMs?: number;
   /** URL of the application when the step ran. */
   url?: string;
+  /** How long the step was allowed to wait, in ms, when the adapter knows it (the timeout it ran with). */
+  timeoutMs?: number;
   error?: string;
 }
 

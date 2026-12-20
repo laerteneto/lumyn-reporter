@@ -176,7 +176,7 @@ describe('@lumyn/webdriverio collector', () => {
     expect(shots).toEqual([]);
     // And what it runs to close the session, after the last test.
     const closing = new LumynService();
-    closing.after();
+    await closing.after();
     command(collector, 'deleteSession', []);
     expect(collector.drain().steps).toEqual([]);
     collector.muted = false;

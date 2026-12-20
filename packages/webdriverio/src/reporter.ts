@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +40,8 @@ export interface LumynReporterOptions {
   project?: string;
   /** Which attempts keep the recording of the page: the failed ones (default), all, or none. */
   replay?: 'on-failure' | 'always' | false;
+  /** Which attempts keep their video, where the browser records one: the failed ones, all, or none (default). */
+  video?: 'on-failure' | 'always' | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -123,13 +125,21 @@ export function projectFrame(
  */
 export function parseWdioError(error: unknown, specPath: string, rootDir: string): LumynError {
   const raw = (error ?? {}) as { name?: string; message?: string; stack?: string };
-  const message = stripAnsi(String(raw.message ?? error ?? '')).trim();
+  const name = raw.name || 'Error';
+  let message = stripAnsi(String(raw.message ?? error ?? '')).trim();
+  // Jasmine starts the message with the name of the error (`Error: element wasn't found`): once is enough.
+  if (message.startsWith(`${name}: `)) message = message.slice(name.length + 2);
   const stack = raw.stack ? stripAnsi(raw.stack) : undefined;
+  // Cucumber keeps only the first line of the message of a failed step; the stack still starts with all of it
+  // (the expected and the received values of an assertion).
+  const head = (stack ?? '').split(/\n\s+at /)[0].trim();
+  const whole = head.startsWith(`${name}: `) ? head.slice(name.length + 2) : head;
+  if (message && whole.length > message.length && whole.startsWith(message)) message = whole;
   const frame = projectFrame(stack, rootDir);
   const inSpec = frame ? undefined : locationInStack(stack, specPath);
   const place = frame ?? (inSpec && { file: specPath, ...inSpec });
   return {
-    name: raw.name || 'Error',
+    name,
     message: truncate(message),
     stack: stack ? truncate(stack) : undefined,
     codeFrame: place ? codeFrameFromSource(place.file, place.line, place.column, { rootDir }) : undefined,
@@ -169,6 +179,25 @@ export function lineOfTitle(source: string, title: string, occurrence = 0): numb
   const candidates = declared.length > 0 ? declared : found;
   const index = candidates[Math.min(occurrence, candidates.length - 1)];
   return index === undefined ? undefined : index + 1;
+}
+
+/** The line of a scenario in a feature file: `Scenario: <title>`, also as `Example:` or `Scenario Outline:`. */
+export function lineOfScenario(source: string, title: string): number | undefined {
+  if (!title) return undefined;
+  const index = source
+    .split('\n')
+    .findIndex(
+      (line) => /^\s*(?:Scenario(?: Outline| Template)?|Example)\s*:/.test(line) && line.trim().endsWith(title),
+    );
+  return index === -1 ? undefined : index + 1;
+}
+
+/** Cucumber tags as WebdriverIO gives them (`@smoke`, or `{ name: '@smoke' }`), without the `@`. */
+function tagNames(tags: unknown): string[] {
+  return (Array.isArray(tags) ? tags : [])
+    .map((tag) => String((tag as { name?: unknown } | null)?.name ?? tag ?? ''))
+    .map((tag) => tag.replace(/^@/, ''))
+    .filter(Boolean);
 }
 
 /** Numbers the attempts in place: the reporter still adds to the last one after the test is recorded. */
@@ -264,6 +293,24 @@ export class LumynReporter extends WDIOReporter {
   private readonly titles = new Map<string, number>();
   private relativePath = '';
   private startedAt = Date.now();
+  /**
+   * Cucumber: WebdriverIO reports a scenario as a suite and each Gherkin step as a test. Here the scenario is the
+   * test and its Gherkin steps are steps, with the commands they ran inside them.
+   */
+  private cucumber = false;
+  private featureTags: string[] = [];
+  private gherkinSteps = 0;
+  private scenario?: {
+    id: string;
+    title: string;
+    titlePath: string[];
+    tags: string[];
+    startedAt: number;
+    failed: boolean;
+    ran: boolean;
+    error?: unknown;
+    step?: string;
+  };
 
   constructor(options: LumynReporterOptions & ConstructorParameters<typeof WDIOReporter>[0] = {}) {
     // This reporter prints nothing. With these two, the base class opens no log file of its own for it (it would
@@ -290,12 +337,13 @@ export class LumynReporter extends WDIOReporter {
   private flush(): void {
     if (!this.open) return;
     const { id, attempt } = this.open;
-    const { steps, events, screenshots, console: entries, requests, recording, files } = collector.drain();
+    const { steps, events, screenshots, console: entries, requests, recording, files, video } = collector.drain();
     // A step still running when the attempt ended (a command cut by the timeout of the test, a `lumyn.step` that
     // never returned) ends as the attempt did. Left as it was, the step that explains a timeout would not look failed.
     const end = attempt.startedAt + attempt.durationMs;
     for (const step of steps) {
-      if (step.state !== 'pending') continue;
+      // (A Gherkin step that was skipped ended, with no time: it stays as it is.)
+      if (step.state !== 'pending' || step.durationMs !== undefined) continue;
       step.state = attempt.status === 'failed' ? 'failed' : 'passed';
       step.durationMs ??= Math.max(0, end - step.startedAt);
     }
@@ -310,6 +358,7 @@ export class LumynReporter extends WDIOReporter {
     if (copied.length > 0) attempt.attachments = [...(attempt.attachments ?? []), ...copied];
     const keep = this.settings.replay === 'always' || attempt.status === 'failed';
     if (recording && keep && this.settings.replay !== false) attempt.replay ??= this.storeReplay(recording);
+    if (video) this.storeVideo(video.path, attempt);
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
     if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
     for (const shot of screenshots) {
@@ -356,7 +405,8 @@ export class LumynReporter extends WDIOReporter {
     return { ...parsed, message: `${parsed.message}\n\n${duringHook(stop.hook)}` };
   }
 
-  private lineOf(title: string): number | undefined {
+  /** The text of the spec file, or nothing when it cannot be read. */
+  private source(): string {
     if (this.specSource === undefined) {
       try {
         this.specSource = readFileSync(this.specPath, 'utf8');
@@ -364,9 +414,136 @@ export class LumynReporter extends WDIOReporter {
         this.specSource = '';
       }
     }
+    return this.specSource;
+  }
+
+  private lineOf(title: string): number | undefined {
     const occurrence = this.titles.get(title) ?? 0;
     this.titles.set(title, occurrence + 1);
-    return lineOfTitle(this.specSource, title, occurrence);
+    return lineOfTitle(this.source(), title, occurrence);
+  }
+
+  /** Keeps the video of an attempt as an attachment when the option says so, and removes the file it came from. */
+  private storeVideo(path: string, attempt?: LumynAttempt): void {
+    try {
+      const keep =
+        this.settings.video === 'always' || (this.settings.video === 'on-failure' && attempt?.status === 'failed');
+      const stored =
+        attempt && keep && this.writer.copyAttachment(path, this.scope, { name: 'video', contentType: 'video/webm' });
+      if (attempt && stored) attempt.attachments = [...(attempt.attachments ?? []), stored];
+    } catch (error) {
+      console.warn('[lumyn] Could not save a video:', error);
+    }
+    // The browser wrote it to a folder of the adapter: once copied, or not wanted, it is only taking space.
+    rmSync(path, { force: true });
+  }
+
+  /** What the collector gathered belongs to no attempt (a scenario with no step that ran): it is let go. */
+  private discard(): void {
+    const { video } = collector.drain();
+    if (video) this.storeVideo(video.path);
+  }
+
+  private beginScenario(suite: SuiteStats): void {
+    const occurrence = this.titles.get(suite.title) ?? 0;
+    this.titles.set(suite.title, occurrence + 1);
+    const titlePath = this.titlePath(suite.title);
+    this.scenario = {
+      // The rows of a scenario outline can end up with the same title: each one is still its own test.
+      id: stableId(this.relativePath, this.scope, ...titlePath, ...(occurrence > 0 ? [String(occurrence)] : [])),
+      title: suite.title,
+      titlePath,
+      tags: [...new Set([...this.featureTags, ...tagNames(suite.tags), ...extractTags(...titlePath)])],
+      startedAt: Date.now(),
+      failed: false,
+      ran: false,
+    };
+  }
+
+  /** A Gherkin step started: it becomes a step that holds the commands it runs. */
+  private gherkinStart(test: TestStats): void {
+    if (!this.scenario) return;
+    const id = `gherkin-${this.gherkinSteps++}`;
+    this.scenario.step = id;
+    collector.runtime({
+      type: 'step:start',
+      step: { id, name: 'step', message: test.title, state: 'pending', kind: 'parent', startedAt: Date.now() },
+    });
+  }
+
+  private gherkinEnd(test: TestStats, state: 'passed' | 'failed' | 'pending'): void {
+    const scenario = this.scenario;
+    if (!scenario) return;
+    // WebdriverIO reports a step it skipped without starting it first in some versions: start it here then.
+    if (!scenario.step) this.gherkinStart(test);
+    const error = test.error ?? test.errors?.[0];
+    if (state === 'failed') {
+      scenario.failed = true;
+      scenario.error ??= error ?? new Error(`The step "${test.title}" failed`);
+    }
+    if (state !== 'pending') scenario.ran = true;
+    collector.runtime({
+      type: 'step:end',
+      id: scenario.step ?? '',
+      state,
+      durationMs: state === 'pending' ? 0 : (test.duration ?? 0),
+      error:
+        state === 'failed'
+          ? String((error as { message?: unknown } | undefined)?.message ?? '').split('\n')[0]
+          : undefined,
+    });
+    scenario.step = undefined;
+  }
+
+  /** The attempt of the scenario that just ended, with what the collector gathered while it ran. */
+  private scenarioAttempt(status: LumynStatus): LumynAttempt {
+    const scenario = this.scenario!;
+    const attempt: LumynAttempt = {
+      index: 0,
+      status,
+      startedAt: scenario.startedAt,
+      durationMs: Math.max(0, Date.now() - scenario.startedAt),
+      error: status === 'failed' && scenario.error ? this.errorOf(scenario.error) : undefined,
+      steps: [],
+      screenshots: [],
+    };
+    this.open = { id: scenario.id, attempt };
+    this.flush();
+    this.open = undefined;
+    return attempt;
+  }
+
+  /** Cucumber runs the scenario again (`retry`): what ran so far is a failed attempt of it. */
+  private retryScenario(): void {
+    const scenario = this.scenario;
+    if (!scenario) return;
+    this.retried.set(scenario.id, [...(this.retried.get(scenario.id) ?? []), this.scenarioAttempt('failed')]);
+    Object.assign(scenario, { startedAt: Date.now(), failed: false, ran: false, error: undefined, step: undefined });
+  }
+
+  private endScenario(): void {
+    const scenario = this.scenario;
+    if (!scenario) return;
+    const status: LumynStatus = scenario.failed ? 'failed' : scenario.ran ? 'passed' : 'pending';
+    const earlier = this.retried.get(scenario.id) ?? [];
+    this.retried.delete(scenario.id);
+    // A scenario with no step that ran (all skipped, or none written) has no attempt of its own.
+    const last = status === 'pending' ? [] : [this.scenarioAttempt(status)];
+    if (status === 'pending') this.discard();
+    const attempts = reindex([...earlier, ...last]);
+    this.results.set(scenario.id, {
+      id: scenario.id,
+      title: scenario.title,
+      titlePath: scenario.titlePath,
+      fullTitle: scenario.titlePath.join(' › '),
+      status,
+      flaky: status === 'passed' && attempts.length > 1,
+      durationMs: attempts.reduce((sum, attempt) => sum + attempt.durationMs, 0),
+      tags: scenario.tags,
+      attempts,
+      location: { file: this.relativePath, line: lineOfScenario(this.source(), scenario.title) },
+    });
+    this.scenario = undefined;
   }
 
   private attempt(test: TestStats, status: LumynStatus): LumynAttempt {
@@ -411,6 +588,7 @@ export class LumynReporter extends WDIOReporter {
     this.specPath = spec.startsWith('file://') ? fileURLToPath(spec) : spec;
     this.relativePath = toPosix(relative(this.rootDir, this.specPath));
     this.startedAt = Date.now();
+    this.cucumber = (runner.config as { framework?: unknown } | undefined)?.framework === 'cucumber';
   }
 
   onSuiteStart(suite: SuiteStats): void {
@@ -418,15 +596,26 @@ export class LumynReporter extends WDIOReporter {
     // What comes next is not of the last test anymore: the `before` hook of this suite runs now, and its steps
     // wait in the collector for the first test of the suite.
     this.open = undefined;
+    if (this.cucumber && suite.type === 'scenario') return this.beginScenario(suite);
+    if (this.cucumber) this.featureTags = tagNames(suite.tags);
     this.suitePath.push(suite.title);
   }
 
   onSuiteEnd(): void {
+    if (this.scenario) return this.endScenario();
     this.flush();
     this.suitePath.pop();
   }
 
-  onTestStart(): void {
+  onSuiteRetry(): void {
+    this.retryScenario();
+  }
+
+  onTestStart(test?: TestStats): void {
+    if (this.scenario) {
+      if (test) this.gherkinStart(test);
+      return;
+    }
     this.flush();
   }
 
@@ -437,26 +626,31 @@ export class LumynReporter extends WDIOReporter {
   }
 
   onTestRetry(test: TestStats): void {
+    if (this.scenario) return this.gherkinEnd(test, 'failed');
     if (this.stoppedByHook(test)) return;
     const id = this.idOf(test.title);
     this.retried.set(id, [...(this.retried.get(id) ?? []), this.attempt(test, 'failed')]);
   }
 
   onTestPass(test: TestStats): void {
+    if (this.scenario) return this.gherkinEnd(test, 'passed');
     this.finish(test, 'passed');
   }
 
   onTestFail(test: TestStats): void {
+    if (this.scenario) return this.gherkinEnd(test, 'failed');
     // WebdriverIO fails the tests a hook stopped. They did not run: the failure belongs to the test of the hook.
     this.finish(test, this.stoppedByHook(test) ? 'skipped' : 'failed');
   }
 
   // `it.skip`, a test inside `describe.skip` and a test without a body: left out on purpose.
   onTestSkip(test: TestStats): void {
+    if (this.scenario) return this.gherkinEnd(test, 'pending');
     this.finish(test, 'pending');
   }
 
   onTestPending(test: TestStats): void {
+    if (this.scenario) return this.gherkinEnd(test, 'pending');
     this.finish(test, 'pending');
   }
 

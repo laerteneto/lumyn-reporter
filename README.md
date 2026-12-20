@@ -213,23 +213,25 @@ and the `lumyn` CLI.
 
 ## Repository layout
 
-| Folder                                                   | Published as                          | What it is                                                   |
-| -------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
-| [`packages/lumyn`](packages/lumyn)                       | `@lumyn/core`                         | Core: results format, report generator, report UI and CLI    |
-| [`packages/cypress`](packages/cypress)                   | `@lumyn/cypress`                      | Cypress 16+ adapter (plugin and support file)                |
-| [`packages/playwright`](packages/playwright)             | `@lumyn/playwright`                   | Playwright adapter (reporter)                                |
-| [`packages/webdriverio`](packages/webdriverio)           | `@lumyn/webdriverio`                  | WebdriverIO 10+ adapter (service, reporter and optional API) |
-| [`packages/jest`](packages/jest)                         | `@lumyn/jest`                         | Jest adapter (reporter and optional API)                     |
-| [`packages/vitest`](packages/vitest)                     | `@lumyn/vitest`                       | Vitest adapter (reporter and optional API)                   |
-| [`packages/schema`](packages/schema)                     | not published (part of `@lumyn/core`) | Types of the results format, shared by every adapter         |
-| [`packages/report`](packages/report)                     | not published (part of `@lumyn/core`) | React UI, built into one self-contained HTML file            |
-| [`examples/shop-app`](examples/shop-app)                 |                                       | Small web shop used by the browser demos                     |
-| [`examples/cypress-demo`](examples/cypress-demo)         |                                       | Cypress tests that pass, fail, are flaky or skipped          |
-| [`examples/playwright-demo`](examples/playwright-demo)   |                                       | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
-| [`examples/webdriverio-demo`](examples/webdriverio-demo) |                                       | The same scenarios in WebdriverIO (Chrome, Edge, Firefox)    |
-| [`examples/unit-shop`](examples/unit-shop)               |                                       | Cart logic (with bugs on purpose) for the unit-test demos    |
-| [`examples/jest-demo`](examples/jest-demo)               |                                       | Jest demo with TypeScript and JavaScript tests               |
-| [`examples/vitest-demo`](examples/vitest-demo)           |                                       | Vitest demo with TypeScript and JavaScript tests             |
+| Folder                                                                     | Published as                          | What it is                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| [`packages/lumyn`](packages/lumyn)                                         | `@lumyn/core`                         | Core: results format, report generator, report UI and CLI    |
+| [`packages/cypress`](packages/cypress)                                     | `@lumyn/cypress`                      | Cypress 16+ adapter (plugin and support file)                |
+| [`packages/playwright`](packages/playwright)                               | `@lumyn/playwright`                   | Playwright adapter (reporter)                                |
+| [`packages/webdriverio`](packages/webdriverio)                             | `@lumyn/webdriverio`                  | WebdriverIO 10+ adapter (service, reporter and optional API) |
+| [`packages/jest`](packages/jest)                                           | `@lumyn/jest`                         | Jest adapter (reporter and optional API)                     |
+| [`packages/vitest`](packages/vitest)                                       | `@lumyn/vitest`                       | Vitest adapter (reporter and optional API)                   |
+| [`packages/schema`](packages/schema)                                       | not published (part of `@lumyn/core`) | Types of the results format, shared by every adapter         |
+| [`packages/report`](packages/report)                                       | not published (part of `@lumyn/core`) | React UI, built into one self-contained HTML file            |
+| [`examples/shop-app`](examples/shop-app)                                   |                                       | Small web shop used by the browser demos                     |
+| [`examples/cypress-demo`](examples/cypress-demo)                           |                                       | Cypress tests that pass, fail, are flaky or skipped          |
+| [`examples/playwright-demo`](examples/playwright-demo)                     |                                       | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
+| [`examples/webdriverio-demo`](examples/webdriverio-demo)                   |                                       | The same scenarios in WebdriverIO (Chrome, Edge, Firefox)    |
+| [`examples/webdriverio-jasmine-demo`](examples/webdriverio-jasmine-demo)   |                                       | WebdriverIO with the Jasmine framework                       |
+| [`examples/webdriverio-cucumber-demo`](examples/webdriverio-cucumber-demo) |                                       | WebdriverIO with Cucumber: scenarios as tests                |
+| [`examples/unit-shop`](examples/unit-shop)                                 |                                       | Cart logic (with bugs on purpose) for the unit-test demos    |
+| [`examples/jest-demo`](examples/jest-demo)                                 |                                       | Jest demo with TypeScript and JavaScript tests               |
+| [`examples/vitest-demo`](examples/vitest-demo)                             |                                       | Vitest demo with TypeScript and JavaScript tests             |
 
 ## Development
 
@@ -258,7 +260,7 @@ pnpm dev:report         # report UI with hot reload, using packages/report/dev/s
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) first runs the checks above and validates the commit
 messages. Then it runs the Cypress demo on Chrome, Edge, Firefox and WebKit, the Playwright demo on
-Chromium, Firefox and WebKit, the WebdriverIO demo on Chrome, Firefox and Edge, and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
+Chromium, Firefox and WebKit, the WebdriverIO demo on Chrome, Firefox and Edge (and two small ones with Jasmine and Cucumber), and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
 report is verified, a generated report is opened from disk in the three browser engines, and a merged report of all
 the demos is kept as a build artifact. When a push or pull request only changes documentation (Markdown files,
 licenses, issue templates), the demos are skipped and only the checks and the commit messages run.

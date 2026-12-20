@@ -208,6 +208,19 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   service's `onReload` adds the recorder again. The code frame comes from the first stack frame inside the
   project (page objects). Mocha gives no line for a test, so `lineOfTitle` looks for it in the text of the file.
   Safari needs "Allow remote automation" turned on by the user, so it was never run.
+- **WebdriverIO frameworks.** Jasmine sends the same events as Mocha (it repeats the name of the error in the
+  message, which `parseWdioError` drops). Cucumber reports a scenario as a suite (`suite.type === 'scenario'`)
+  and each Gherkin step as a test, with `onSuiteRetry` when `cucumberOpts.retry` runs the scenario again: the
+  reporter makes the scenario the test and turns the step events into group steps of the collector. Cucumber
+  has no `beforeTest`/`afterTest`, so the service starts and ends an attempt in `beforeScenario` and
+  `afterScenario`. It also cuts the message of a failed step to its first line; the stack still starts with
+  the whole text. WebdriverIO's own per-test retries for Jasmine (`it(name, fn, timeout, retries)`) did not
+  reach the reporter in a run, so the Jasmine demo has no flaky test.
+- **WebdriverIO video**: `browsingContext.startScreencast` of WebDriver BiDi, one file per attempt in a folder
+  of the worker, stopped in `afterTest` (before the result) and kept or dropped by the reporter. Firefox 162
+  records; Chrome and Edge 159 answer "not implemented", which turns the video off for the session with one
+  warning. Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
+  `waitforTimeout`), which the `near-timeout` rule uses instead of a fixed value.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.
   The same goes for one framework in several browsers (Cypress on Chrome and Firefox): the spec id has no browser,

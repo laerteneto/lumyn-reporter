@@ -143,10 +143,12 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     what the Cypress and Playwright adapters cover (steps, metadata API, screenshots, console, requests,
     replay, practices, categories, likely causes). Before its first release: the user publishes the first
     version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
-    goes into the pack list of `release.yml`; release-please already keeps its version in sync. Not covered:
-    Safari, Jasmine, Cucumber, Appium, multiremote. How it is built and its pitfalls are in
+    goes into the pack list of `release.yml`; release-please already keeps its version in sync. It runs with Mocha, Jasmine and
+    Cucumber (a scenario is a test). Not covered: Safari (the user has to turn on "Allow remote automation" in
+    Safari, so it was never run), a video on Chrome and Edge (no BiDi screencast there yet), Appium,
+    multiremote. How it is built and its pitfalls are in
     [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
-  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 286 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 298 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
@@ -155,7 +157,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     the page: with a plain effect a key pressed right after the first paint was lost (a WebKit test in CI lost one).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
     Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; WebdriverIO on Chrome, Firefox and Edge
-    (`LUMYN_DEMO_BROWSER`); Jest; Vitest.
+    (`LUMYN_DEMO_BROWSER`), plus `webdriverio-jasmine-demo` and `webdriverio-cucumber-demo` on Chrome; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
     of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,

@@ -132,6 +132,33 @@ recorded (a window opened with `browser.newWindow()` is not; after `browser.relo
 recorded again), and a page with a Content Security Policy that
 blocks scripts from the browser's automation may not be recorded.
 
+## Video
+
+```js
+services: [['@lumyn/webdriverio', { video: 'on-failure' }]], // or 'always'
+```
+
+With `video`, each attempt is recorded and the report plays the video of the ones that failed (or of all, with
+`'always'`). It is off by default.
+
+The video is made by the browser, through the screencast of WebDriver BiDi. **Today Firefox records and Chrome and
+Edge do not**: they answer that the command is not implemented. Where the browser cannot record, the run goes on
+without videos and says so once. The replay works in the three browsers and shows the same moments, so it is the
+part to rely on; to add the video of another recorder, attach its file with `lumyn.attachFile`.
+
+## Mocha, Jasmine and Cucumber
+
+The adapter needs no setting for the framework. With Mocha and Jasmine a test of the report is an `it`. Mocha's
+retries (`mochaOpts.retries`, `this.retries()`) show up as attempts; Jasmine has no retries of its own, so a flaky
+test shows up there with `specFileRetries`.
+
+With Cucumber a test of the report is a **scenario**, and its Gherkin steps are the steps: each one holds the
+commands it ran, the step that failed is marked, and the ones skipped after it are shown as not run. Tags of the
+feature and of the scenario (`@smoke`) become tags of the test. `cucumberOpts.retry` shows up as attempts. A step
+with no definition fails its scenario with Cucumber's own message. Call `lumyn.meta`, `lumyn.step` and
+`lumyn.attach` from your step definitions. The rows of a scenario outline have no line in the report, since their
+titles are built at run time.
+
 ## Options
 
 | Option                | Default                               | What it does                                                                                                                                                                     |
@@ -144,6 +171,7 @@ blocks scripts from the browser's automation may not be recorded.
 | `environment`         |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
 | `screenshotOnFailure` | `true`                                | Takes a screenshot of the page when a test fails, one per failed attempt                                                                                                         |
 | `replay`              | `'on-failure'`                        | Which attempts keep the recording of the page: `'on-failure'`, `'always'` or `false`                                                                                             |
+| `video`               | `false`                               | A video of each attempt, kept for the failed ones (`'on-failure'`) or all (`'always'`). Firefox only today, see [Video](#video)                                                  |
 | `history`             | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
 | `gates`               | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
 | `quarantine`          | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |
@@ -154,7 +182,8 @@ Paths are relative to the folder of the WebdriverIO config file.
 
 - Requires WebdriverIO 10 or later and Node 22 or later. WebdriverIO itself asks for a recent release of each Node
   line (22.23.4, 24.22.1 or 26.12.1 at the time of writing).
-- Tested with the Mocha framework. Jasmine and Cucumber are not tested yet.
+- Works with the three frameworks of WebdriverIO: Mocha, Jasmine and Cucumber (see
+  [Mocha, Jasmine and Cucumber](#mocha-jasmine-and-cucumber)).
 - `it.skip`, a test inside `describe.skip` and a test without a body are shown as left out on purpose.
 - A failing `before` or `beforeEach` hook fails the test it ran for, with the error of the hook, and the tests it
   stopped are shown as not run, each naming the test that stopped it. (WebdriverIO's own reporters show all of them
@@ -169,7 +198,10 @@ Paths are relative to the folder of the WebdriverIO config file.
 - A step still running when its test ends (a command cut by the timeout of the test) is shown as failed or passed
   like the attempt.
 - A spec file whose worker crashed before it reported anything is listed with a note, so it is never just missing.
-- There is no video and no trace: WebdriverIO records neither for a web session. The replay shows the page instead.
+- There is no trace: that is a file of Playwright, which WebdriverIO has no equal of. The replay and the timeline
+  show what a trace is opened for. A video is recorded where the browser can (see [Video](#video)).
+- With several tabs open, each step shows the URL of the tab the test is working in (`switchWindow`,
+  `newWindow`).
 - A spec file that cannot be loaded (a failing import, a syntax error) is listed with a note. WebdriverIO prints the
   cause in its own output.
 - A multiremote session is reported without a browser name.

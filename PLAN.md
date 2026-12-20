@@ -363,13 +363,16 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   quarantine (`lumyn.quarantine.json`). Notifications and failure triage left this phase and have no date.
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
-- **Phase 6: WebdriverIO built (Dec 2026), not released yet.** `@lumyn/webdriverio` (WebdriverIO 10+, Mocha) was
+- **Phase 6: WebdriverIO built (Dec 2026), not released yet.** `@lumyn/webdriverio` (WebdriverIO 10+, with Mocha, Jasmine or Cucumber) was
   picked by the user after the launch, without a request from users: steps from the commands of the test, the
   `lumyn.meta / step / attach` API, a screenshot per failure, the console and the requests, the replay, and the
   rules of the core (practices, categories, likely causes), with unit tests, a demo checked on Chrome, Edge and
   Firefox and a CI job. Left before its first release: the first publish on npm by hand (trusted publishing
-  needs the package to exist), then the package in the release workflow. Not covered: Safari, Jasmine,
-  Cucumber, Appium and multiremote sessions. The other adapters wait for what users ask for (see Future roadmap).
+  needs the package to exist), then the package in the release workflow. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
+  the gaps were closed (tests stopped by a hook, step URLs, stubbed answers, file attachments, code frames in
+  page objects, a video where the browser records one). Not covered: Safari (it needs "Allow remote automation"
+  turned on in Safari and a macOS runner), a video on Chrome and Edge (their WebDriver BiDi has no screencast
+  yet), Appium and multiremote sessions. The other adapters wait for what users ask for (see Future roadmap).
 - **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
   browser tests of the report's controls and the last read of the READMEs followed.
 - **Launch: done (Dec 2026), with 0.11.1.**
@@ -399,8 +402,8 @@ Cypress, Playwright, WebdriverIO, Jest and Vitest cover most JavaScript test sui
 adapter on top of the `@lumyn/core` API, like the five that exist, but it also needs its own demo, a CI job and real
 tests on that framework before it is called supported. Candidates, in no order:
 
-- More of WebdriverIO: Safari (a macOS runner in CI), the Jasmine and Cucumber frameworks, mobile apps through
-  Appium and multiremote sessions. The adapter built in Dec 2026 covers Mocha on Chrome, Edge and Firefox.
+- More of WebdriverIO: Safari (a macOS runner in CI), mobile apps through Appium and multiremote sessions. The
+  adapter built in Dec 2026 covers Mocha, Jasmine and Cucumber on Chrome, Edge and Firefox.
 - Mocha: the classic test runner for Node and the browser, still common in older projects and in libraries.
 - Cucumber.js: tests written in Gherkin (`Given / When / Then`), where each scenario and step would show up in the
   report with its business wording. Related to the Gherkin integration below.
@@ -500,8 +503,8 @@ These were discussed and set aside on purpose. Bring one back only if real use a
 
 - **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
   `experimentalWebKitSupport` plus `playwright-webkit`).
-- **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, WebdriverIO 10+ (with Mocha;
-  on Chrome, Edge and Firefox), Jest 29+, Vitest 5+. CI runs
+- **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, WebdriverIO 10+ (with Mocha, Jasmine or
+  Cucumber; on Chrome, Edge and Firefox), Jest 29+, Vitest 5+. CI runs
   the latest version of each one, and Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
   adapter reads; versions between 1.42 and the latest are not run in CI (older Playwright releases don't start on
   current Node versions, so a job for the oldest one isn't practical).

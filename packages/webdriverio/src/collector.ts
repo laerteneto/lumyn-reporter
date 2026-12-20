@@ -210,6 +210,22 @@ export class Collector {
   waitTimeout?: number;
   /** The video of the attempt that just ended, set by the service. */
   video?: { path: string };
+  /**
+   * How many times WebdriverIO ran the test that just ended again by itself (`it(title, fn, retries)`). It does
+   * that inside the test, so the reporter is told of one result only; the service learns the count in `afterTest`.
+   */
+  private rerun = 0;
+
+  testRerun(times: unknown): void {
+    this.rerun = typeof times === 'number' && times > 0 ? Math.floor(times) : 0;
+  }
+
+  /** The count for the test whose result is being reported, read once. */
+  takeReruns(): number {
+    const times = this.rerun;
+    this.rerun = 0;
+    return times;
+  }
   /** Frames of a page: their navigations are not the page's. */
   private readonly frames = new Set<string>();
   /** While true, commands are not recorded (the adapter's own calls to the browser). */

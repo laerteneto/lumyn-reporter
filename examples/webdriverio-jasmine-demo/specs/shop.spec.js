@@ -30,5 +30,20 @@ describe('Shop @jasmine', () => {
     await expect($('#checkout-msg')).toHaveText('Your cart is empty');
   });
 
+  let looks = 0;
+  // The last two arguments are Jasmine's timeout and how many times WebdriverIO runs the test again if it fails.
+  it(
+    'loads the shop eventually (flaky on purpose)',
+    async () => {
+      looks += 1;
+      const title = await $('h1').getText();
+      // Fails on the first attempt, passes on the retry: simulates a race condition.
+      if (looks === 1) throw new Error(`The shop was not ready yet (it said "${title}")`);
+      await expect($('h1')).toHaveText('Lumyn Shop');
+    },
+    30000,
+    1,
+  );
+
   xit('supports single sign-on (not implemented yet)', async () => {});
 });

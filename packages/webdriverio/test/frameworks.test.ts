@@ -189,6 +189,67 @@ describe('@lumyn/webdriverio with Cucumber, Jasmine and several tabs', () => {
     );
   });
 
+  it('shows the retries WebdriverIO makes by itself, which no reporter event tells of', async () => {
+    const { root, file } = project();
+    const service = new LumynService({ replay: false, screenshotOnFailure: false });
+    const { reporter, end } = start(root, file);
+    // `it(title, fn, 2)`: WebdriverIO ran the function three times and reports the last result.
+    reporter.onTestStart();
+    await service.afterTest({}, {}, { passed: true, retries: { attempts: 2 } });
+    reporter.onTestPass(stats('loads eventually'));
+    reporter.onTestStart();
+    await service.afterTest({}, {}, { passed: true, retries: { attempts: 0 } });
+    reporter.onTestPass(stats('steady'));
+    // Retries of Mocha come with their own errors: the count adds nothing to them.
+    reporter.onTestStart();
+    reporter.onTestRetry(stats('mocha retry', { error: new Error('first error') }));
+    reporter.onTestStart();
+    await service.afterTest({}, {}, { passed: true, retries: { attempts: 1 } });
+    reporter.onTestPass(stats('mocha retry'));
+    end();
+
+    const [flaky, steady, mocha] = read(root).spec.tests;
+    expect(flaky).toMatchObject({ status: 'passed', flaky: true });
+    expect(flaky.attempts.map((attempt) => [attempt.index, attempt.status])).toEqual([
+      [0, 'failed'],
+      [1, 'failed'],
+      [2, 'passed'],
+    ]);
+    expect(flaky.attempts[0].error?.message).toContain('retry 1 of 2');
+    expect(steady).toMatchObject({ flaky: false });
+    expect(steady.attempts).toHaveLength(1);
+    expect(mocha.attempts.map((attempt) => attempt.error?.message)).toEqual(['first error', undefined]);
+  });
+
+  it('keeps the replay of a test WebdriverIO retried by itself with the attempt that failed', async () => {
+    const meta = '{"type":4}';
+    const snapshot = '{"type":2}';
+    const run = async (passed: boolean) => {
+      const { root, file } = project();
+      collector.recordingPage = true;
+      const service = new LumynService({ replay: false, screenshotOnFailure: false });
+      const { reporter, end } = start(root, file);
+      reporter.onTestStart();
+      collector.replayEvent(meta);
+      collector.replayEvent(snapshot);
+      await service.afterTest({}, {}, { passed, retries: { attempts: 1 } });
+      if (passed) reporter.onTestPass(stats('retried'));
+      else reporter.onTestFail(stats('retried', { error: new Error('still failing') }));
+      end();
+      collector.recordingPage = false;
+      return read(root).spec.tests[0].attempts.map((attempt) => [attempt.status, Boolean(attempt.replay)]);
+    };
+    // Passed in the end: the recording goes with the failure it holds. Failed in the end: with the final attempt.
+    expect(await run(true)).toEqual([
+      ['failed', true],
+      ['passed', false],
+    ]);
+    expect(await run(false)).toEqual([
+      ['failed', false],
+      ['failed', true],
+    ]);
+  });
+
   it('takes the whole message from the stack when Cucumber cut it to its first line', () => {
     const { root, file } = project();
     const text = 'Expect $(`#total`) to have text\n\nExpected: "25.40"\nReceived: "5.50"';

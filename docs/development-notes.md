@@ -214,8 +214,11 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   reporter makes the scenario the test and turns the step events into group steps of the collector. Cucumber
   has no `beforeTest`/`afterTest`, so the service starts and ends an attempt in `beforeScenario` and
   `afterScenario`. It also cuts the message of a failed step to its first line; the stack still starts with
-  the whole text. WebdriverIO's own per-test retries for Jasmine (`it(name, fn, timeout, retries)`) did not
-  reach the reporter in a run, so the Jasmine demo has no flaky test.
+  the whole text. WebdriverIO's own per-test retries (`it(name, fn, retries)`, with the timeout before it in
+  Jasmine) run inside the test and send no reporter event: the service reads the count from `afterTest`
+  (`result.retries.attempts`) and the reporter adds one failed attempt per retry, with a note in place of the
+  error. A failed `expect` does not trigger that retry under Jasmine (the matcher records the failure instead of
+  throwing), an error that is thrown does.
 - **WebdriverIO video**: `browsingContext.startScreencast` of WebDriver BiDi, one file per attempt in a folder
   of the worker, stopped in `afterTest` (before the result) and kept or dropped by the reporter. Firefox 162
   records; Chrome and Edge 159 answer "not implemented", which turns the video off for the session with one

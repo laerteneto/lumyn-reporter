@@ -283,7 +283,7 @@ export class LumynReporter extends WDIOReporter {
    * The last attempt that ran. What the collector gathers belongs to it until the next test or suite starts: an
    * `after each` hook runs after WebdriverIO reports the result of its test.
    */
-  private open?: { id: string; attempt: LumynAttempt };
+  private open?: { id: string; attempt: LumynAttempt; rerunOf?: LumynAttempt };
   /** Metadata sent by the runtime API, by test id, over all the attempts of the test. */
   private readonly runtime = new Map<string, LumynRuntimeEvent[]>();
   private specPath = '';
@@ -356,8 +356,14 @@ export class LumynReporter extends WDIOReporter {
       return stored ? [stored] : [];
     });
     if (copied.length > 0) attempt.attachments = [...(attempt.attachments ?? []), ...copied];
-    const keep = this.settings.replay === 'always' || attempt.status === 'failed';
-    if (recording && keep && this.settings.replay !== false) attempt.replay ??= this.storeReplay(recording);
+    // A test WebdriverIO retried by itself and that passed in the end still failed on the way: its recording, which
+    // holds every attempt, is kept with the attempt that failed.
+    const failedOnTheWay = attempt.status === 'failed' ? undefined : this.open.rerunOf;
+    const keep = this.settings.replay === 'always' || attempt.status === 'failed' || failedOnTheWay !== undefined;
+    if (recording && keep && this.settings.replay !== false) {
+      const owner = failedOnTheWay ?? attempt;
+      owner.replay ??= this.storeReplay(recording);
+    }
     if (video) this.storeVideo(video.path, attempt);
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
     if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
@@ -561,10 +567,34 @@ export class LumynReporter extends WDIOReporter {
     return attempt;
   }
 
+  /**
+   * The attempts WebdriverIO made before the one it reported, when it retried the test by itself. It tells how many
+   * and nothing else, so each one says only that: the steps of all of them are in the attempt that was reported.
+   */
+  private rerunAttempts(test: TestStats, times: number): LumynAttempt[] {
+    return Array.from({ length: times }, (_, index) => ({
+      index,
+      status: 'failed' as const,
+      startedAt: test.start.getTime(),
+      durationMs: 0,
+      error: {
+        name: 'Error',
+        message: `This attempt failed and WebdriverIO ran the test again (retry ${index + 1} of ${times}). WebdriverIO reports no error for an attempt it retries by itself. The steps of every attempt are in the last one, and the replay shows them all.`,
+      },
+      steps: [],
+      screenshots: [],
+    }));
+  }
+
   private finish(test: TestStats, status: LumynStatus): void {
     const id = this.idOf(test.title);
     const ran = status === 'passed' || status === 'failed';
-    const attempts = reindex([...(this.retried.get(id) ?? []), ...(ran ? [this.attempt(test, status)] : [])]);
+    const reruns = collector.takeReruns();
+    // Retries of Mocha come as events, each with its error: those are used when there are any.
+    const own = this.retried.has(id) || !ran || reruns === 0 ? [] : this.rerunAttempts(test, reruns);
+    const earlier = this.retried.get(id) ?? own;
+    const attempts = reindex([...earlier, ...(ran ? [this.attempt(test, status)] : [])]);
+    if (this.open && own.length > 0) this.open.rerunOf = own[0];
     this.retried.delete(id);
     const titlePath = this.titlePath(test.title);
     const line = this.lineOf(test.title);

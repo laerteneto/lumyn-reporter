@@ -1,9 +1,9 @@
 {
   "perProject": {
-    "total": 4,
-    "passed": 2,
+    "total": 5,
+    "passed": 3,
     "failed": 1,
-    "flaky": 0,
+    "flaky": 1,
     "notRun": 1,
     "minSteps": 20,
     "minScreenshots": 1,
@@ -31,6 +31,11 @@
     {
       "title": "warns when the cart is empty",
       "status": "passed"
+    },
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "flaky": true
     },
     {
       "title": "supports single sign-on (not implemented yet)",

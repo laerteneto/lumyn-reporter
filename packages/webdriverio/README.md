@@ -149,8 +149,10 @@ part to rely on; to add the video of another recorder, attach its file with `lum
 ## Mocha, Jasmine and Cucumber
 
 The adapter needs no setting for the framework. With Mocha and Jasmine a test of the report is an `it`. Mocha's
-retries (`mochaOpts.retries`, `this.retries()`) show up as attempts; Jasmine has no retries of its own, so a flaky
-test shows up there with `specFileRetries`.
+retries (`mochaOpts.retries`, `this.retries()`) show up as attempts, each with its error. WebdriverIO's own retries
+of one test (`it(title, fn, 2)`, or `it(title, fn, timeout, 2)` with Jasmine) show up as attempts too, and a test
+that passes after one is flaky; WebdriverIO does not tell what failed in those, so they carry a note in place of
+the error, and the steps and the replay of all of them are kept together.
 
 With Cucumber a test of the report is a **scenario**, and its Gherkin steps are the steps: each one holds the
 commands it ran, the step that failed is marked, and the ones skipped after it are shown as not run. Tags of the

@@ -470,7 +470,12 @@ export default class LumynService {
   }
 
   // WebdriverIO waits for this hook before it reports the result, so the screenshot reaches the failed attempt.
-  async afterTest(_test: unknown, _context: unknown, result?: { passed?: boolean }): Promise<void> {
+  async afterTest(
+    _test: unknown,
+    _context: unknown,
+    result?: { passed?: boolean; retries?: { attempts?: unknown } },
+  ): Promise<void> {
+    collector.testRerun(result?.retries?.attempts);
     if (result?.passed === false) await this.failureScreenshot();
     await this.stopVideo();
   }

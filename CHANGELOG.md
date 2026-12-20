@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.3](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.2...v0.14.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* ship the schema types in @lumyn/core and show Playwright parameters once ([#47](https://github.com/laerteneto/lumyn-reporter/issues/47)) ([7d98e30](https://github.com/laerteneto/lumyn-reporter/commit/7d98e30e693f7d97540fbe5bdad5bb77fc90ef68))
+
 ## [0.14.2](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.1...v0.14.2) (2026-12-20)
 
 

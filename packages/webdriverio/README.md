@@ -71,6 +71,10 @@ is shown once.
 With more than one entry in `capabilities`, each browser gets its own results in the same report, and the test
 list can be filtered by browser.
 
+The adapter is checked on Chrome, Edge, Firefox and Safari. Safari's driver has no WebDriver BiDi yet, so a run on
+Safari has the tests, the steps, the errors, the screenshots and everything you add with the `lumyn` API, but not
+the console, the requests, the replay or the video.
+
 ## Steps, metadata and attachments (optional)
 
 The commands of a test become its steps with no setup. To group them, describe the test or attach data, import the
@@ -113,8 +117,8 @@ What is typed into a password field (`setValue` and `addValue` on an `<input typ
 ## Console and requests
 
 They come from WebDriver BiDi events, which WebdriverIO turns on by default where the browser has them. Checked on
-Chrome, Edge and Firefox. In a session without BiDi (`'wdio:enforceWebDriverClassic': true`, or a browser or cloud
-grid that lacks it) the report is the same without the console, the requests and the replay.
+Chrome, Edge and Firefox. In a session without BiDi (Safari, `'wdio:enforceWebDriverClassic': true`, or a cloud
+grid that lacks it) the report is the same without the console, the requests, the replay and the video.
 
 Requests to an API (`fetch` and XHR) are always listed. Pages, scripts, styles and images are listed only when
 they fail, and a load cancelled by a navigation is not a failure.
@@ -150,7 +154,7 @@ How the video is made depends on the browser:
   `video` is slower there.
 
 Without a screencast and without ffmpeg, the run goes on without videos and says so once. The replay needs
-neither, works in the three browsers and shows the same moments. To add the video of another recorder, attach its
+neither, works in Chrome, Edge and Firefox and shows the same moments. To add the video of another recorder, attach its
 file with `lumyn.attachFile`.
 
 ## Mocha, Jasmine and Cucumber

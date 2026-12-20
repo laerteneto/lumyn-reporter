@@ -4,17 +4,21 @@
  * Used by CI after each demo run, for every browser.
  *
  *   node scripts/verify-report.mjs examples/cypress-demo
+ *
+ * A second argument names another expectations file of the demo, for a browser that collects less:
+ *
+ *   node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const demoDir = process.argv[2];
 if (!demoDir) {
-  console.error('Usage: node scripts/verify-report.mjs <demo-dir>');
+  console.error('Usage: node scripts/verify-report.mjs <demo-dir> [expected-file]');
   process.exit(2);
 }
 
-const expected = JSON.parse(readFileSync(join(demoDir, 'lumyn.expected.json'), 'utf8'));
+const expected = JSON.parse(readFileSync(join(demoDir, process.argv[3] ?? 'lumyn.expected.json'), 'utf8'));
 const reportDir = join(demoDir, 'lumyn-report');
 const report = JSON.parse(readFileSync(join(reportDir, 'report.json'), 'utf8'));
 const html = readFileSync(join(reportDir, 'index.html'), 'utf8');

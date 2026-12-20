@@ -195,7 +195,7 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   took 70 ms longer. The recorder goes in a preload script of its own (`scriptAddPreloadScript`), from a chunk
   loaded only when recording (`recorder-source.ts`). Only the tab the session starts with gets the scripts. The tests of a file share one
   page, so at the start of each attempt the service calls `__lumynSnapshot` in the page (a full snapshot), and
-  the reporter drops what came before the first one. `recorderScript` and `Recording` live in the core
+  the reporter drops what came before the first one. `recorderShell` and `Recording` live in the core
   (`recording.ts`) and are shared with the Playwright adapter.
 - **WebdriverIO, other cases found by an audit against the Cypress and Playwright adapters (Dec 2026):** a
   failing `before`/`beforeEach` hook makes WebdriverIO fail every test it stopped with the same "Test skipped due
@@ -207,7 +207,11 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   a note. `browser.reloadSession()` keeps the console and the requests but drops the scripts of the page: the
   service's `onReload` adds the recorder again. The code frame comes from the first stack frame inside the
   project (page objects). Mocha gives no line for a test, so `lineOfTitle` looks for it in the text of the file.
-  Safari needs "Allow remote automation" turned on by the user, so it was never run.
+  Safari (checked Dec 2026 on Safari 27): it needs "Allow remote automation" turned on (`sudo safaridriver
+--enable` on a CI runner), its session has no WebDriver BiDi (`browser.isBidi` is false, so no console,
+  requests, replay or video, and `browser.mock` throws), it runs one session at a time (`maxInstances: 1`), has
+  no headless mode and does not open `file://` pages ("Failed to open page"), so the demo serves the shop over
+  HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`.
 - **WebdriverIO frameworks.** Jasmine sends the same events as Mocha (it repeats the name of the error in the
   message, which `parseWdioError` drops). Cucumber reports a scenario as a suite (`suite.type === 'scenario'`)
   and each Gherkin step as a test, with `onSuiteRetry` when `cucumberOpts.retry` runs the scenario again: the

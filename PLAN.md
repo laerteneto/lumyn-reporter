@@ -370,8 +370,9 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   Firefox and a CI job. Left before its first release: the first publish on npm by hand (trusted publishing
   needs the package to exist), then the package in the release workflow. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
   the gaps were closed (tests stopped by a hook, step URLs, stubbed answers, file attachments, code frames in
-  page objects, a video where the browser records one). Not covered: Safari (it needs "Allow remote automation"
-  turned on in Safari and a macOS runner), Appium and multiremote sessions. A video is recorded by Firefox itself, and on Chrome and Edge it is made
+  page objects, a video where the browser records one). Safari is checked too, on a macOS
+  runner: safaridriver has no WebDriver BiDi, so there the report has no console, requests, replay or video. Not
+  covered: Appium and multiremote sessions. A video is recorded by Firefox itself, and on Chrome and Edge it is made
   of pictures of the page with ffmpeg, since their WebDriver BiDi has no screencast yet. The other adapters wait for what users ask for (see Future roadmap).
 - **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
   browser tests of the report's controls and the last read of the READMEs followed.
@@ -402,8 +403,10 @@ Cypress, Playwright, WebdriverIO, Jest and Vitest cover most JavaScript test sui
 adapter on top of the `@lumyn/core` API, like the five that exist, but it also needs its own demo, a CI job and real
 tests on that framework before it is called supported. Candidates, in no order:
 
-- More of WebdriverIO: Safari (a macOS runner in CI), mobile apps through Appium and multiremote sessions. The
-  adapter built in Dec 2026 covers Mocha, Jasmine and Cucumber on Chrome, Edge and Firefox.
+- More of WebdriverIO: mobile apps through Appium and multiremote sessions, and the console, the requests and
+  the replay in Safari (it has no WebDriver BiDi: they would have to come from a script added to the page after
+  each navigation, which misses what happens before it). The adapter built in Dec 2026 covers Mocha, Jasmine and
+  Cucumber on Chrome, Edge, Firefox and Safari.
 - Mocha: the classic test runner for Node and the browser, still common in older projects and in libraries.
 - Cucumber.js: tests written in Gherkin (`Given / When / Then`), where each scenario and step would show up in the
   report with its business wording. Related to the Gherkin integration below.

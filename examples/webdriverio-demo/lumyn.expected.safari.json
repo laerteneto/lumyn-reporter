@@ -1,0 +1,83 @@
+{
+  "perProject": {
+    "total": 11,
+    "passed": 5,
+    "failed": 3,
+    "flaky": 1,
+    "notRun": 3,
+    "minSteps": 100,
+    "minScreenshots": 8,
+    "minConsole": 0
+  },
+  "tests": [
+    {
+      "title": "signs in with valid credentials @smoke",
+      "status": "passed",
+      "severity": "critical",
+      "linkTypes": ["tms"],
+      "hooks": ["before each"],
+      "epic": "Accounts",
+      "feature": "Login",
+      "parameters": ["user"]
+    },
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "cause": "wrong-value",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "linkTypes": ["issue"],
+      "attachments": ["cart"],
+      "codeFrame": true,
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"]
+    },
+    {
+      "title": "shows recommended products",
+      "status": "pending"
+    },
+    {
+      "title": "warns when the cart is empty",
+      "status": "passed",
+      "practices": ["fixed-wait", "brittle-selector"]
+    },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "severity": "blocker",
+      "owner": "Bruno Lima",
+      "category": "assertion",
+      "codeFrame": true,
+      "feature": "Checkout",
+      "groupedStep": "add every product",
+      "cause": "empty-value"
+    },
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "cause": "wrong-value",
+      "flaky": true,
+      "quarantine": true
+    },
+    {
+      "title": "supports single sign-on (not implemented yet)",
+      "status": "pending"
+    },
+    {
+      "title": "lists users",
+      "status": "failed",
+      "cause": ["element-after-navigation", "element-missing"],
+      "category": "element",
+      "codeFrame": true,
+      "hooks": ["before each"]
+    },
+    {
+      "title": "removes a user",
+      "status": "skipped"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"]
+}

@@ -2,7 +2,7 @@ import { $, browser, expect } from '@wdio/globals';
 import { lumyn } from '@lumyn/webdriverio/api';
 
 /** This spec is plain JavaScript on purpose: Lumyn works with JavaScript and TypeScript projects. */
-const APP_URL = new URL('../../shop-app/index.html', import.meta.url).href;
+const APP_URL = process.env.LUMYN_DEMO_APP_URL ?? new URL('../../shop-app/index.html', import.meta.url).href;
 
 describe('Login @auth', () => {
   beforeEach(async () => {

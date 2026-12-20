@@ -50,7 +50,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   (`pnpm demo:cypress` and `pnpm bench:overhead` run on Chrome, which has to be installed).
 - **Cypress: version 16+ only.** No compatibility with older versions.
 - **Browsers to cover**: Chrome, Edge, Firefox and WebKit (Safari), in both Cypress and Playwright. WebdriverIO
-  is covered on Chrome, Edge and Firefox: Safari needs a macOS runner in CI and was left for later.
+  is covered on Chrome, Edge and Firefox, and on Safari (a macOS runner in CI) with what the classic WebDriver
+  protocol gives: no console, requests, replay or video there.
 - **Unit tests (Phase 2)**: adapters for Jest and Vitest, right after Phase 1. Confirmed names:
   `@lumyn/jest` and `@lumyn/vitest`.
 - **Images in the README**: the user wants screenshots/GIFs of the interface in the README. They were left for the
@@ -144,11 +145,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     replay, practices, categories, likely causes). Before its first release: the user publishes the first
     version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
     goes into the pack list of `release.yml`; release-please already keeps its version in sync. It runs with Mocha, Jasmine and
-    Cucumber (a scenario is a test). Not covered: Safari (the user has to turn on "Allow remote automation" in
-    Safari, so it was never run), Appium, multiremote. The video comes from Firefox's own
+    Cucumber (a scenario is a test). Safari runs without WebDriver BiDi, so without the console, the requests,
+    the replay and the video (the demo has `lumyn.expected.safari.json` for it). Not covered: Appium, multiremote. The video comes from Firefox's own
     screencast, and on Chrome and Edge from pictures of the page that ffmpeg (on the `PATH`) joins. How it is built and its pitfalls are in
     [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
-  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 305 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 306 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a
@@ -156,8 +157,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     key. The shortcuts are registered in a layout effect of `App.tsx`, so they exist as soon as the report is on
     the page: with a plain effect a key pressed right after the first paint was lost (a WebKit test in CI lost one).
   - Demos checked by `scripts/verify-report.mjs` against `examples/*/lumyn.expected.json`: Cypress on Chrome, Edge,
-    Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; WebdriverIO on Chrome, Firefox and Edge
-    (`LUMYN_DEMO_BROWSER`), plus `webdriverio-jasmine-demo` and `webdriverio-cucumber-demo` on Chrome; Jest; Vitest.
+    Firefox and WebKit; Playwright on Chromium, Firefox and WebKit; WebdriverIO on Chrome, Firefox, Edge and Safari
+    (`LUMYN_DEMO_BROWSER`; Safari against `lumyn.expected.safari.json`, the second argument of the script), plus `webdriverio-jasmine-demo` and `webdriverio-cucumber-demo` on Chrome; Jest; Vitest.
   - CI (`.github/workflows/ci.yml`): quality gates, Conventional Commits, browser matrix, unit test demos (Jest also
     on its oldest supported version, 29), the report opened from disk in three browser engines, and a merged report
     of all frameworks as an artifact. A `changes` job skips the demo jobs when only docs changed (`*.md`, licenses,
@@ -208,7 +209,7 @@ pnpm bench:overhead      # run time of each demo with and without Lumyn (--extra
 pnpm readme:images       # retakes docs/images from the Cypress demo (after pnpm build and pnpm demo:cypress)
 pnpm demo:cypress        # examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright     # examples/playwright-demo/lumyn-report/index.html
-pnpm demo:webdriverio    # examples/webdriverio-demo/lumyn-report/index.html (Chrome; LUMYN_DEMO_BROWSER=firefox|edge)
+pnpm demo:webdriverio    # examples/webdriverio-demo/lumyn-report/index.html (Chrome; LUMYN_DEMO_BROWSER=firefox|edge|safari)
 pnpm demo:merged         # examples/merged-report/index.html
 pnpm verify:demos
 ```

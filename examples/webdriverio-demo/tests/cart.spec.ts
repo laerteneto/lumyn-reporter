@@ -32,7 +32,9 @@ describe('Shopping cart @checkout', () => {
     await expect($('#cart-total')).toHaveText('25.40');
   });
 
-  it('shows recommended products', async () => {
+  it('shows recommended products', async function () {
+    // WebdriverIO answers requests over WebDriver BiDi, which Safari does not have.
+    if (!browser.isBidi) this.skip();
     // The test answers the only request of the shop itself.
     const recommendations = await browser.mock('https://api.lumyn.test/recommendations');
     recommendations.respond(['Mouse', 'Desk lamp'], { headers: { 'access-control-allow-origin': '*' } });

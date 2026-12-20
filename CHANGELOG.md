@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.0...v0.14.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **release:** publish @lumyn/webdriverio with the other packages ([#42](https://github.com/laerteneto/lumyn-reporter/issues/42)) ([4576958](https://github.com/laerteneto/lumyn-reporter/commit/4576958bf7c0d93284ed89defb9abac90f90dfd4))
+
 ## [0.14.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.13.0...v0.14.0) (2026-12-20)
 
 

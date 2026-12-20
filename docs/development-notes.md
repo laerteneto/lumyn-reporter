@@ -295,3 +295,9 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   from that commit's message, not from the title of the pull request: renaming the pull request changes nothing.
   Pass the title when merging (`gh pr merge <n> --squash --subject "<title>" --body ""`). A `fix:` pull request
   whose commit said `ci:` landed as `ci:` this way, and release-please opened no release.
+- **A README on npm only changes with a new version.** npm shows the README packed inside each published
+  version, and release-please makes no release out of `docs:` commits. To publish a README fix without waiting
+  for a `fix:` or `feat:`, land a commit whose body has the footer `Release-As: <version>`: release-please then
+  opens that release. With a squash merge, the footer has to be in the body given to the merge
+  (`gh pr merge <n> --squash --subject "<title>" --body "Release-As: <version>"`). Done for 0.14.2, after the
+  note "not published yet" went out in the README of `@lumyn/webdriverio` 0.14.0 and 0.14.1.

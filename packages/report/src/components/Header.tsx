@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LumynReport } from '@lumyn/schema';
 import { Globe, GitBranch, GitCommit, Monitor, Moon, Sun } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { formatDate, osLabel } from '../utils';
+import { formatDate, frameworkLabel, osLabel } from '../utils';
 import { ExportMenu } from './ExportMenu';
 
 export function Logo() {
@@ -66,7 +66,7 @@ export function Header({
         <div className="hidden flex-1 flex-wrap items-center gap-2 sm:flex">
           {env.framework?.name && env.framework.name !== 'unknown' && (
             <Chip icon={<span className="size-2 rounded-full bg-emerald-500" />}>
-              {env.framework.name.split(' + ').map(capitalize).join(' + ')} {env.framework.version ?? ''}
+              {env.framework.name.split(' + ').map(frameworkLabel).join(' + ')} {env.framework.version ?? ''}
             </Chip>
           )}
           {env.browser && (

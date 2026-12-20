@@ -6,19 +6,24 @@
  * The service adds the Lumyn reporter to every worker by itself, cleans the results when the run starts and
  * generates the HTML report when it ends.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  SCHEMA_VERSION,
   ResultsWriter,
   generateReportSafely,
   recorderScript,
+  stableId,
+  toPosix,
   resolveHistoryOptions,
   resolveQuarantineOption,
   type LumynGateOptions,
   type LumynHistoryOptions,
 } from '@lumyn/core';
 import { collector, hookLabel, type AssertionInfo, type BidiLogEntry, type BidiNetworkEvent } from './collector';
-import { LumynReporter, browserName, type LumynReporterOptions } from './reporter';
+import { LumynReporter, browserName, environmentOf, type LumynReporterOptions } from './reporter';
 import { REPLAY_BINDING, REPLAY_SNAPSHOT } from './shared';
 
 export interface LumynWebdriverioOptions {
@@ -100,10 +105,12 @@ export function projectOf(capabilities: unknown, cid: string): string | undefine
 export class LumynLauncher {
   private readonly options: LumynWebdriverioOptions;
   private rootDir: string;
+  private readonly capabilities: unknown;
 
-  constructor(options: LumynWebdriverioOptions = {}, _capabilities?: unknown, config?: WdioConfig) {
+  constructor(options: LumynWebdriverioOptions = {}, capabilities?: unknown, config?: WdioConfig) {
     this.options = options ?? {};
     this.rootDir = rootOf(config);
+    this.capabilities = capabilities;
   }
 
   private get resultsDir(): string {
@@ -113,6 +120,53 @@ export class LumynLauncher {
   onPrepare(config?: WdioConfig): void {
     if (config?.rootDir) this.rootDir = rootOf(config);
     new ResultsWriter(this.resultsDir).prepare(this.options.cleanResults !== false);
+  }
+
+  /**
+   * A worker that ends badly without results: it crashed or was killed before its reporter could write them. The
+   * spec file goes into the report with a note, so a run that lost a file is never a report with that file missing.
+   * (A session that cannot start is not this case: there the reporter still runs and writes WebdriverIO's error.)
+   */
+  onWorkerEnd(cid: string, exitCode?: number, specs: string[] = []): void {
+    if (!exitCode) return;
+    const writer = new ResultsWriter(this.resultsDir);
+    const project = projectOf(this.capabilities, cid);
+    const index = Number(cid.split('-')[0]);
+    const capability = Array.isArray(this.capabilities) ? this.capabilities[index] : undefined;
+    for (const spec of specs) {
+      let path = spec;
+      try {
+        if (spec.startsWith('file://')) path = fileURLToPath(spec);
+      } catch {
+        continue;
+      }
+      const relativePath = toPosix(relative(this.rootDir, path));
+      const id = stableId(relativePath, project ?? '');
+      if (existsSync(join(this.resultsDir, `spec-${id}.json`))) continue;
+      const runId = randomUUID();
+      const now = Date.now();
+      writer.writeSpec({
+        schemaVersion: SCHEMA_VERSION,
+        id,
+        runId,
+        relativePath,
+        name: relativePath.split('/').pop() ?? relativePath,
+        project,
+        startedAt: now,
+        durationMs: 0,
+        tests: [],
+        error:
+          'The WebdriverIO worker of this spec file ended before it reported any result (it crashed or was stopped). The cause is in the output of the run.',
+      });
+      writer.writeRun({
+        schemaVersion: SCHEMA_VERSION,
+        runId,
+        title: this.options.reportTitle,
+        startedAt: now,
+        finishedAt: now,
+        environment: environmentOf(this.rootDir, capability, undefined, this.options.environment),
+      });
+    }
   }
 
   onComplete(): void {
@@ -272,6 +326,23 @@ export default class LumynService {
       // No page to record (the session is gone, a dialog is open…): the attempt may end up without a replay.
     } finally {
       collector.muted = false;
+    }
+  }
+
+  /**
+   * `browser.reloadSession()` starts a new browser session. The console and the requests keep coming, but the
+   * scripts added to the page belong to the session that ended: the recorder is added again.
+   */
+  async onReload(): Promise<void> {
+    if (this.options.replay === false || !collector.recordingPage) return;
+    const muted = collector.muted;
+    collector.muted = true;
+    try {
+      await this.record(this.browser);
+    } catch {
+      // The new session refuses the script: the tests go on, without a replay from here on.
+    } finally {
+      collector.muted = muted;
     }
   }
 

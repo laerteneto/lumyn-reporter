@@ -541,7 +541,8 @@ export function TestDetail({
         <Section icon={<Paperclip className="size-4" />} title={t.attachments} count={files.length}>
           <ul className="space-y-2">
             {files.map((file) => {
-              const isTrace = file.name === 'trace' || file.path.endsWith('.zip');
+              // Playwright's trace: the hint below gives the command that opens it. Another zip is just a file.
+              const isTrace = file.name === 'trace' && file.path.endsWith('.zip');
               return (
                 <li
                   key={file.path}

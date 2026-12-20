@@ -80,7 +80,7 @@ export interface LumynRequest {
   durationMs?: number;
   /** Why the request got no answer: connection refused, aborted… */
   error?: string;
-  /** Answered by the test itself (a `cy.intercept` stub), not by a server. */
+  /** Answered by the test itself (a `cy.intercept` stub, a WebdriverIO mock that responds), not by a server. */
   stubbed?: boolean;
 }
 

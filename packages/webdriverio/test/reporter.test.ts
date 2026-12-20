@@ -92,7 +92,9 @@ describe('@lumyn/webdriverio', () => {
       body: 'async () => {}',
     });
     expect(passed.attempts).toHaveLength(1);
-    expect(failed).toMatchObject({ status: 'failed', location: { file: 'test/cart.spec.ts', line: 4 } });
+    // The line of a test is where it is declared, never where it failed: this title is not written in the file.
+    expect(failed).toMatchObject({ status: 'failed', location: { file: 'test/cart.spec.ts' } });
+    expect(failed.location?.line).toBeUndefined();
     expect(failed.attempts[0].error?.codeFrame?.line).toBe(4);
     // Left out on purpose: no attempt, and its suites are the two it is nested in.
     expect(skipped).toMatchObject({

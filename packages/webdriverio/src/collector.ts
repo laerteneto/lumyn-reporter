@@ -1,5 +1,6 @@
 import {
   Recording,
+  stripAnsi,
   type LumynConsoleEntry,
   type LumynRequest,
   type LumynRuntimeEvent,
@@ -26,7 +27,19 @@ export interface Collected {
   requests?: LumynRequest[];
   /** The recording of the page since the last result. Absent when the page is not being recorded. */
   recording?: Recording;
+  /** Files the test attached with `lumyn.attachFile`. */
+  files: PendingFile[];
 }
+
+/** A file of the test's machine to copy into the report. */
+export interface PendingFile {
+  name: string;
+  path: string;
+  contentType?: string;
+}
+
+/** What `@lumyn/webdriverio/api` sends besides the events of the shared runtime API. */
+export type RuntimeMessage = LumynRuntimeEvent | ({ type: 'file' } & PendingFile);
 
 /** The parts of a WebDriver BiDi `log.entryAdded` event this adapter reads. */
 export interface BidiLogEntry {
@@ -135,6 +148,7 @@ export class Collector {
   private steps: LumynStep[] = [];
   private events: LumynRuntimeEvent[] = [];
   private screenshots: PendingScreenshot[] = [];
+  private files: PendingFile[] = [];
   private consoleEntries: LumynConsoleEntry[] = [];
   private requests: LumynRequest[] = [];
   /** Requests the browser started, by its id: an API call has its entry at once, the others get one if they fail. */
@@ -260,11 +274,24 @@ export class Collector {
     if (subject) step.message = shorten(`${subject}  ${step.message}`);
     step.durationMs = Date.now() - step.startedAt;
     step.state = info.result?.pass === false ? 'failed' : 'passed';
+    if (step.state !== 'failed') return;
+    // What the matcher says: `Expect $(…) to have text`, expected and received.
+    let message = info.result?.message;
+    try {
+      if (typeof message === 'function') message = message();
+    } catch {
+      message = undefined;
+    }
+    if (typeof message === 'string' && message.trim()) step.error = shorten(stripAnsi(message).trim(), MAX_TEXT);
   }
 
   /** An event of the runtime API: a step joins the commands in the order it happened, the rest is kept as is. */
-  runtime(event: LumynRuntimeEvent): void {
-    if (event.type === 'step:start') {
+  runtime(event: RuntimeMessage): void {
+    if (event.type === 'file') {
+      if (typeof event.path === 'string' && event.path) {
+        this.files.push({ name: String(event.name || 'file'), path: event.path, contentType: event.contentType });
+      }
+    } else if (event.type === 'step:start') {
       this.steps.push({ ...event.step, depth: this.groups > 0 ? this.groups : undefined, hook: this.hook });
       this.groups += 1;
     } else if (event.type === 'step:end') {
@@ -394,7 +421,13 @@ export class Collector {
   /** Hands over what was gathered and starts again. A command still running stops counting as a step. */
   drain(): Collected {
     this.markStubbed();
-    const collected: Collected = { steps: this.steps, events: this.events, screenshots: this.screenshots };
+    const collected: Collected = {
+      steps: this.steps,
+      events: this.events,
+      screenshots: this.screenshots,
+      files: this.files,
+    };
+    this.files = [];
     if (this.capturing) {
       // A request still waiting for its answer stays in the list it is in: the answer completes it there.
       collected.console = this.consoleEntries;
@@ -425,5 +458,5 @@ const LISTENING = Symbol.for('lumyn.webdriverio.listening');
 const flags = process as unknown as Record<symbol, boolean>;
 if (!flags[LISTENING]) {
   flags[LISTENING] = true;
-  (process as NodeJS.EventEmitter).on(RUNTIME_EVENT, (event: LumynRuntimeEvent) => collector.runtime(event));
+  (process as NodeJS.EventEmitter).on(RUNTIME_EVENT, (event: RuntimeMessage) => collector.runtime(event));
 }

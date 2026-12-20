@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WDIOReporter, { type HookStats, type RunnerStats, type SuiteStats, type TestStats } from '@wdio/reporter';
 import {
@@ -18,6 +18,7 @@ import {
   type LumynAttempt,
   type LumynError,
   type LumynReplay,
+  type LumynRunInfo,
   type Recording,
   type LumynRuntimeEvent,
   type LumynSpecResult,
@@ -52,19 +53,38 @@ export function browserName(name: unknown): string | undefined {
   return lower;
 }
 
-/**
- * The version of WebdriverIO, read from `@wdio/reporter`: a dependency of this package that WebdriverIO releases
- * with the same version as the rest. Its `package.json` is not exported, so the file is found next to its entry.
- */
-function frameworkVersion(): string | undefined {
+/** The version in a `package.json`, when the file is there and is the package asked for. */
+function versionIn(file: string, name: string): string | undefined {
   try {
-    let dir = dirname(fileURLToPath(import.meta.resolve('@wdio/reporter')));
+    if (!existsSync(file)) return undefined;
+    const manifest = JSON.parse(readFileSync(file, 'utf8')) as { name?: string; version?: string };
+    return manifest.name === name ? manifest.version : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The version of WebdriverIO the project runs: the one installed in the project (or in a folder above it, in a
+ * monorepo). When it is not found there, the version of `@wdio/reporter`, a dependency of this package that
+ * WebdriverIO releases with the same number; its `package.json` is not exported, so it is found next to its entry.
+ */
+export function frameworkVersion(rootDir: string): string | undefined {
+  let dir = rootDir;
+  for (let depth = 0; depth < 8; depth++) {
+    for (const name of ['webdriverio', '@wdio/cli']) {
+      const version = versionIn(join(dir, 'node_modules', name, 'package.json'), name);
+      if (version) return version;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  try {
+    dir = dirname(fileURLToPath(import.meta.resolve('@wdio/reporter')));
     for (let depth = 0; depth < 5; depth++) {
-      const file = join(dir, 'package.json');
-      if (existsSync(file)) {
-        const manifest = JSON.parse(readFileSync(file, 'utf8')) as { name?: string; version?: string };
-        if (manifest.name === '@wdio/reporter') return manifest.version;
-      }
+      const version = versionIn(join(dir, 'package.json'), '@wdio/reporter');
+      if (version) return version;
       dir = dirname(dir);
     }
   } catch {
@@ -73,17 +93,46 @@ function frameworkVersion(): string | undefined {
   return undefined;
 }
 
-/** Turns the error of a WebdriverIO test into a Lumyn error with a code frame from the spec file. */
+/**
+ * The first place of a stack that is code of the project: the spec file, a page object, a helper. WebdriverIO
+ * suites usually keep the selectors and the actions in page objects, so the line that failed is often there.
+ */
+export function projectFrame(
+  stack: string | undefined,
+  rootDir: string,
+): { file: string; line: number; column: number } | undefined {
+  for (const raw of (stack ?? '').split('\n')) {
+    const match = /^\s*at .*?\(?((?:file:\/\/)?[^()\s]+):(\d+):(\d+)\)?\s*$/.exec(raw);
+    if (!match) continue;
+    let file = match[1];
+    try {
+      if (file.startsWith('file://')) file = fileURLToPath(file);
+    } catch {
+      continue;
+    }
+    const inside = toPosix(relative(rootDir, file));
+    if (!isAbsolute(file) || inside.startsWith('..') || inside.split('/').includes('node_modules')) continue;
+    return { file, line: Number(match[2]), column: Number(match[3]) };
+  }
+  return undefined;
+}
+
+/**
+ * Turns the error of a WebdriverIO test into a Lumyn error, with the code around the line that failed: the first
+ * line of the stack inside the project, or the one in the spec file when the project folder is not known to hold it.
+ */
 export function parseWdioError(error: unknown, specPath: string, rootDir: string): LumynError {
   const raw = (error ?? {}) as { name?: string; message?: string; stack?: string };
   const message = stripAnsi(String(raw.message ?? error ?? '')).trim();
   const stack = raw.stack ? stripAnsi(raw.stack) : undefined;
-  const location = locationInStack(stack, specPath);
+  const frame = projectFrame(stack, rootDir);
+  const inSpec = frame ? undefined : locationInStack(stack, specPath);
+  const place = frame ?? (inSpec && { file: specPath, ...inSpec });
   return {
     name: raw.name || 'Error',
     message: truncate(message),
     stack: stack ? truncate(stack) : undefined,
-    codeFrame: location ? codeFrameFromSource(specPath, location.line, location.column, { rootDir }) : undefined,
+    codeFrame: place ? codeFrameFromSource(place.file, place.line, place.column, { rootDir }) : undefined,
   };
 }
 
@@ -104,12 +153,22 @@ export function hookStop(error: unknown): { hook: string; test: string; cause: s
 const duringHook = (hook: string) =>
   `Because this error occurred during ${hook.startsWith('a') ? 'an' : 'a'} \`${hook}\` hook, the remaining tests of the suite were skipped.`;
 
-/** The line where a test is declared: the first line of the file that has its title between quotes. */
-export function lineOfTitle(source: string, title: string): number | undefined {
+const DECLARES_TEST = /\b(?:it|specify|test)(?:\.\w+)*\s*\(/;
+
+/**
+ * The line where a test is declared. Mocha does not tell, so it is looked for in the text of the file: the lines
+ * that have the title between quotes, the ones with `it(` first. `occurrence` picks among tests with the same
+ * title (0 for the first to run). A title built at run time is written nowhere, and has no line.
+ */
+export function lineOfTitle(source: string, title: string, occurrence = 0): number | undefined {
   if (!title) return undefined;
   const quoted = ["'", '"', '`'].map((quote) => `${quote}${title}${quote}`);
-  const index = source.split('\n').findIndex((line) => quoted.some((text) => line.includes(text)));
-  return index === -1 ? undefined : index + 1;
+  const lines = source.split('\n');
+  const found = lines.flatMap((line, index) => (quoted.some((text) => line.includes(text)) ? [index] : []));
+  const declared = found.filter((index) => DECLARES_TEST.test(lines[index]));
+  const candidates = declared.length > 0 ? declared : found;
+  const index = candidates[Math.min(occurrence, candidates.length - 1)];
+  return index === undefined ? undefined : index + 1;
 }
 
 /** Numbers the attempts in place: the reporter still adds to the last one after the test is recorded. */
@@ -121,6 +180,27 @@ function reindex(attempts: LumynAttempt[]): LumynAttempt[] {
 /** Used on a stack, whose first line repeats the message after the name of the error. */
 const HOOK_STOP_IN_STACK =
   /^((?:[\w$.]+: )?)Test skipped due to failure in hook ""(?:before|after) (?:each|all)" hook for "[\s\S]*?"": /;
+
+/** What a run file says about where the tests ran. Shared with the launcher, which writes one for a dead worker. */
+export function environmentOf(
+  rootDir: string,
+  capabilities: unknown,
+  baseUrl?: string,
+  custom?: Record<string, string>,
+): LumynRunInfo['environment'] {
+  const caps = (capabilities ?? {}) as Record<string, unknown>;
+  const browser = browserName(caps.browserName);
+  const version = caps.browserVersion ?? caps.version;
+  return {
+    framework: { name: 'webdriverio', version: frameworkVersion(rootDir) },
+    browser: browser ? { name: browser, version: typeof version === 'string' ? version : undefined } : undefined,
+    os: { name: os.platform(), version: os.release() },
+    node: process.version,
+    baseUrl,
+    ci: detectCi(),
+    custom,
+  };
+}
 
 /** `baseUrl` of the WebdriverIO config, when the project sets one. */
 function baseUrlOf(runner: RunnerStats): string | undefined {
@@ -180,6 +260,8 @@ export class LumynReporter extends WDIOReporter {
   private specPath = '';
   /** The text of the spec file, read once, to find the line of each test. */
   private specSource?: string;
+  /** How many tests with each title were reported, to tell tests with the same title apart in the file. */
+  private readonly titles = new Map<string, number>();
   private relativePath = '';
   private startedAt = Date.now();
 
@@ -208,8 +290,24 @@ export class LumynReporter extends WDIOReporter {
   private flush(): void {
     if (!this.open) return;
     const { id, attempt } = this.open;
-    const { steps, events, screenshots, console: entries, requests, recording } = collector.drain();
+    const { steps, events, screenshots, console: entries, requests, recording, files } = collector.drain();
+    // A step still running when the attempt ended (a command cut by the timeout of the test, a `lumyn.step` that
+    // never returned) ends as the attempt did. Left as it was, the step that explains a timeout would not look failed.
+    const end = attempt.startedAt + attempt.durationMs;
+    for (const step of steps) {
+      if (step.state !== 'pending') continue;
+      step.state = attempt.status === 'failed' ? 'failed' : 'passed';
+      step.durationMs ??= Math.max(0, end - step.startedAt);
+    }
     attempt.steps.push(...steps);
+    const copied = files.flatMap((file) => {
+      const stored = this.writer.copyAttachment(file.path, this.scope, {
+        name: file.name,
+        contentType: file.contentType,
+      });
+      return stored ? [stored] : [];
+    });
+    if (copied.length > 0) attempt.attachments = [...(attempt.attachments ?? []), ...copied];
     const keep = this.settings.replay === 'always' || attempt.status === 'failed';
     if (recording && keep && this.settings.replay !== false) attempt.replay ??= this.storeReplay(recording);
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
@@ -266,7 +364,9 @@ export class LumynReporter extends WDIOReporter {
         this.specSource = '';
       }
     }
-    return lineOfTitle(this.specSource, title);
+    const occurrence = this.titles.get(title) ?? 0;
+    this.titles.set(title, occurrence + 1);
+    return lineOfTitle(this.specSource, title, occurrence);
   }
 
   private attempt(test: TestStats, status: LumynStatus): LumynAttempt {
@@ -290,8 +390,7 @@ export class LumynReporter extends WDIOReporter {
     const attempts = reindex([...(this.retried.get(id) ?? []), ...(ran ? [this.attempt(test, status)] : [])]);
     this.retried.delete(id);
     const titlePath = this.titlePath(test.title);
-    const errorLine = attempts.find((attempt) => attempt.error?.codeFrame)?.error?.codeFrame?.line;
-    const line = this.lineOf(test.title) ?? errorLine;
+    const line = this.lineOf(test.title);
     this.results.set(id, {
       id,
       title: test.title,
@@ -316,6 +415,9 @@ export class LumynReporter extends WDIOReporter {
 
   onSuiteStart(suite: SuiteStats): void {
     this.flush();
+    // What comes next is not of the last test anymore: the `before` hook of this suite runs now, and its steps
+    // wait in the collector for the first test of the suite.
+    this.open = undefined;
     this.suitePath.push(suite.title);
   }
 
@@ -403,24 +505,14 @@ export class LumynReporter extends WDIOReporter {
     this.writer.writeSpec(spec);
 
     // shortcut: a multiremote session has several browsers and is reported without one, until someone needs it.
-    const capabilities = (runner.isMultiRemote ? {} : runner.capabilities) as Record<string, unknown>;
-    const browser = browserName(capabilities.browserName);
-    const version = capabilities.browserVersion ?? capabilities.version;
+    const capabilities = runner.isMultiRemote ? {} : runner.capabilities;
     this.writer.writeRun({
       schemaVersion: SCHEMA_VERSION,
       runId: this.runId,
       title: this.settings.reportTitle,
       startedAt: this.startedAt,
       finishedAt: Date.now(),
-      environment: {
-        framework: { name: 'webdriverio', version: frameworkVersion() },
-        browser: browser ? { name: browser, version: typeof version === 'string' ? version : undefined } : undefined,
-        os: { name: os.platform(), version: os.release() },
-        node: process.version,
-        baseUrl: baseUrlOf(runner),
-        ci: detectCi(),
-        custom: this.settings.environment,
-      },
+      environment: environmentOf(this.rootDir, capabilities, baseUrlOf(runner), this.settings.environment),
     });
   }
 

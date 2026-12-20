@@ -185,7 +185,7 @@ function selectorOf(text: string): string | undefined {
 }
 
 const NAVIGATION_STEP =
-  /^(visit|go|reload|navigate|goto|goBack|goForward|page load|new url|form sub|url|navigateTo|refresh|back|forward|newWindow)$/i;
+  /^(visit|go|reload|navigate|goto|goBack|goForward|page load|new url|form sub|url|navigateTo|refresh|back|forward|newWindow|switchWindow|reloadSession)$/i;
 
 /** A navigation among the last steps before the failure: a visit, a reload, or a click that changed the URL. */
 function navigationBefore(context: FailureContext): string | undefined {

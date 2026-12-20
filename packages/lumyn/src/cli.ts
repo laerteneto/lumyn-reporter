@@ -9,7 +9,7 @@ import { lumynVersion, templatePath, writeReport, type WriteReportOptions } from
 import { summarizeRun, summaryMarkdown } from './summary.js';
 
 const HELP = `
-  ✦ lumyn: test report for Cypress, Playwright, Jest and Vitest
+  ✦ lumyn: test report for Cypress, Playwright, WebdriverIO, Jest and Vitest
 
   Usage
     lumyn generate [options]   Build the HTML report from one or more results directories

@@ -6,6 +6,7 @@ import {
   errorHeadline,
   errorTrend,
   formatDuration,
+  frameworkLabel,
   httpUrl,
   lastPastRun,
   matchesFacets,
@@ -221,5 +222,14 @@ describe('changesSince', () => {
     expect(lastPastRun(undefined)).toBe(-1);
     expect(changesSince(undefined, -1)).toEqual({});
     expect(removedSince(undefined, -1)).toEqual([]);
+  });
+});
+
+describe('frameworkLabel', () => {
+  it('writes the name of a framework the way its project does', () => {
+    expect(frameworkLabel('cypress')).toBe('Cypress');
+    expect(frameworkLabel('playwright')).toBe('Playwright');
+    expect(frameworkLabel('webdriverio')).toBe('WebdriverIO');
+    expect(frameworkLabel('jest')).toBe('Jest');
   });
 });

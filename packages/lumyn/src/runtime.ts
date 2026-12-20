@@ -3,7 +3,7 @@ import type { LumynLink, LumynParameter, LumynSeverity, LumynStep, LumynTestMeta
 const SEVERITIES = new Set<LumynSeverity>(['blocker', 'critical', 'normal', 'minor', 'trivial']);
 
 /**
- * Runtime API shared by the unit-test adapters (Jest, Vitest): tests call `lumyn.meta()`, `lumyn.step()` and
+ * Runtime API shared by the adapters with no command of their own for it (WebdriverIO, Jest, Vitest): tests call `lumyn.meta()`, `lumyn.step()` and
  * `lumyn.attach()`; each adapter decides how the recorded events reach its reporter.
  */
 

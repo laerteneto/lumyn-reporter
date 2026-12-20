@@ -255,6 +255,8 @@ pnpm verify:demos       # checks each demo report against its lumyn.expected.jso
 pnpm bench:report       # report for a synthetic suite of 5,000 tests: prints sizes and where to open it
 pnpm bench:overhead     # run time of each demo with and without Lumyn (--extra 100 adds tests)
 pnpm readme:images      # retakes the images in docs/images, except pr-comment.png (after pnpm build and demo:cypress)
+                        # node scripts/readme-images.mjs --overview playwright  (or webdriverio, jest, vitest): the
+                        # overview image of that adapter's README, after its demo ran
 pnpm dev:report         # report UI with hot reload, using packages/report/dev/sample-report.json
 ```
 

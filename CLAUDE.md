@@ -68,14 +68,15 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   groups, `chore(deps): …` commits, no auto-merge) instead of Renovate; CodeQL (`.github/workflows/codeql.yml`), a
   labeler per package and issue/PR templates. The Playwright Docker image tag in `ci.yml` is bumped by hand together
   with `@playwright/test`. On GitHub: Dependabot alerts and security updates, and "Private vulnerability
-  reporting". release-please (`.github/workflows/release.yml`): one version for the five packages and one
+  reporting". release-please (`.github/workflows/release.yml`): one version for the six packages and one
   CHANGELOG at the root, because `packages/report` and `packages/schema` ship inside `@lumyn/core` and release-please
   assigns commits by folder. First release `0.1.0`, quiet (no announcement). Merging the release PR publishes to
   npm, so it counts as a release. npm access is trusted publishing (the `release.yml` workflow is linked to each
   package on npmjs.com). The npm org `lumyn` protects the `@lumyn/*` names (created by the
   user); don't publish empty placeholder packages. `0.1.0` was published by the user from their machine (trusted
   publishing can only be set up on a package that exists, so it has no provenance); from `0.2.0` on, CI publishes
-  the five packages with provenance and the trusted publishers are validated.
+  the packages with provenance and the trusted publishers are validated. `@lumyn/webdriverio` came later the same
+  way: `0.14.0` by hand (Dec 2026), then from CI.
 - **JS and TS**: every adapter must work in JavaScript and TypeScript projects (publish compiled JS plus `.d.ts`).
   The demos mix both on purpose: Cypress has the support file and `login.cy.ts` in TS and the rest in JS; Playwright
   has `login.spec.js` in JS (checked with `checkJs`) and the rest in TS.
@@ -108,7 +109,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
 ## Current state
 
 - **Launched in Dec 2026 with 0.11.1.** Phases 0 to 5, 7 (README images and comparison table) and 7.1 (no
-  Electron) are done; Phase 6 has the WebdriverIO adapter built (Dec 2026, not released yet) and no date for the
+  Electron) are done; Phase 6 has the WebdriverIO adapter (released in Dec 2026 with 0.14.0) and no date for the
   other adapters. There is no planned phase after the launch: what is
   wanted is described, item by item, under "Future roadmap (no date)" in PLAN.md, and the order comes from what
   users ask for. PLAN.md is the source of truth: each of the 23 features there ends with its status (done, a phase,
@@ -138,13 +139,13 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     in PLAN.md. Let what users ask for decide the order, and ask the user before starting one.
   - **Decided against:** Lumyn Server (the user wants simple infrastructure), an MCP server, and calling an AI
     provider from Lumyn.
-  - **WebdriverIO adapter (Dec 2026, built, not released yet):** `@lumyn/webdriverio`, WebdriverIO 10+ with
+  - **WebdriverIO adapter (Dec 2026, released with 0.14.0):** `@lumyn/webdriverio`, WebdriverIO 10+ with
     Mocha, picked by the user after the launch. A Selenium/Java/JUnit adapter was considered first and set
     aside: the user wants one ecosystem (Node) to maintain, so don't propose adapters outside it. It covers
     what the Cypress and Playwright adapters cover (steps, metadata API, screenshots, console, requests,
-    replay, practices, categories, likely causes). Before its first release: the user publishes the first
-    version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
-    goes into the pack list of `release.yml`; release-please already keeps its version in sync. It runs with Mocha, Jasmine and
+    replay, practices, categories, likely causes). Its first version, `0.14.0`, was published by the user by hand
+    (trusted publishing needs the package to exist); from the next one on it is in the pack list of
+    `release.yml` and CI publishes it with the others. It runs with Mocha, Jasmine and
     Cucumber (a scenario is a test). Safari runs without WebDriver BiDi: the console, the requests, the
     replay and the video come from a script the service adds to the page and reads after each command
     (`classic.ts`; the demo has `lumyn.expected.safari.json` for it, since `browser.mock` does not exist there). Not covered: Appium, multiremote. The video comes from Firefox's own

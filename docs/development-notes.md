@@ -183,7 +183,9 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   `beforeAssertion`/`afterAssertion` turn an `expect` and all its readings of the page into one step, written as
   the selector, two spaces, the matcher (the form `practices.ts` reads). An `after each` hook runs after the
   result of its test is reported, so the reporter gives an attempt what the collector gathered until the next
-  `onTestStart`, `onSuiteStart`, `onSuiteEnd` or `onRunnerEnd`. The `afterTest` hook is awaited before the result,
+  `onTestStart`, `onSuiteStart`, `onSuiteEnd` or `onRunnerEnd`. At `onSuiteStart` it also lets go of that attempt:
+  the `before` hook of the new suite runs next, and its steps wait for the first test of the suite. A step still
+  `pending` when it is handed over ends as its attempt did (a command cut by the timeout of the test). The `afterTest` hook is awaited before the result,
   which is why the screenshot reaches the failed attempt. The runtime API sends its events with `process.emit`.
 - **WebdriverIO console, requests and replay** need WebDriver BiDi (`browser.isBidi`, the default where the
   browser has it): `sessionSubscribe` plus `browser.on('log.entryAdded' | 'network.*')`. Firefox reports `data:`
@@ -195,6 +197,17 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   page, so at the start of each attempt the service calls `__lumynSnapshot` in the page (a full snapshot), and
   the reporter drops what came before the first one. `recorderScript` and `Recording` live in the core
   (`recording.ts`) and are shared with the Playwright adapter.
+- **WebdriverIO, other cases found by an audit against the Cypress and Playwright adapters (Dec 2026):** a
+  failing `before`/`beforeEach` hook makes WebdriverIO fail every test it stopped with the same "Test skipped due
+  to failure in hook" text; the reporter fails only the test the hook ran for and reports the others as
+  `skipped`, and ends the error with the sentence `skippedByHook` (report `utils.ts`) reads. `browser.mock()`
+  is patched when it returns, so the requests a responding mock lists in `calls` are marked `stubbed` (the
+  events of the browser cannot tell). A session that cannot start still runs the reporter, with the real error
+  in `runner.error`; a worker that crashes does not, so the launcher's `onWorkerEnd` writes the spec file with
+  a note. `browser.reloadSession()` keeps the console and the requests but drops the scripts of the page: the
+  service's `onReload` adds the recorder again. The code frame comes from the first stack frame inside the
+  project (page objects). Mocha gives no line for a test, so `lineOfTitle` looks for it in the text of the file.
+  Safari needs "Allow remote automation" turned on by the user, so it was never run.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.
   The same goes for one framework in several browsers (Cypress on Chrome and Firefox): the spec id has no browser,

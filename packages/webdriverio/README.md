@@ -6,17 +6,20 @@ adapters produce the same report, and reports from different frameworks can be m
 
 > This adapter is new and not published yet.
 
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+
 What you get:
 
-- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed,
-  skipped and todo tests, each counted once, the pass rate and the duration;
+- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed and
+  skipped tests, each counted once, the pass rate and the duration;
 - errors with the code around the failing line and `Expected / Received` values;
 - the reason behind each failure in plain words (assertion, application error, timeout…);
 - history between runs, a likely cause for each failure, a "Copy for AI" button and a summary of the run to export
   as PDF or CSV, all described in the [`@lumyn/core` README](../lumyn/README.md);
-- the steps of each test as you wrote them (`$`, `setValue`, `click`, each `expect`), with the hook they ran in and
-  the one that failed;
-- a screenshot of the page for every failed attempt;
+- the steps of each test as you wrote them (`$`, `setValue`, `click`, each `expect`), with the hook they ran in, the
+  URL of the page and the one that failed;
+- a screenshot of the page for every failed attempt, and the screenshots your tests take themselves
+  (`saveScreenshot`, `takeScreenshot`);
 - a replay of the page for every failed attempt: the report plays back what happened in the browser, in step with
   the timeline;
 - the console errors and warnings of your application, its uncaught exceptions and its `fetch`/XHR requests
@@ -82,6 +85,8 @@ it('calculates the cart total', async () => {
     owner: 'Ana Souza',
     description: 'The total must be the sum of every item.',
     issue: 'https://jira.example.com/browse/SHOP-12',
+    tms: 'https://testrail.example.com/cases/42',
+    links: [{ type: 'link', url: 'https://wiki.example.com/cart', name: 'Cart rules' }],
     epic: 'Shop',
     feature: 'Cart',
     story: 'Totals',
@@ -94,9 +99,13 @@ it('calculates the cart total', async () => {
   });
 
   lumyn.attach('cart', { items: 2 }); // objects are saved as JSON
+  lumyn.attachFile('invoice', './downloads/invoice.pdf'); // any file: a PDF, a download, a HAR
   await expect($('#cart-total')).toHaveText('25.40');
 });
 ```
+
+`issue`, `tms` and `links` take full addresses (`https://…`). `lumyn.attachFile` copies the file when the test
+ends, so it has to exist by then; a relative path starts at the folder the run was started from.
 
 What is typed into a password field (`setValue` and `addValue` on an `<input type="password">`) is shown as
 `••••••`, never as the text.
@@ -119,7 +128,8 @@ attempt, or `replay: false` to record nothing.
 
 Recording adds about 10 ms to each test in our measurements; the rest of what Lumyn collects costs nothing that
 can be measured. It needs WebDriver BiDi, like the console and the requests. Two limits: only the tab the session starts with is
-recorded (a window opened with `browser.newWindow()` is not), and a page with a Content Security Policy that
+recorded (a window opened with `browser.newWindow()` is not; after `browser.reloadSession()` the new session is
+recorded again), and a page with a Content Security Policy that
 blocks scripts from the browser's automation may not be recorded.
 
 ## Options
@@ -146,12 +156,28 @@ Paths are relative to the folder of the WebdriverIO config file.
   line (22.23.4, 24.22.1 or 26.12.1 at the time of writing).
 - Tested with the Mocha framework. Jasmine and Cucumber are not tested yet.
 - `it.skip`, a test inside `describe.skip` and a test without a body are shown as left out on purpose.
-- A failing `before` or `beforeEach` hook fails the tests it stopped, as WebdriverIO reports them. A failing
-  `afterEach` or `after` hook fails the test it ran for.
+- A failing `before` or `beforeEach` hook fails the test it ran for, with the error of the hook, and the tests it
+  stopped are shown as not run, each naming the test that stopped it. (WebdriverIO's own reporters show all of them
+  as failed.) A failing `afterEach` or `after` hook fails the test it ran for.
+- An answer your test wrote with `browser.mock(url).respond(...)` is marked as written by the test, so a `500` you
+  made up is not taken for a failure of the server.
+- The line of each test is looked for in the text of the spec file, since Mocha does not give it: the line that
+  declares a test (`it(`, `specify(`, `test(`) with that title between quotes. Tests with the same title get their
+  lines in the order they run. A title built at run time (a template with a variable) has no line.
+- The code shown with an error is the first line of the stack inside your project, so a failure in a page object
+  shows the page object. Code in `node_modules` is skipped.
+- A step still running when its test ends (a command cut by the timeout of the test) is shown as failed or passed
+  like the attempt.
+- A spec file whose worker crashed before it reported anything is listed with a note, so it is never just missing.
+- There is no video and no trace: WebdriverIO records neither for a web session. The replay shows the page instead.
 - A spec file that cannot be loaded (a failing import, a syntax error) is listed with a note. WebdriverIO prints the
   cause in its own output.
 - A multiremote session is reported without a browser name.
 - Commands that run at the same time (`Promise.all`) may show up as one step: the adapter follows one command at a
   time.
 - Text passed to `browser.keys()` is shown as typed, whatever field has the focus.
+- The CLI (`npx lumyn generate`, `npx lumyn open`) is part of the core package, [`@lumyn/core`](../lumyn/README.md),
+  installed with this adapter. With pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`: they
+  only expose the commands of direct dependencies. To merge the results of several machines or of other
+  frameworks into one report, see [Merging results](../lumyn/README.md#cli).
 - The package is ESM only, like WebdriverIO 10.

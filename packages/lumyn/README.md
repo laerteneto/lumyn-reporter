@@ -590,12 +590,12 @@ happened. What has no time recorded goes at the end, which is the case of the sc
 test fails.
 
 Requests show the method, the status, the URL and how long the answer took. Lumyn keeps every `fetch` and XHR call.
-With Playwright it also keeps any other request (a page, a script, an image) that failed. Headers and bodies are
+With Playwright and WebdriverIO it also keeps any other request (a page, a script, an image) that failed. Headers and bodies are
 never stored, so tokens and personal data in them don't end up in the report. The URL is stored as it is, query
 string included. Two labels may need a word:
 
-- "answered by the test" (Cypress) marks a request that a `cy.intercept` stub answered, so it never reached a
-  server;
+- "answered by the test" (Cypress and WebdriverIO) marks a request that a `cy.intercept` stub or a WebdriverIO
+  mock (`browser.mock(url).respond(...)`) answered, so it never reached a server;
 - "no answer" means the test ended before the answer came. Cypress reports answers with a small delay, so a
   request that finishes right as the test ends can show this too. A test that waits for its requests
   (`cy.wait('@alias')`) always shows them complete.
@@ -634,7 +634,8 @@ Like the rest of Lumyn, it runs on your machine and sends nothing anywhere. Each
 you press play, so keep the report folder whole when you copy or publish it.
 
 Every test is recorded, and only the attempts that failed keep their recording. Recording added about 1% to the
-run time of our Cypress demo suite and about 3% to the Playwright one, which runs in three browsers; a large page
+run time of our Cypress demo suite, about 3% to the Playwright one, which runs in three browsers, and about 10 ms
+per test with WebdriverIO; a large page
 that changes a lot costs more. The `replay` option of the adapter changes that:
 
 | `replay`       | What it does                                                    |

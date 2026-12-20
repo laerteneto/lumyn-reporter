@@ -57,7 +57,7 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   happened, plus videos and Playwright traces. A test skipped because a hook failed says which test it was.
 - A replay of each failed Cypress, Playwright or WebdriverIO test: the page as it was, played back inside the report from the
   step that failed, and step by step. It works in every browser the tests run in (Chrome, Edge, Firefox and WebKit
-  with Cypress; Chromium, Firefox and WebKit with Playwright), and it is free. It is a recording of the HTML, not a
+  with Cypress; Chromium, Firefox and WebKit with Playwright; Chrome, Edge and Firefox with WebdriverIO), and it is free. It is a recording of the HTML, not a
   video, so it is small and stays on your machine.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
@@ -69,7 +69,8 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   and results by tag and by feature.
 - One report for everything: results from parallel CI machines and from different frameworks can be merged.
 - Light on your runs: collecting the data added from 0 to about 3% to the run time of the Cypress, Playwright and
-  Jest suites measured (Vitest adds about 0.06 ms per test), and a report of 5,000 tests is one 16 MB file that
+  Jest suites measured (Vitest adds about 0.06 ms per test, WebdriverIO about 10 ms per test, nearly all of it the
+  replay), and a report of 5,000 tests is one 16 MB file that
   opens in under half a second. Both come from scripts in this repository (`pnpm bench:overhead`,
   `pnpm bench:report`); the details are in [PLAN.md](PLAN.md#risks).
 - Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a

@@ -233,6 +233,18 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   `performance.getEntriesByType('resource')`, with no method). Cost measured in Dec 2026: about 1 ms
   per command (300 `getText` on Chrome with `'wdio:enforceWebDriverClassic': true`: 1.31 s with the adapter, 1.01 s
   without, the same with the replay on or off).
+- **WebdriverIO, cases found by a suite written to be hard on the adapter (Dec 2026, `webdriverio-suite` in
+  `lumyn-ci-examples`).** WebdriverIO 10 removed `switchWindow` and `switchFrame` from WebDriver BiDi sessions:
+  a tab or a frame is a browsing context (`browser.url()` returns one, `browser.browsingContexts()`,
+  `context.frame()`), and nothing tells the service which one a command is for. The calls a command makes to the
+  browser do: their first argument has `context` or `target.context`, so `commandContext` gives the step (and the
+  ones after it) the URL of that tab, and `contextClosed` drops a closed tab (`browsingContext.contextDestroyed`).
+  `TAB_COMMANDS` is still there for sessions without BiDi. The status of a request is taken at
+  `network.responseStarted`: Chrome sends no `responseCompleted` for a page that leaves right after it read the
+  status, which is what a test that ends on that assertion does. `mock.restore()` and `mock.clear()` empty
+  `mock.calls`, so the requests it answered are marked before they run; `restore` is not a browser command, and
+  its `networkRemoveIntercept` is shown as the step `restore`. `afterTest` gets `skipped: true` for a test that
+  called `this.skip()`, which is not a failure to take a picture of.
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
   `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
   `in "suite"`: `hookStop` reads all of them (piece by piece, not with one regular expression: CodeQL flagged that one as slow on long titles), and a hook that names no test fails the first test it stopped

@@ -227,8 +227,8 @@ export class Collector {
     this.rerun = 0;
     return times;
   }
-  /** Frames of a page: their navigations are not the page's. */
-  private readonly frames = new Set<string>();
+  /** Frames of a page, each with the context it is in: their navigations are not the page's. */
+  private readonly frames = new Map<string, string>();
   /** While true, commands are not recorded (the adapter's own calls to the browser). */
   muted = false;
   /**
@@ -257,6 +257,7 @@ export class Collector {
     const entry: { name: string; step?: LumynStep } = { name };
     const inner = this.running.some((command) => command.step);
     this.running.push(entry);
+    if (!this.muted && (inner || this.assertion)) this.commandContext(args);
     if (inner || this.muted || this.silent.has(name)) return;
     if (this.assertion) {
       // An assertion finds its element and then reads it again and again until it passes or gives up: none of that
@@ -264,7 +265,9 @@ export class Collector {
       if (SELECTORS.has(name) && !this.assertion.subject) this.assertion.subject = describeArgs(args);
       return;
     }
-    entry.step = this.step(name, describeArgs(args), ELEMENT_COMMANDS.has(name) ? 'child' : 'parent');
+    // `mock.restore()` is not a command of the browser: the call it makes is what arrives here.
+    if (name === 'networkRemoveIntercept') entry.step = this.step('restore', 'mock', 'parent');
+    else entry.step = this.step(name, describeArgs(args), ELEMENT_COMMANDS.has(name) ? 'child' : 'parent');
     if (WAITS.test(name)) entry.step.timeoutMs = timeoutIn(args) ?? this.waitTimeout;
   }
 
@@ -299,7 +302,46 @@ export class Collector {
 
   /** A frame was created inside a page (WebDriver BiDi `browsingContext.contextCreated` with a parent). */
   frameCreated(event: { context?: string; parent?: string | null } = {}): void {
-    if (event.context && event.parent) this.frames.add(event.context);
+    if (event.context && event.parent) this.frames.set(event.context, event.parent);
+  }
+
+  /** A tab was closed, or a frame removed: the steps go back to the URL of a tab that is still there. */
+  contextClosed(event: { context?: string } = {}): void {
+    const context = event.context;
+    if (!context) return;
+    if (this.frames.delete(context)) return;
+    const closed = this.urls.get(context);
+    this.urls.delete(context);
+    if (this.activeTab !== context && this.url !== closed) return;
+    this.activeTab = undefined;
+    this.url = [...this.urls.values()].at(-1) ?? this.url;
+  }
+
+  /** The tab a frame is in, or the tab itself. */
+  private tabOf(context: string): string {
+    let tab = context;
+    for (let depth = 0; depth < 20 && this.frames.has(tab); depth++) tab = this.frames.get(tab)!;
+    return tab;
+  }
+
+  /**
+   * WebdriverIO 10 has no "current" tab in a WebDriver BiDi session: a command is called on the tab or the frame it
+   * is for (`tab.$('h1')`, `frame.$('button')`), and the calls it makes to the browser name that context. The step
+   * being recorded gets the URL of that tab, and so do the steps after it.
+   */
+  private commandContext(args: unknown): void {
+    const first = Array.isArray(args)
+      ? (args[0] as { context?: unknown; target?: { context?: unknown } } | null)
+      : null;
+    const context = first?.context ?? first?.target?.context;
+    if (typeof context !== 'string' || !context) return;
+    const tab = this.tabOf(context);
+    const url = this.urls.get(tab);
+    if (!url) return;
+    this.activeTab = tab;
+    this.url = url;
+    const step = this.assertion?.step ?? [...this.running].reverse().find((command) => command.step)?.step;
+    if (step) step.url = url;
   }
 
   /** The page went to another URL: a load, a change of `#fragment` or of the history (`pushState`). */
@@ -430,22 +472,34 @@ export class Collector {
         return (original as (...args: unknown[]) => unknown).apply(target, args);
       };
     }
+    // `restore` and `clear` empty the list of calls of the mock: what it answered until then is marked first.
+    for (const method of ['restore', 'clear']) {
+      const original = target[method];
+      if (typeof original !== 'function') continue;
+      target[method] = (...args: unknown[]) => {
+        this.markCalls(target);
+        return (original as (...args: unknown[]) => unknown).apply(target, args);
+      };
+    }
+  }
+
+  private markCalls(stub: Record<string, unknown>): void {
+    if (!this.stubs.includes(stub)) return;
+    try {
+      const calls = stub.calls;
+      if (!Array.isArray(calls)) return;
+      for (const call of calls as Array<{ request?: { request?: string } }>) {
+        const entry = this.entries.get(call?.request?.request ?? '');
+        if (entry) entry.stubbed = true;
+      }
+    } catch {
+      // The mock is gone with its session.
+    }
   }
 
   /** Marks the requests a mock answered. A mock that changed its shape marks nothing. */
   private markStubbed(): void {
-    for (const stub of this.stubs) {
-      try {
-        const calls = stub.calls;
-        if (!Array.isArray(calls)) continue;
-        for (const call of calls as Array<{ request?: { request?: string } }>) {
-          const entry = this.entries.get(call?.request?.request ?? '');
-          if (entry) entry.stubbed = true;
-        }
-      } catch {
-        // The mock is gone with its session.
-      }
-    }
+    for (const stub of this.stubs) this.markCalls(stub);
     this.entries.clear();
   }
 
@@ -471,6 +525,17 @@ export class Collector {
     if (!id || !known) return undefined;
     this.sent.delete(id);
     return known.entry ?? (failed ? this.addRequest(known.request, known.at) : undefined);
+  }
+
+  /**
+   * The answer started to arrive: its status is known from here. A page that leaves right after it reads the status
+   * (the test ends, the next one opens another page) never tells that the answer ended.
+   */
+  requestAnswered(event: BidiNetworkEvent = {}): void {
+    const status = event.response?.status;
+    const id = event.request?.request;
+    const entry = id ? this.sent.get(id)?.entry : undefined;
+    if (entry && typeof status === 'number') entry.status = status;
   }
 
   requestEnd(event: BidiNetworkEvent = {}): void {

@@ -368,7 +368,14 @@ describe('@lumyn/webdriverio collector', () => {
     await new LumynService().before({}, [], browser);
     // The console and the requests in one subscription, then the events that tell where the page is, one by one.
     expect(subscribed).toEqual([
-      ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'],
+      [
+        'log.entryAdded',
+        'network.beforeRequestSent',
+        'network.responseStarted',
+        'network.responseCompleted',
+        'network.fetchError',
+      ],
+      ['browsingContext.contextDestroyed'],
       ['browsingContext.load'],
       ['browsingContext.fragmentNavigated'],
       ['browsingContext.historyUpdated'],

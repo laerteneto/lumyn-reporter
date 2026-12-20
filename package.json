@@ -23,11 +23,13 @@
     "demo:jest": "pnpm --filter lumyn-jest-demo test",
     "demo:vitest": "pnpm --filter lumyn-vitest-demo test",
     "demo:webdriverio": "pnpm --filter lumyn-webdriverio-demo test",
+    "demo:webdriverio:jasmine": "pnpm --filter lumyn-webdriverio-jasmine-demo test",
+    "demo:webdriverio:cucumber": "pnpm --filter lumyn-webdriverio-cucumber-demo test",
     "demo:merged": "node packages/lumyn/dist/cli.js generate -r examples/cypress-demo/lumyn-results -r examples/playwright-demo/lumyn-results -r examples/jest-demo/lumyn-results -r examples/vitest-demo/lumyn-results -r examples/webdriverio-demo/lumyn-results -o examples/merged-report --title \"Lumyn Shop: all frameworks\" --quarantine examples/cypress-demo/lumyn.quarantine.json --quarantine examples/playwright-demo/lumyn.quarantine.json --quarantine examples/jest-demo/lumyn.quarantine.json --quarantine examples/vitest-demo/lumyn.quarantine.json --quarantine examples/webdriverio-demo/lumyn.quarantine.json",
     "bench:report": "node scripts/bench-report.mjs",
     "bench:overhead": "node scripts/bench-overhead.mjs",
     "readme:images": "node scripts/readme-images.mjs",
-    "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo && node scripts/verify-report.mjs examples/jest-demo && node scripts/verify-report.mjs examples/vitest-demo && node scripts/verify-report.mjs examples/webdriverio-demo"
+    "verify:demos": "node scripts/verify-report.mjs examples/cypress-demo && node scripts/verify-report.mjs examples/playwright-demo && node scripts/verify-report.mjs examples/jest-demo && node scripts/verify-report.mjs examples/vitest-demo && node scripts/verify-report.mjs examples/webdriverio-demo && node scripts/verify-report.mjs examples/webdriverio-jasmine-demo && node scripts/verify-report.mjs examples/webdriverio-cucumber-demo"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

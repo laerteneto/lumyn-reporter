@@ -1,0 +1,42 @@
+{
+  "perProject": {
+    "total": 4,
+    "passed": 2,
+    "failed": 1,
+    "flaky": 0,
+    "notRun": 1,
+    "minSteps": 20,
+    "minScreenshots": 1,
+    "minConsole": 4
+  },
+  "tests": [
+    {
+      "title": "signs in with valid credentials @smoke",
+      "status": "passed",
+      "severity": "critical",
+      "hooks": ["before each"],
+      "feature": "Login"
+    },
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "cause": "wrong-value",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "codeFrame": true,
+      "feature": "Cart",
+      "groupedStep": "add two products"
+    },
+    {
+      "title": "warns when the cart is empty",
+      "status": "passed"
+    },
+    {
+      "title": "supports single sign-on (not implemented yet)",
+      "status": "pending"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"],
+  "replay": "on-failure"
+}

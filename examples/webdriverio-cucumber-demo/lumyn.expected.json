@@ -1,0 +1,43 @@
+{
+  "perProject": {
+    "total": 4,
+    "passed": 2,
+    "failed": 2,
+    "flaky": 1,
+    "notRun": 0,
+    "minSteps": 50,
+    "minScreenshots": 4,
+    "minConsole": 6
+  },
+  "tests": [
+    {
+      "title": "Seeing the welcome message",
+      "status": "passed",
+      "severity": "critical",
+      "feature": "Login",
+      "groupedStep": "I am signed in as"
+    },
+    {
+      "title": "Cart total",
+      "status": "failed",
+      "cause": "wrong-value",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "codeFrame": true,
+      "feature": "Cart",
+      "groupedStep": "the cart total is"
+    },
+    {
+      "title": "Loading the shop eventually",
+      "status": "passed",
+      "flaky": true
+    },
+    {
+      "title": "Paying with a gift card",
+      "status": "failed"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"],
+  "replay": "on-failure"
+}

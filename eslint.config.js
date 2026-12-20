@@ -45,6 +45,8 @@ export default tseslint.config(
       'scripts/**',
       'examples/playwright-demo/**',
       'examples/webdriverio-demo/**',
+      'examples/webdriverio-jasmine-demo/**',
+      'examples/webdriverio-cucumber-demo/**',
       'examples/vitest-demo/**',
       'examples/jest-demo/**',
       'examples/unit-shop/**',
@@ -77,6 +79,10 @@ export default tseslint.config(
     // Mocha, run by WebdriverIO, injects describe, it and the hooks.
     files: ['examples/webdriverio-demo/**'],
     languageOptions: { globals: { ...globals.mocha } },
+  },
+  {
+    files: ['examples/webdriverio-jasmine-demo/**'],
+    languageOptions: { globals: { ...globals.jasmine } },
   },
   {
     files: ['**/*.cjs'],

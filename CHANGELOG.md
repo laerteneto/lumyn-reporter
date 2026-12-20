@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.1...v0.14.2) (2026-12-20)
+
+
+### Miscellaneous Chores
+
+* **release:** publish the corrected README of the WebdriverIO adapter ([#45](https://github.com/laerteneto/lumyn-reporter/issues/45)) ([0352ec6](https://github.com/laerteneto/lumyn-reporter/commit/0352ec6687d2d1887398391c939bfa6c5186450e))
+
 ## [0.14.1](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.0...v0.14.1) (2026-12-20)
 
 

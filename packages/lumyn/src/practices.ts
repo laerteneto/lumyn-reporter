@@ -3,16 +3,18 @@ import type { LumynAttempt, LumynPractice, LumynReport, LumynSelectorIssue, Lumy
 /**
  * The bad practice detector: fixed rules over the steps Lumyn already recorded find habits that make tests slow or
  * flaky (fixed waits, brittle selectors, steps that passed close to the timeout). No AI, and the test code is not
- * read: only what the steps show. Cypress and Playwright only, since unit test steps are the team's own labels. The
+ * read: only what the steps show. Cypress, Playwright and WebdriverIO only, since unit test steps are the team's own
+ * labels. The
  * texts are in `practiceText` (`@lumyn/schema`).
  */
 
 const EVIDENCE_LENGTH = 120;
 /** A step that took this share of the default timeout or more passed "close to the timeout". */
 const NEAR_TIMEOUT_SHARE = 0.75;
-/** Default timeouts: Cypress `defaultCommandTimeout`, Playwright `expect` timeout. */
+/** Default timeouts: Cypress `defaultCommandTimeout`, Playwright `expect` timeout, WebdriverIO `waitforTimeout`. */
 const CYPRESS_TIMEOUT_MS = 4_000;
 const PLAYWRIGHT_EXPECT_TIMEOUT_MS = 5_000;
+const WEBDRIVERIO_TIMEOUT_MS = 5_000;
 /** A CSS selector with this many parts or more (`#app > div > ul > li > a`) depends on the layout. */
 const STRUCTURE_PARTS = 5;
 
@@ -36,7 +38,7 @@ const CYPRESS_RETRYING = new Set([
   'invoke',
 ]);
 
-export type PracticeFramework = 'cypress' | 'playwright';
+export type PracticeFramework = 'cypress' | 'playwright' | 'webdriverio';
 
 const short = (text: string) => {
   const line = text.replace(/\s+/g, ' ').trim();
@@ -113,7 +115,45 @@ function loopedLocators(steps: LumynStep[]): Set<string> {
   return new Set([...indexes].filter(([, set]) => set.size > 1).map(([base]) => base));
 }
 
-/** Selectors a step used. Cypress: the `get`/`find` argument. Playwright: the locators in the step's target. */
+/** WebdriverIO commands that find elements: `$`, `$$` and their `custom`, `react` and `shadow` forms. */
+const WEBDRIVERIO_QUERY = /^(?:custom|react|shadow)?\$\$?$/;
+/** Selector strategies of WebdriverIO that are not CSS or XPath: link text, accessibility, name, mobile, tag. */
+const WEBDRIVERIO_OTHER = /^(?:\*?=|aria\/|~|id=|name=|-?android|-?ios|<)/;
+
+/** Where a WebdriverIO "element with text" selector (`h1=Welcome`, `.title*=Wel`) ends its CSS part. */
+function textSeparator(selector: string): number {
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') depth -= 1;
+    else if (char === '=' && depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * The CSS or XPath part of a WebdriverIO selector, in the form `selectorIssue` reads. Nothing for the strategies
+ * that are neither: a link text of five words is not a path of five parts.
+ */
+export function webdriverioSelector(selector: string): string | undefined {
+  const value = selector.trim().replace(/^>>>\s*/, '');
+  if (!value || WEBDRIVERIO_OTHER.test(value)) return undefined;
+  if (/^\(*\.{0,2}\//.test(value)) return `xpath=${value}`;
+  const separator = textSeparator(value);
+  if (separator === -1) return value;
+  const css = value.slice(0, separator).replace(/[*.]$/, '').trim();
+  return css || undefined;
+}
+
+/**
+ * Selectors a step used. Cypress: the `get`/`find` argument. Playwright: the locators in the step's target.
+ * WebdriverIO: the argument of `$`/`$$`, and the element an assertion is about (before two spaces in its step).
+ */
 function selectorsOf(
   step: LumynStep,
   framework: PracticeFramework,
@@ -123,6 +163,13 @@ function selectorsOf(
     if (step.name === 'xpath') return [{ selector: `xpath=${step.message}`, evidence: step.message }];
     if (step.name !== 'get' && step.name !== 'find') return [];
     return [{ selector: step.message, evidence: step.message }];
+  }
+  if (framework === 'webdriverio') {
+    const query = WEBDRIVERIO_QUERY.test(step.name);
+    if (!query && !(step.name === 'expect' && step.message.includes('  '))) return [];
+    const evidence = query ? step.message : targetOf(step);
+    const selector = webdriverioSelector(evidence);
+    return selector ? [{ selector, evidence }] : [];
   }
   const target = targetOf(step);
   if (!/\b(?:locator|getBy\w+)\(/.test(target)) return [];
@@ -138,8 +185,11 @@ function selectorsOf(
   return found;
 }
 
-/** A fixed wait in this step, in ms: `cy.wait(500)`, `page.waitForTimeout(500)`. */
+/** A fixed wait in this step, in ms: `cy.wait(500)`, `page.waitForTimeout(500)`, `browser.pause(500)`. */
 function fixedWait(step: LumynStep, framework: PracticeFramework): number | undefined {
+  if (framework === 'webdriverio') {
+    return step.name === 'pause' && /^\d+$/.test(step.message.trim()) ? Number(step.message) : undefined;
+  }
   if (step.name !== 'wait') return undefined;
   if (framework === 'cypress') {
     const value = step.message.trim();
@@ -156,6 +206,9 @@ function fixedWait(step: LumynStep, framework: PracticeFramework): number | unde
 /** The default timeout a passed step is compared with, when it is a step that waits by itself. */
 function stepTimeout(step: LumynStep, framework: PracticeFramework): number | undefined {
   if (framework === 'cypress') return CYPRESS_RETRYING.has(step.name) ? CYPRESS_TIMEOUT_MS : undefined;
+  if (framework === 'webdriverio') {
+    return step.name === 'expect' || /^wait(?:For[A-Z]\w*|Until)$/.test(step.name) ? WEBDRIVERIO_TIMEOUT_MS : undefined;
+  }
   return step.name === 'expect' ? PLAYWRIGHT_EXPECT_TIMEOUT_MS : undefined;
 }
 
@@ -201,7 +254,8 @@ function attemptPractices(attempt: LumynAttempt, framework: PracticeFramework): 
       timeout &&
       duration >= timeout * NEAR_TIMEOUT_SHARE &&
       duration < timeout &&
-      passedWithChildren(attempt.steps, index)
+      // A WebdriverIO step that follows another is not checking it: only its own result counts.
+      (framework === 'webdriverio' ? step.state === 'passed' : passedWithChildren(attempt.steps, index))
     ) {
       add(`near-timeout\u0000${stepLabel(step)}`, {
         rule: 'near-timeout',
@@ -235,10 +289,10 @@ export function detectPractices(test: LumynTest, framework: PracticeFramework): 
   return [...merged.values()].sort((a, b) => RULE_ORDER[a.rule] - RULE_ORDER[b.rule]);
 }
 
-/** `cypress` or `playwright` from a framework name, if the detector knows it. */
+/** `cypress`, `playwright` or `webdriverio` from a framework name, if the detector knows it. */
 export function practiceFramework(name: string | undefined): PracticeFramework | undefined {
   const value = (name ?? '').toLowerCase();
-  if (value === 'cypress' || value === 'playwright') return value;
+  if (value === 'cypress' || value === 'playwright' || value === 'webdriverio') return value;
   return undefined;
 }
 

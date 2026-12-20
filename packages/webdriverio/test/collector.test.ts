@@ -78,7 +78,7 @@ describe('@lumyn/webdriverio collector', () => {
     c.assertionStart({ matcherName: 'toBeDisplayed' });
     c.assertionEnd({ result: { pass: true } });
     expect(c.drain().steps.map((step) => [step.name, step.message, step.state])).toEqual([
-      ['expect', '#cart-total toHaveText 25.40', 'failed'],
+      ['expect', '#cart-total  toHaveText 25.40', 'failed'],
       ['expect', 'toBeDisplayed', 'passed'],
     ]);
   });

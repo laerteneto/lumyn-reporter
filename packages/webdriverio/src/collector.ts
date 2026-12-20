@@ -201,7 +201,8 @@ export class Collector {
     this.assertion = undefined;
     if (!open) return;
     const { step, subject } = open;
-    if (subject) step.message = shorten(`${subject} ${step.message}`);
+    // The element first, then two spaces: the same form the Playwright steps use, which the core reads.
+    if (subject) step.message = shorten(`${subject}  ${step.message}`);
     step.durationMs = Date.now() - step.startedAt;
     step.state = info.result?.pass === false ? 'failed' : 'passed';
   }

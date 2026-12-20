@@ -161,7 +161,7 @@ const ptPractice: PracticeText = (practice) => {
     case 'fixed-wait':
       return {
         issue: `O teste espera um tempo fixo de ${ptWait(practice.durationMs)}${ptTimes(count)}. Numa máquina rápida o tempo é desperdiçado; numa lenta pode não bastar, e o teste fica instável.`,
-        fix: "Espere pelo que o teste precisa: um elemento, um texto ou uma requisição (cy.wait('@alias'), uma verificação com .should(), expect(locator).toBeVisible(), page.waitForResponse()).",
+        fix: "Espere pelo que o teste precisa: um elemento, um texto ou uma requisição (cy.wait('@alias'), uma verificação com .should(), expect(locator).toBeVisible(), page.waitForResponse(), $(seletor).waitForDisplayed()).",
       };
     case 'brittle-selector': {
       const why = {

@@ -171,14 +171,21 @@ function firstLocator(text: string, pattern: RegExp, offset: number): string | u
 /** The selector in an "element not found" error, when the message names it. */
 function selectorOf(text: string): string | undefined {
   const cypress = /Expected to find (?:element|content): `([^`]+)`/.exec(text);
+  // WebdriverIO: `element with selector "#x"`, `element ("#x") still not displayed`, `Expect $(`#x`) to exist`.
+  const webdriverio =
+    /element with selector "((?:[^"\\]|\\.)+)"/.exec(text) ??
+    /element \("((?:[^"\\]|\\.)+)"\) still not/.exec(text) ??
+    /Expect \$\$?\(`([^`]+)`\)/.exec(text);
   const selector =
     cypress?.[1] ??
+    webdriverio?.[1] ??
     firstLocator(text, /waiting for (?:locator|getBy\w+)\(/g, 'waiting for '.length) ??
     firstLocator(text, /\blocator\(/g, 0);
   return selector ? short(selector) : undefined;
 }
 
-const NAVIGATION_STEP = /^(visit|go|reload|navigate|goto|goBack|goForward|page load|new url|form sub)$/i;
+const NAVIGATION_STEP =
+  /^(visit|go|reload|navigate|goto|goBack|goForward|page load|new url|form sub|url|navigateTo|refresh|back|forward|newWindow)$/i;
 
 /** A navigation among the last steps before the failure: a visit, a reload, or a click that changed the URL. */
 function navigationBefore(context: FailureContext): string | undefined {
@@ -212,17 +219,20 @@ function expectedReceived(text: string): string | undefined {
 }
 
 const EMPTY_VALUE = /Received(?: string| value)?:\s*""\s*$|but the text was ''|expected '' to /m;
-const COVERED = /is being covered by another element|intercepts pointer events/i;
+const COVERED =
+  /is being covered by another element|intercepts pointer events|element click intercepted|Other element would receive the click/i;
 const MULTIPLE =
   /strict mode violation|resolved to \d+ elements|can only be called on a single element|subject contained \d+ elements/i;
-const DETACHED = /detached from the DOM|(not|no longer) attached to the DOM|element was detached/i;
-const DISABLED = /element is not enabled|this element is `?disabled`?|element is disabled/i;
+const DETACHED =
+  /detached from the DOM|(not|no longer) attached to the DOM|element was detached|stale element reference/i;
+const DISABLED =
+  /element is not enabled|this element is `?disabled`?|element is disabled|still not enabled after \d+ ?ms/i;
 const HIDDEN =
-  /is not visible|element is not visible|has CSS property: `?(display|visibility)|effective width and height of/i;
+  /is not visible|element is not visible|has CSS property: `?(display|visibility)|effective width and height of|still not displayed after \d+ ?ms|did not become interactable|element not interactable|Received:\s*"not displayed"/i;
 const NAVIGATION_TIMEOUT =
   /page\.(goto|reload|waitForURL|waitForNavigation|waitForLoadState): Timeout|for your remote page to load|waiting for navigation/i;
 const TEST_TIMEOUT =
-  /Test timeout of \d+ms exceeded|Exceeded timeout of \d+ ?ms for a (test|hook)|Timeout of \d+ms exceeded\. For async|Test timed out in \d+ms|Hook timed out in \d+ms/i;
+  /Test timeout of \d+ms exceeded|Exceeded timeout of \d+ ?ms for a (test|hook)|Timeout of \d+ms exceeded\. (For async|The execution in the (test|hook))|Test timed out in \d+ms|Hook timed out in \d+ms/i;
 const BROWSER_EXCEPTION = /originated from your application code|pageerror|uncaught exception/i;
 
 /** The likely cause found in the failed attempt itself. Only the first rule that matches counts. */

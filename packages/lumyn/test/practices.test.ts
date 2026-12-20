@@ -6,6 +6,7 @@ import {
   practiceText,
   SCHEMA_VERSION,
   selectorIssue,
+  webdriverioSelector,
   type LumynPractice,
   type LumynRunInfo,
   type LumynStep,
@@ -27,6 +28,76 @@ function run(runId: string, framework: string): LumynRunInfo {
     environment: { framework: { name: framework } },
   };
 }
+
+describe('WebdriverIO steps', () => {
+  const rules = (...steps: LumynStep[]) => detectPractices(withSteps(...steps), 'webdriverio').map((p) => p.rule);
+
+  it('flags browser.pause and leaves the waits for something alone', () => {
+    const [practice] = detectPractices(withSteps(step('pause', '300'), step('pause', '300')), 'webdriverio');
+    expect(practice).toEqual({ rule: 'fixed-wait', durationMs: 300, count: 2 });
+    expect(rules(step('waitForDisplayed'), step('waitUntil', '[function]'), step('pause', ''))).toEqual([]);
+  });
+
+  it('reads the selectors of $ and $$, and of the element an assertion is about', () => {
+    const found = detectPractices(
+      withSteps(
+        step('$', '#cart li:nth-child(2)'),
+        step('$$', '.css-1n3cb5v'),
+        step('expect', '#shop > p:nth-of-type(3)  toHaveText Your cart is empty', { kind: 'child' }),
+        step('$', '#checkout'),
+        step('expect', 'toBeDisplayed', { kind: 'child' }),
+        step('click', '', { kind: 'child' }),
+      ),
+      'webdriverio',
+    );
+    expect(found.map((p) => [p.rule, p.issue, p.evidence])).toEqual([
+      ['brittle-selector', 'position', '#cart li:nth-child(2)'],
+      ['brittle-selector', 'generated', '.css-1n3cb5v'],
+      ['brittle-selector', 'position', '#shop > p:nth-of-type(3)'],
+    ]);
+  });
+
+  it('judges only the CSS or XPath part of a WebdriverIO selector', () => {
+    expect(webdriverioSelector('#cart > li')).toBe('#cart > li');
+    expect(webdriverioSelector('>>> .deep .button')).toBe('.deep .button');
+    expect(webdriverioSelector('//ul/li[3]')).toBe('xpath=//ul/li[3]');
+    expect(webdriverioSelector('(//button)[2]')).toBe('xpath=(//button)[2]');
+    expect(webdriverioSelector('.//a')).toBe('xpath=.//a');
+    expect(webdriverioSelector('h1=Welcome to the big shop of things')).toBe('h1');
+    expect(webdriverioSelector('.title*=Welcome to my shop')).toBe('.title');
+    expect(webdriverioSelector('input[name="a=b c d e f"]')).toBe('input[name="a=b c d e f"]');
+    // Not CSS and not XPath: nothing to judge.
+    const others = [
+      '=Add to the cart right now',
+      '*=Add to cart',
+      'aria/Add to cart now please',
+      '~submit',
+      '<my-el />',
+    ];
+    for (const other of others) expect(webdriverioSelector(other), other).toBeUndefined();
+    expect(rules(step('$', '=Add to the cart right now'), step('$', 'h1=Welcome to the big shop of things'))).toEqual(
+      [],
+    );
+    expect(rules(step('$', '//ul/li[3]'), step('$', "//button[@data-test='save']"))).toEqual(['brittle-selector']);
+  });
+
+  it('flags an assertion or a wait that passed close to the default timeout of 5 s', () => {
+    const slow = { durationMs: 4_200 };
+    const found = detectPractices(
+      withSteps(
+        step('expect', '#total  toHaveText 25.40', { ...slow, kind: 'child' }),
+        step('waitForDisplayed', '', { ...slow, kind: 'child' }),
+        step('click', '', { ...slow, kind: 'child' }),
+        step('expect', '#msg  toHaveText Done', { durationMs: 4_900, state: 'failed', kind: 'child' }),
+      ),
+      'webdriverio',
+    );
+    expect(found.map((p) => [p.rule, p.evidence, p.timeoutMs])).toEqual([
+      ['near-timeout', 'expect #total toHaveText 25.40', 5_000],
+      ['near-timeout', 'waitForDisplayed', 5_000],
+    ]);
+  });
+});
 
 describe('selectorIssue', () => {
   it('flags selectors that pick by position', () => {

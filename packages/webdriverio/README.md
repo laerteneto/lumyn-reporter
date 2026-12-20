@@ -73,7 +73,8 @@ list can be filtered by browser.
 
 The adapter is checked on Chrome, Edge, Firefox and Safari. Safari's driver has no WebDriver BiDi yet, so a run on
 Safari has the tests, the steps, the errors, the screenshots and everything you add with the `lumyn` API, but not
-the console, the requests, the replay, the video or the URL of the page next to each step.
+the console, the requests, the replay or the video. Safari runs your tests in a real window, and loses keys and
+clicks when another application takes the focus: leave the machine alone while it runs, or run it in CI.
 
 ## Steps, metadata and attachments (optional)
 

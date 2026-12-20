@@ -363,7 +363,12 @@ export class Collector {
         this.files.push({ name: String(event.name || 'file'), path: event.path, contentType: event.contentType });
       }
     } else if (event.type === 'step:start') {
-      this.steps.push({ ...event.step, depth: this.groups > 0 ? this.groups : undefined, hook: this.hook });
+      this.steps.push({
+        ...event.step,
+        depth: this.groups > 0 ? this.groups : undefined,
+        hook: this.hook,
+        url: event.step.url ?? this.url,
+      });
       this.groups += 1;
     } else if (event.type === 'step:end') {
       this.groups = Math.max(0, this.groups - 1);

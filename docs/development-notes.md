@@ -211,7 +211,11 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
 --enable` on a CI runner), its session has no WebDriver BiDi (`browser.isBidi` is false, so no console,
   requests, replay or video, and `browser.mock` throws), it runs one session at a time (`maxInstances: 1`), has
   no headless mode and does not open `file://` pages ("Failed to open page"), so the demo serves the shop over
-  HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`.
+  HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`. Without BiDi events, the service asks for the URL of the
+  page after the commands that can change it (`MOVES_THE_PAGE`). Safari types and clicks in a real window that
+  must keep the focus: on a machine in use, another app taking the focus makes it lose keys and clicks (a
+  field left empty, `aa@` for `ana@`), which was reproduced on purpose by activating Finder during a run. Run
+  it locally with the machine left alone; the CI runner has nobody on it.
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
   `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
   `in "suite"`: `hookStop` reads all of them (piece by piece, not with one regular expression: CodeQL flagged that one as slow on long titles), and a hook that names no test fails the first test it stopped
@@ -239,7 +243,7 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   records; Chrome and Edge 159 answer "not implemented", and the service falls back to `video.ts`: a picture of
   the tab five times a second (`browsingContextCaptureScreenshot`, about 40 ms each), piped to `ffmpeg` as JPEG
   and written as VP8 WebM. Those pictures run at the same time as the commands of the test, where `muted` cannot
-  be used, so their command name is in `collector.silent`. No ffmpeg and no screencast: one warning, no video. Chrome never answers a picture asked for while the page navigates: each picture has a time limit (`CAPTURE_TIMEOUT_MS`) and `stop()` does not wait for one, or the end of the test would hang until its timeout. The demo records videos with `LUMYN_DEMO_VIDEO=1`, and `verify-report.mjs` then checks one per failed attempt (CI does it on Firefox, which needs no ffmpeg). Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
+  be used, so their command name is in `collector.silent`. No ffmpeg and no screencast: one warning, no video. Chrome never answers a picture asked for while the page navigates: each picture has a time limit (`CAPTURE_TIMEOUT_MS`) and `stop()` does not wait for one, or the end of the test would hang until its timeout. The demo records videos with `LUMYN_DEMO_VIDEO=1`, and `verify-report.mjs` then checks one per failed attempt (CI does it on the three browsers, installing ffmpeg for Chrome and Edge). Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
   `waitforTimeout`), which the `near-timeout` rule uses instead of a fixed value.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.

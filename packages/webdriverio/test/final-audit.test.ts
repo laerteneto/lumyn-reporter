@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LumynSpecResult } from '@lumyn/core';
 import { collector } from '../src/collector';
-import { LumynReporter, type LumynReporterOptions } from '../src/index';
+import LumynService, { LumynReporter, type LumynReporterOptions } from '../src/index';
 import { hookStop, MAX_STEPS } from '../src/reporter';
 
 function project(files: Record<string, string> = { 'test/cart.spec.ts': 'x' }) {
@@ -214,6 +214,50 @@ describe('@lumyn/webdriverio: cases found by the final audit', () => {
       ['failed', ['video']],
       ['passed', []],
     ]);
+  });
+
+  it('gives the steps of `lumyn.step` the URL of the page', () => {
+    collector.navigated({ url: 'https://shop.test/cart' });
+    collector.runtime({
+      type: 'step:start',
+      step: { id: 's1', name: 'step', message: 'pay', state: 'pending', kind: 'parent', startedAt: 1 },
+    } as any);
+    expect(collector.drain().steps[0]).toMatchObject({ message: 'pay', url: 'https://shop.test/cart' });
+  });
+
+  it('asks a browser without WebDriver BiDi where the page is, after the commands that can change it', async () => {
+    const asked: string[] = [];
+    const browser = {
+      isBidi: false,
+      takeScreenshot: async () => '',
+      getUrl: async () => {
+        asked.push('getUrl');
+        return 'https://shop.test/welcome';
+      },
+    };
+    const service = new LumynService({ replay: false });
+    await service.before({}, [], browser);
+    collector.drain();
+    collector.navigated({ url: 'https://shop.test/login' });
+    service.beforeCommand('getText', []);
+    await service.afterCommand('getText', [], 'hi');
+    expect(asked).toEqual([]);
+    service.beforeCommand('click', []);
+    await service.afterCommand('click', [], null);
+    expect(asked).toEqual(['getUrl']);
+    service.beforeCommand('getText', []);
+    await service.afterCommand('getText', [], 'Welcome');
+    expect(collector.drain().steps.map((step) => [step.name, step.url])).toEqual([
+      ['getText', 'https://shop.test/login'],
+      ['click', 'https://shop.test/login'],
+      ['getText', 'https://shop.test/welcome'],
+    ]);
+    // With BiDi the events tell: nothing is asked.
+    const bidi = new LumynService({ replay: false });
+    await bidi.before({}, [], { ...browser, isBidi: true });
+    await bidi.afterCommand('click', [], null);
+    expect(asked).toEqual(['getUrl']);
+    collector.drain();
   });
 
   it('keeps the first steps of an attempt with thousands of them', () => {

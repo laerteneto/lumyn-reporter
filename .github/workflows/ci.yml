@@ -222,17 +222,20 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: '0'
       - run: pnpm build
+      # Firefox records the video itself. On Chrome and Edge the adapter makes it of pictures, with ffmpeg.
+      - name: Install ffmpeg
+        if: ${{ matrix.browser != 'firefox' }}
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       # WebdriverIO downloads the driver that matches the browser of the runner.
-      - name: Run the demo (some tests fail on purpose)
+      - name: Run the demo (some tests fail on purpose), with a video of each failed attempt
         run: pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
         env:
           LUMYN_DEMO_BROWSER: ${{ matrix.browser }}
-          # Firefox records the video itself. Chrome and Edge would need ffmpeg on the runner.
-          LUMYN_DEMO_VIDEO: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Verify the Lumyn report
+          LUMYN_DEMO_VIDEO: '1'
+      - name: Verify the Lumyn report and its videos
         run: node scripts/verify-report.mjs examples/webdriverio-demo
         env:
-          LUMYN_DEMO_VIDEO: ${{ matrix.browser == 'firefox' && '1' || '' }}
+          LUMYN_DEMO_VIDEO: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

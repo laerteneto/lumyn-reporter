@@ -142,7 +142,9 @@ export class LumynLauncher {
     const writer = new ResultsWriter(this.resultsDir);
     const project = projectOf(this.capabilities, cid);
     const index = Number(cid.split('-')[0]);
-    const capability = Array.isArray(this.capabilities) ? this.capabilities[index] : undefined;
+    const entry = Array.isArray(this.capabilities) ? this.capabilities[index] : undefined;
+    // Plain, W3C (`alwaysMatch`) or wrapped with options of its own (`capabilities`), as in `projectOf`.
+    const capability = entry?.alwaysMatch ?? entry?.capabilities ?? entry;
     for (const spec of specs) {
       let path = spec;
       try {
@@ -194,8 +196,23 @@ export class LumynLauncher {
 }
 
 /** The part of the `browser` object this adapter uses. */
+/** The commands after which a session without WebDriver BiDi is asked for the URL of the page. */
+const MOVES_THE_PAGE = new Set([
+  'url',
+  'click',
+  'doubleClick',
+  'back',
+  'forward',
+  'refresh',
+  'keys',
+  'switchWindow',
+  'newWindow',
+  'closeWindow',
+]);
+
 interface WdioBrowser {
   takeScreenshot(): Promise<string>;
+  getUrl?(): Promise<string>;
   /** True when the session speaks WebDriver BiDi (the default since WebdriverIO 9, where the browser has it). */
   isBidi?: boolean;
   sessionSubscribe?(params: { events: string[] }): Promise<unknown>;
@@ -520,8 +537,17 @@ export default class LumynService {
     collector.commandStart(name, args);
   }
 
-  afterCommand(name: string, args: unknown[], result: unknown, error?: unknown): void {
+  async afterCommand(name: string, args: unknown[], result: unknown, error?: unknown): Promise<void> {
     collector.commandEnd(name, args, result, error);
+    // Without WebDriver BiDi (Safari) no event tells where the page went: the browser is asked after the
+    // commands that can change the page. WebdriverIO waits for this hook, and runs no hooks for what it calls.
+    const browser = this.browser;
+    if (!browser || browser.isBidi || !browser.getUrl || !MOVES_THE_PAGE.has(name)) return;
+    try {
+      collector.navigated({ url: await browser.getUrl() });
+    } catch {
+      // The window is gone or the page is loading: the steps keep the last URL known.
+    }
   }
 
   beforeAssertion(info: AssertionInfo): void {

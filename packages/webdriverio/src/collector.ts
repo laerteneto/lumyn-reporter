@@ -142,6 +142,10 @@ export class Collector {
     string,
     { at: number; request: NonNullable<BidiNetworkEvent['request']>; entry?: LumynRequest }
   >();
+  /** The entries of the requests gathered since the last result, by the id the browser gave the request. */
+  private readonly entries = new Map<string, LumynRequest>();
+  /** Mocks of the test that answer requests themselves (`browser.mock(url).respond(...)`). */
+  private readonly stubs: Array<{ calls?: unknown }> = [];
   /** True once the service listens to the browser's BiDi events. */
   capturing = false;
   private recording = new Recording();
@@ -216,6 +220,7 @@ export class Collector {
     step.durationMs = Date.now() - step.startedAt;
     step.state = error ? 'failed' : 'passed';
     if (error) step.error = shorten(String((error as { message?: unknown }).message ?? error));
+    else if (name === 'mock') this.mockCreated(result);
     else this.ownScreenshot(name, args, result);
   }
 
@@ -301,7 +306,43 @@ export class Collector {
       startedAt: at,
     };
     this.requests.push(entry);
+    if (request.request) this.entries.set(request.request, entry);
     return entry;
+  }
+
+  /**
+   * `browser.mock()` returned a mock. Nothing in the events of the browser tells an answer written by the test from
+   * one of a server, but the mock knows: once the test calls `respond` on it, the requests it lists in `calls` were
+   * answered by the test.
+   */
+  mockCreated(mock: unknown): void {
+    if (!mock || typeof mock !== 'object') return;
+    const target = mock as Record<string, unknown>;
+    for (const method of ['respond', 'respondOnce']) {
+      const original = target[method];
+      if (typeof original !== 'function') continue;
+      target[method] = (...args: unknown[]) => {
+        if (!this.stubs.includes(target)) this.stubs.push(target);
+        return (original as (...args: unknown[]) => unknown).apply(target, args);
+      };
+    }
+  }
+
+  /** Marks the requests a mock answered. A mock that changed its shape marks nothing. */
+  private markStubbed(): void {
+    for (const stub of this.stubs) {
+      try {
+        const calls = stub.calls;
+        if (!Array.isArray(calls)) continue;
+        for (const call of calls as Array<{ request?: { request?: string } }>) {
+          const entry = this.entries.get(call?.request?.request ?? '');
+          if (entry) entry.stubbed = true;
+        }
+      } catch {
+        // The mock is gone with its session.
+      }
+    }
+    this.entries.clear();
   }
 
   requestStart(event: BidiNetworkEvent = {}): void {
@@ -352,6 +393,7 @@ export class Collector {
 
   /** Hands over what was gathered and starts again. A command still running stops counting as a step. */
   drain(): Collected {
+    this.markStubbed();
     const collected: Collected = { steps: this.steps, events: this.events, screenshots: this.screenshots };
     if (this.capturing) {
       // A request still waiting for its answer stays in the list it is in: the answer completes it there.

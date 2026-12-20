@@ -200,6 +200,45 @@ describe('@lumyn/webdriverio: what the other browser adapters also report', () =
     expect(collector.drain().steps[0].url).toBe('http://shop/#/cart');
   });
 
+  it('marks the requests a mock of the test answered, and only those', () => {
+    const c = new Collector();
+    c.capturing = true;
+    const answered: unknown[] = [];
+    // What `browser.mock()` returns: it lists the requests it matched, and `respond` makes it answer them.
+    const stub = { calls: [] as object[], respond: (body: unknown) => answered.push(body) };
+    const watcher = { calls: [] as object[], respond: () => undefined };
+    command(c, 'mock', ['**/recommendations'], stub);
+    command(c, 'mock', ['**/orders'], watcher);
+    stub.respond(['Mouse']);
+    expect(answered).toEqual([['Mouse']]);
+
+    const request = (id: string, url: string) => ({
+      request: { request: id, url, method: 'GET', initiatorType: 'fetch' },
+    });
+    c.requestStart(request('1', 'http://api/recommendations'));
+    c.requestEnd({ request: { request: '1' }, response: { status: 500 } });
+    stub.calls.push({ request: { request: '1' } });
+    // The other mock only watches: the server answered this one.
+    c.requestStart(request('2', 'http://api/orders'));
+    c.requestEnd({ request: { request: '2' }, response: { status: 500 } });
+    watcher.calls.push({ request: { request: '2' } });
+    c.requestStart(request('3', 'http://api/users'));
+    c.requestEnd({ request: { request: '3' }, response: { status: 200 } });
+
+    expect(c.drain().requests!.map((r) => [r.url, r.stubbed])).toEqual([
+      ['http://api/recommendations', true],
+      ['http://api/orders', undefined],
+      ['http://api/users', undefined],
+    ]);
+
+    // Something that is not a mock, or a mock that lost its list, changes nothing.
+    command(c, 'mock', ['x'], null);
+    command(c, 'mock', ['x'], 'text');
+    (stub as { calls: unknown }).calls = undefined;
+    c.requestStart(request('4', 'http://api/later'));
+    expect(c.drain().requests!.map((r) => r.stubbed)).toEqual([undefined]);
+  });
+
   it('puts the screenshots the test takes itself in the report', () => {
     const { root, file } = project();
     const picture = join(root, 'shots/cart page.png');

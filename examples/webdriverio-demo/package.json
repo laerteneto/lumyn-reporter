@@ -1,0 +1,21 @@
+{
+  "name": "lumyn-webdriverio-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "wdio run wdio.conf.js",
+    "report": "lumyn generate --open",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@lumyn/core": "workspace:*",
+    "@lumyn/webdriverio": "workspace:*",
+    "@wdio/cli": "10.2.0",
+    "@wdio/globals": "10.2.0",
+    "@wdio/local-runner": "10.2.0",
+    "@wdio/mocha-framework": "10.2.0",
+    "@wdio/spec-reporter": "10.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,147 @@
+/**
+ * Lumyn: WebdriverIO adapter. Register it as a service in your WebdriverIO config:
+ *
+ *   services: [['@lumyn/webdriverio', { reportTitle: 'My App E2E Tests' }]],
+ *
+ * The service adds the Lumyn reporter to every worker by itself, cleans the results when the run starts and
+ * generates the HTML report when it ends.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  ResultsWriter,
+  generateReportSafely,
+  resolveHistoryOptions,
+  resolveQuarantineOption,
+  type LumynGateOptions,
+  type LumynHistoryOptions,
+} from '@lumyn/core';
+import { LumynReporter, browserName, type LumynReporterOptions } from './reporter';
+
+export interface LumynWebdriverioOptions {
+  /** Where raw results are written, relative to the folder of the WebdriverIO config. Default: `lumyn-results`. */
+  resultsDir?: string;
+  /** Where the HTML report is generated, relative to the folder of the config. Default: `lumyn-report`. */
+  reportDir?: string;
+  /** Title shown in the report. Default: `Lumyn Test Report`. */
+  reportTitle?: string;
+  /** Delete previous results when the run starts. Default: `true`. */
+  cleanResults?: boolean;
+  /** Generate the HTML report when the run ends. Default: `true`. */
+  generateReport?: boolean;
+  /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1' }`. */
+  environment?: Record<string, string>;
+  /**
+   * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
+   * In CI keep that folder between runs or choose a storage; `false` turns history off.
+   */
+  history?: LumynHistoryOptions | false;
+  /**
+   * Rules of the traffic light shown at the top of the report (ready for release, release with care, not ready):
+   * health score thresholds and the severities whose failure blocks a release. `false` hides the traffic light.
+   * Use `npx lumyn gate` in CI to fail the build when it is red.
+   */
+  gates?: LumynGateOptions | false;
+  /**
+   * Tests in quarantine: they still run and show in the report, but their failures don't count in the health score
+   * or the traffic light. Path of the quarantine file (default: `lumyn.quarantine.json` in the project root, when it
+   * exists); `false` ignores the file.
+   */
+  quarantine?: string | false;
+}
+
+/** The parts of the WebdriverIO config this adapter reads. */
+interface WdioConfig {
+  rootDir?: string;
+  capabilities?: unknown;
+  reporters?: unknown[];
+}
+
+function adapterVersion(): string {
+  try {
+    return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+const rootOf = (config: WdioConfig | undefined) => resolve(config?.rootDir ?? process.cwd());
+
+/**
+ * The name that keeps the results of one capability apart, when the config has more than one: its browser, with
+ * its position when two capabilities use the same browser. A worker id is `<capability>-<spec>`.
+ */
+export function projectOf(capabilities: unknown, cid: string): string | undefined {
+  if (!Array.isArray(capabilities) || capabilities.length < 2) return undefined;
+  const index = Number(cid.split('-')[0]);
+  // A capability can be plain, W3C (`alwaysMatch`) or wrapped with options of its own (`capabilities`).
+  type Capability = { browserName?: unknown; alwaysMatch?: Capability; capabilities?: Capability } | undefined;
+  const names = capabilities.map((entry: Capability, position) => {
+    const name = entry?.browserName ?? entry?.alwaysMatch?.browserName ?? entry?.capabilities?.browserName;
+    return browserName(name) ?? `capability ${position + 1}`;
+  });
+  const name = names[index];
+  if (!name) return undefined;
+  return names.filter((other) => other === name).length > 1 ? `${name} ${index + 1}` : name;
+}
+
+/** Runs once per test run, in the main process. */
+export class LumynLauncher {
+  private readonly options: LumynWebdriverioOptions;
+  private rootDir: string;
+
+  constructor(options: LumynWebdriverioOptions = {}, _capabilities?: unknown, config?: WdioConfig) {
+    this.options = options ?? {};
+    this.rootDir = rootOf(config);
+  }
+
+  private get resultsDir(): string {
+    return resolve(this.rootDir, this.options.resultsDir ?? 'lumyn-results');
+  }
+
+  onPrepare(config?: WdioConfig): void {
+    if (config?.rootDir) this.rootDir = rootOf(config);
+    new ResultsWriter(this.resultsDir).prepare(this.options.cleanResults !== false);
+  }
+
+  onComplete(): void {
+    if (this.options.generateReport === false) return;
+    generateReportSafely({
+      resultsDir: this.resultsDir,
+      outDir: resolve(this.rootDir, this.options.reportDir ?? 'lumyn-report'),
+      title: this.options.reportTitle,
+      generator: { name: '@lumyn/webdriverio', version: adapterVersion() },
+      history: resolveHistoryOptions(this.options.history, this.rootDir),
+      gates: this.options.gates,
+      quarantine: resolveQuarantineOption(this.options.quarantine, this.rootDir),
+    });
+  }
+}
+
+/** Runs in every worker: it only registers the reporter, with the options of the service. */
+export default class LumynService {
+  private readonly options: LumynWebdriverioOptions;
+
+  constructor(options: LumynWebdriverioOptions = {}) {
+    this.options = options ?? {};
+  }
+
+  // WebdriverIO starts the reporters of a worker right after this hook.
+  beforeSession(config: WdioConfig, _capabilities: unknown, _specs: string[], cid: string): void {
+    const reporters = (config.reporters ??= []);
+    const registered = reporters.some((entry) => (Array.isArray(entry) ? entry[0] : entry) === LumynReporter);
+    if (registered) return;
+    const options: LumynReporterOptions = {
+      resultsDir: this.options.resultsDir,
+      rootDir: rootOf(config),
+      reportTitle: this.options.reportTitle,
+      environment: this.options.environment,
+      project: projectOf(config.capabilities, cid),
+    };
+    reporters.push([LumynReporter, options]);
+  }
+}
+
+// WebdriverIO looks for the launcher service under this name.
+export { LumynLauncher as launcher, LumynReporter, LumynService };
+export { mergeSpecAttempts, parseWdioError, type LumynReporterOptions } from './reporter';

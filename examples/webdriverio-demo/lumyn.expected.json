@@ -1,0 +1,43 @@
+{
+  "perProject": {
+    "total": 8,
+    "passed": 5,
+    "failed": 2,
+    "flaky": 1,
+    "notRun": 1,
+    "minSteps": 0,
+    "minScreenshots": 0,
+    "minConsole": 0
+  },
+  "tests": [
+    {
+      "title": "signs in with valid credentials @smoke",
+      "status": "passed"
+    },
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "cause": "wrong-value",
+      "category": "assertion",
+      "codeFrame": true
+    },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "category": "assertion",
+      "codeFrame": true
+    },
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "cause": "wrong-value",
+      "flaky": true,
+      "quarantine": true
+    },
+    {
+      "title": "supports single sign-on (not implemented yet)",
+      "status": "pending"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"]
+}

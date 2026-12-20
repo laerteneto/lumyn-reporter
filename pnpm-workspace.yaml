@@ -6,7 +6,11 @@ allowBuilds:
   # Optional native file watcher pulled in by Jest; not needed to run tests.
   '@parcel/watcher': false
   cypress: true
+  # Pulled in by WebdriverIO. Their install scripts would download the drivers; WebdriverIO fetches the driver it
+  # needs when a run starts.
+  edgedriver: false
   esbuild: true
+  geckodriver: false
   # Would download WebKit on install. Locally run `npx playwright install webkit`; CI uses the Playwright image.
   playwright-webkit: false
 

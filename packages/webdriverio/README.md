@@ -1,0 +1,90 @@
+# @lumyn/webdriverio
+
+WebdriverIO adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report
+is a single HTML file you open with a double click, no server needed. The Cypress, Playwright, Jest and Vitest
+adapters produce the same report, and reports from different frameworks can be merged into one.
+
+> This adapter is new and not published yet. It reports tests, errors, retries and history today. Steps,
+> screenshots, the browser console and requests are not collected yet.
+
+What you get:
+
+- the release verdict first (a traffic light and a health score), then the run in numbers: passed, flaky, failed,
+  skipped and todo tests, each counted once, the pass rate and the duration;
+- errors with the code around the failing line and `Expected / Received` values;
+- the reason behind each failure in plain words (assertion, application error, timeout…);
+- history between runs, a likely cause for each failure, a "Copy for AI" button and a summary of the run to export
+  as PDF or CSV, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- retries shown as attempts, with flaky tests detected automatically;
+- `@tags` in suite and test titles;
+- support for JavaScript and TypeScript specs;
+- WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).
+
+## Install
+
+```bash
+npm i -D @lumyn/webdriverio
+```
+
+```js
+// wdio.conf.js
+export const config = {
+  // ...
+  services: [['@lumyn/webdriverio', { reportTitle: 'My App E2E Tests' }]],
+};
+```
+
+Run `npx wdio run wdio.conf.js` and the report is written to `lumyn-report/index.html`, next to the config file.
+Share the whole `lumyn-report` folder, not only the HTML file.
+
+The service is the only entry you need. It cleans the previous results when the run starts, adds the Lumyn
+reporter to every worker and generates the report when the run ends. Your other reporters keep working.
+
+### Retries and flaky tests
+
+Both kinds of retry of WebdriverIO show up as attempts of the same test, and a test that fails and then passes is
+marked as flaky:
+
+```js
+export const config = {
+  mochaOpts: { retries: 2 }, // each failed test runs again
+  specFileRetries: 1, // a spec file with a failure runs again, in a new session
+};
+```
+
+When a spec file runs again, a test that failed the first time keeps that attempt. A test that passed both times
+is shown once.
+
+### Several browsers
+
+With more than one entry in `capabilities`, each browser gets its own results in the same report, and the test
+list can be filtered by browser.
+
+## Options
+
+| Option           | Default                               | What it does                                                                                                                                                                     |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec file)                                                                                                                                    |
+| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                                                 |
+| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                                        |
+| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                                     |
+| `generateReport` | `true`                                | Builds the HTML report when the run ends                                                                                                                                         |
+| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
+| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
+| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
+| `quarantine`     | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |
+
+Paths are relative to the folder of the WebdriverIO config file.
+
+## Notes
+
+- Requires WebdriverIO 10 or later and Node 22 or later. WebdriverIO itself asks for a recent release of each Node
+  line (22.23.4, 24.22.1 or 26.12.1 at the time of writing).
+- Tested with the Mocha framework. Jasmine and Cucumber are not tested yet.
+- `it.skip`, a test inside `describe.skip` and a test without a body are shown as left out on purpose.
+- A failing `before` or `beforeEach` hook fails the tests it stopped, as WebdriverIO reports them. A failing
+  `afterEach` or `after` hook fails the test it ran for.
+- A spec file that cannot be loaded (a failing import, a syntax error) is listed with a note. WebdriverIO prints the
+  cause in its own output.
+- A multiremote session is reported without a browser name.
+- The package is ESM only, like WebdriverIO 10.

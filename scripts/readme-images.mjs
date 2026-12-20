@@ -13,6 +13,13 @@
 // Chromium of Playwright (`pnpm --filter @lumyn/core exec playwright install chromium`) and `ffmpeg` on the PATH,
 // which shrinks the screenshots and builds the GIF of the replay. The image of the pull request comment is not
 // taken here: it is a screenshot of a real comment on GitHub, made by this repository's CI.
+//
+// Each adapter README opens with the overview of a run of its own framework. Those images come from the other
+// demos, one at a time, after the demo ran:
+//
+//   pnpm demo:playwright && node scripts/readme-images.mjs --overview playwright
+//
+// which writes only docs/images/overview-playwright.png (also: webdriverio, jest, vitest).
 /* global document */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -31,10 +38,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const demo = join(root, 'examples/cypress-demo');
+const flag = (name) => {
+  const index = process.argv.indexOf(name);
+  return index > -1 ? (process.argv[index + 1] ?? '') : undefined;
+};
+/** The framework whose overview is taken alone (`--overview playwright`), or nothing for the images of Cypress. */
+const only = flag('--overview');
+const framework = only ?? 'cypress';
+const demo = join(root, `examples/${framework}-demo`);
 const cli = join(root, 'packages/lumyn/dist/cli.js');
-const outFlag = process.argv.indexOf('--out');
-const out = resolve(outFlag > -1 ? (process.argv[outFlag + 1] ?? '') : join(root, 'docs/images'));
+const out = resolve(flag('--out') ?? join(root, 'docs/images'));
 
 // Playwright is a dev dependency of the core package (it runs the report's browser tests).
 const { chromium } = createRequire(join(root, 'packages/lumyn/package.json'))('@playwright/test');
@@ -49,8 +62,8 @@ function fail(message) {
 }
 
 if (!existsSync(cli)) fail('packages/lumyn/dist is missing: run `pnpm build` first.');
-const runOnChrome = 'pnpm demo:cypress';
-if (!existsSync(join(demo, 'lumyn-results'))) fail(`no Cypress demo results: run \`${runOnChrome}\` first.`);
+const runOnChrome = `pnpm demo:${framework}`;
+if (!existsSync(join(demo, 'lumyn-results'))) fail(`no ${framework} demo results: run \`${runOnChrome}\` first.`);
 if (spawnSync('ffmpeg', ['-version']).status !== 0) fail('ffmpeg was not found on the PATH.');
 
 const work = mkdtempSync(join(tmpdir(), 'lumyn-readme-'));
@@ -71,8 +84,7 @@ function generateReport() {
       'Lumyn Shop',
       '--history',
       historyFile,
-      '--quarantine',
-      join(demo, 'lumyn.quarantine.json'),
+      ...(existsSync(join(demo, 'lumyn.quarantine.json')) ? ['--quarantine', join(demo, 'lumyn.quarantine.json')] : []),
     ],
     { stdio: 'ignore' },
   );
@@ -87,16 +99,32 @@ function generateReport() {
 function seedHistory(report) {
   const history = JSON.parse(readFileSync(historyFile, 'utf8'));
   const current = history.runs[history.runs.length - 1];
+  const all = report.specs.flatMap((spec) => spec.tests);
+  // A test can be there once per browser (the Playwright demo runs three): the story is told for each of them.
+  const idsOf = (title) => all.filter((test) => test.title.startsWith(title)).map((test) => test.id);
   const idOf = (title) => {
-    const test = report.specs.flatMap((spec) => spec.tests).find((t) => t.title.startsWith(title));
-    if (!test) fail(`the demo has no test called "${title}": update seedHistory().`);
-    return test.id;
+    const [id] = idsOf(title);
+    if (!id) fail(`the demo has no test called "${title}": update seedHistory().`);
+    return id;
   };
-  const cartTotal = idOf('calculates the cart total');
-  const checkout = idOf('places an order with many items');
-  const wrongPassword = idOf('shows an error with a wrong password');
-  const flaky = idOf('loads the shop eventually');
-  const admin = [idOf('lists users'), idOf('removes a user')];
+  // The browser demos share these tests. The unit demos have others: there the first failed test is the one that
+  // broke three runs ago, the other failures are new, and the first test that passes is the one just fixed.
+  const failed = all.filter((test) => test.status === 'failed').map((test) => test.id);
+  const named = (title, fallback) => (idsOf(title).length > 0 ? idsOf(title) : fallback);
+  const cartTotal = named('calculates the cart total', failed.slice(0, 1));
+  const checkout = named('places an order with many items', failed.slice(1));
+  const wrongPassword = named(
+    'shows an error with a wrong password',
+    all
+      .filter((test) => test.status === 'passed' && !test.flaky)
+      .slice(0, 1)
+      .map((test) => test.id),
+  );
+  const flaky = named(
+    'loads the shop eventually',
+    all.filter((test) => test.flaky).map((test) => test.id),
+  );
+  const admin = [...idsOf('lists users'), ...idsOf('removes a user')];
 
   const past = [];
   for (let i = 0; i < 14; i++) {
@@ -107,10 +135,10 @@ function seedHistory(report) {
       const jitter = 1 + (((i * 7 + id.charCodeAt(0)) % 9) - 4) / 100;
       const passed = { s: 'passed', d: Math.round(Math.min(now.d, 900) * jitter), p: now.p };
       let result = { ...now, d: Math.round(now.d * jitter) };
-      if (id === cartTotal && i < 11) result = passed;
-      if (id === checkout) result = passed;
-      if (id === flaky && ![2, 6, 9, 12].includes(i)) result = passed;
-      if (id === wrongPassword && i === 13) {
+      if (cartTotal.includes(id) && i < 11) result = passed;
+      if (checkout.includes(id)) result = passed;
+      if (flaky.includes(id) && ![2, 6, 9, 12].includes(i)) result = passed;
+      if (wrongPassword.includes(id) && i === 13) {
         result = {
           s: 'failed',
           d: 4310,
@@ -144,7 +172,8 @@ function seedHistory(report) {
     });
   }
   writeFileSync(historyFile, JSON.stringify({ ...history, runs: past }));
-  return { cartTotal, checkout, requests: idOf('shows recommended products') };
+  if (only) return {};
+  return { cartTotal: cartTotal[0], checkout: checkout[0], requests: idOf('shows recommended products') };
 }
 
 /** 256 colors are enough for the interface, and the file gets three to four times smaller. */
@@ -205,7 +234,7 @@ async function capture(page, name, { from, to = from, padding = 16 }) {
 async function overview(browser) {
   const { context, page } = await openReport(browser, { width: 1280, height: 920 });
   await page.getByTestId('compare-with').waitFor();
-  const file = join(out, 'overview.png');
+  const file = join(out, only ? `overview-${only}.png` : 'overview.png');
   await page.screenshot({ path: file });
   shrinkPng(file);
   await context.close();
@@ -325,22 +354,28 @@ mkdirSync(out, { recursive: true });
 // The first report writes the current run to the history file: the past runs are made from it.
 const first = generateReport();
 const browserName = first.environment?.browser?.name;
-if (browserName !== 'chrome') fail(`the demo results are from ${browserName}: run \`${runOnChrome}\` first.`);
+// (The images of a unit test run name no browser, and the Playwright demo runs three at once.)
+if (!only && browserName !== 'chrome') fail(`the demo results are from ${browserName}: run \`${runOnChrome}\` first.`);
 const tests = seedHistory(first);
 generateReport();
 
 const browser = await chromium.launch();
 try {
   await overview(browser);
-  await insights(browser);
-  await failedTest(browser, tests.cartTotal);
-  await timeline(browser, tests.requests);
-  await replay(browser, tests.checkout);
+  if (!only) {
+    await insights(browser);
+    await failedTest(browser, tests.cartTotal);
+    await timeline(browser, tests.requests);
+    await replay(browser, tests.checkout);
+  }
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true });
 }
 
-for (const name of ['overview.png', 'insights.png', 'test-history.png', 'failure.png', 'timeline.png', 'replay.gif']) {
+const written = only
+  ? [`overview-${only}.png`]
+  : ['overview.png', 'insights.png', 'test-history.png', 'failure.png', 'timeline.png', 'replay.gif'];
+for (const name of written) {
   console.log(`${name.padEnd(18)} ${Math.round(statSync(join(out, name)).size / 1024)} KB`);
 }

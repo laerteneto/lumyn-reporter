@@ -58,8 +58,11 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
   last phase (Phase 7), since earlier images would go out of date. Done: seven images in `docs/images`, retaken
   with `pnpm readme:images` (the Cypress demo on Chrome with a made-up history; `pr-comment.png` is a screenshot of
   a real comment on GitHub, taken by hand). The root README uses relative paths; the package READMEs use
-  `raw.githubusercontent.com` URLs, because npm does not serve files from outside the package. Retake the images
-  when the interface changes.
+  `raw.githubusercontent.com` URLs, because npm does not serve files from outside the package. Each adapter README
+  opens with the overview of a run of its own framework (Dec 2026 decision: someone on the WebdriverIO page sees
+  a WebdriverIO run): `overview.png` is Cypress, and `overview-<framework>.png` comes from
+  `node scripts/readme-images.mjs --overview <framework>` after that demo ran (playwright, webdriverio, jest,
+  vitest). Retake the images when the interface changes.
 - **Comparison table in the README**: the user wants a very simple table with Lumyn's main advantages over
   competitors (Allure, Mochawesome, the Playwright HTML report, Cypress Cloud, ReportPortal…). Do it together with
   the images (Phase 7): list only what is already done, and check each competitor feature against official sources

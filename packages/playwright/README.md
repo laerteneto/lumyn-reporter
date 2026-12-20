@@ -3,7 +3,7 @@
 Playwright adapter for [Lumyn](../lumyn/README.md), a test report that tells you **why** a test failed. The report is
 a single HTML file you open with a double click, no server needed.
 
-![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview.png)
+![The overview of a Lumyn report: the release verdict and the health score at the top, the counts of the run, the release checks, what changed since the last run and the failures](https://raw.githubusercontent.com/laerteneto/lumyn-reporter/main/docs/images/overview-playwright.png)
 
 What you get:
 

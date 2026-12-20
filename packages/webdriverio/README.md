@@ -4,7 +4,7 @@ WebdriverIO adapter for [Lumyn](../lumyn/README.md), a test report that tells yo
 is a single HTML file you open with a double click, no server needed. The Cypress, Playwright, Jest and Vitest
 adapters produce the same report, and reports from different frameworks can be merged into one.
 
-> This adapter is new and not published yet. The replay of the page is not recorded yet.
+> This adapter is new and not published yet.
 
 What you get:
 
@@ -17,6 +17,8 @@ What you get:
 - the steps of each test as you wrote them (`$`, `setValue`, `click`, each `expect`), with the hook they ran in and
   the one that failed;
 - a screenshot of the page for every failed attempt;
+- a replay of the page for every failed attempt: the report plays back what happened in the browser, in step with
+  the timeline;
 - the console errors and warnings of your application, its uncaught exceptions and its `fetch`/XHR requests
   (method, URL, status and time, never headers or bodies), in the same timeline as the steps;
 - retries shown as attempts, with flaky tests detected automatically;
@@ -103,10 +105,21 @@ What is typed into a password field (`setValue` and `addValue` on an `<input typ
 
 They come from WebDriver BiDi events, which WebdriverIO turns on by default where the browser has them. Checked on
 Chrome, Edge and Firefox. In a session without BiDi (`'wdio:enforceWebDriverClassic': true`, or a browser or cloud
-grid that lacks it) the report is the same without these two parts.
+grid that lacks it) the report is the same without the console, the requests and the replay.
 
 Requests to an API (`fetch` and XHR) are always listed. Pages, scripts, styles and images are listed only when
 they fail, and a load cancelled by a navigation is not a failure.
+
+## Replay
+
+The page of each test is recorded with [rrweb](https://github.com/rrweb-io/rrweb) and the recording of a failed
+attempt is kept, so the report can play it back: you see the page change as the steps run, and a click on a step
+jumps to that moment. Passwords are masked in the recording. Set `replay: 'always'` to keep the recording of every
+attempt, or `replay: false` to record nothing.
+
+It needs WebDriver BiDi, like the console and the requests. Two limits: only the tab the session starts with is
+recorded (a window opened with `browser.newWindow()` is not), and a page with a Content Security Policy that
+blocks scripts from the browser's automation may not be recorded.
 
 ## Options
 
@@ -119,6 +132,7 @@ they fail, and a load cancelled by a navigation is not a failure.
 | `generateReport`      | `true`                                | Builds the HTML report when the run ends                                                                                                                                         |
 | `environment`         |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
 | `screenshotOnFailure` | `true`                                | Takes a screenshot of the page when a test fails, one per failed attempt                                                                                                         |
+| `replay`              | `'on-failure'`                        | Which attempts keep the recording of the page: `'on-failure'`, `'always'` or `false`                                                                                             |
 | `history`             | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
 | `gates`               | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
 | `quarantine`          | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |

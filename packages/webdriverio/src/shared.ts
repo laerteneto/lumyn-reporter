@@ -4,3 +4,8 @@
  * test code loads another copy of this package than the one WebdriverIO loaded.
  */
 export const RUNTIME_EVENT = 'lumyn:webdriverio';
+
+/** Function of the page the recorder calls with each event. Not `__lumynReplay`: the report itself uses that name. */
+export const REPLAY_BINDING = '__lumynRecord';
+/** Function of the page that records the whole page again, called when a test starts on a page left open. */
+export const REPLAY_SNAPSHOT = '__lumynSnapshot';

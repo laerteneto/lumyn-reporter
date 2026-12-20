@@ -293,6 +293,9 @@ importers:
         specifier: '>=10'
         version: 10.2.0(bare-buffer@3.7.4)(supports-color@8.1.1)(yauzl@3.4.0)
     devDependencies:
+      '@rrweb/record':
+        specifier: 2.4.0
+        version: 2.4.0
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)

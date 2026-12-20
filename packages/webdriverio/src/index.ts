@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import {
   ResultsWriter,
   generateReportSafely,
+  recorderScript,
   resolveHistoryOptions,
   resolveQuarantineOption,
   type LumynGateOptions,
@@ -18,6 +19,7 @@ import {
 } from '@lumyn/core';
 import { collector, hookLabel, type AssertionInfo, type BidiLogEntry, type BidiNetworkEvent } from './collector';
 import { LumynReporter, browserName, type LumynReporterOptions } from './reporter';
+import { REPLAY_BINDING, REPLAY_SNAPSHOT } from './shared';
 
 export interface LumynWebdriverioOptions {
   /** Where raw results are written, relative to the folder of the WebdriverIO config. Default: `lumyn-results`. */
@@ -34,6 +36,12 @@ export interface LumynWebdriverioOptions {
   environment?: Record<string, string>;
   /** Take a screenshot of the page when a test fails (each failed attempt gets its own). Default: `true`. */
   screenshotOnFailure?: boolean;
+  /**
+   * Replay: a recording of the page that plays back inside the report, step by step. `on-failure` (default) keeps
+   * it for the attempts that failed, `always` for every attempt, `false` records nothing. It needs a browser with
+   * WebDriver BiDi.
+   */
+  replay?: 'on-failure' | 'always' | false;
   /**
    * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
@@ -128,6 +136,11 @@ interface WdioBrowser {
   isBidi?: boolean;
   sessionSubscribe?(params: { events: string[] }): Promise<unknown>;
   on?(event: string, listener: (payload: unknown) => void): unknown;
+  execute?(script: string): Promise<unknown>;
+  /** Adds a script to every page the tab loads; the script sends data back through its last parameter. */
+  addInitScript?(
+    script: (...args: never[]) => void,
+  ): Promise<{ on(event: 'data', listener: (data: unknown) => void): unknown }>;
 }
 
 const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
@@ -155,6 +168,7 @@ export default class LumynService {
       reportTitle: this.options.reportTitle,
       environment: this.options.environment,
       project: projectOf(config.capabilities, cid),
+      replay: this.options.replay,
     };
     reporters.push([LumynReporter, options]);
   }
@@ -166,11 +180,18 @@ export default class LumynService {
       await this.listen(browser);
     } catch {
       // The browser refused the subscription: the report just has no console and no requests.
+    }
+    try {
+      if (this.options.replay !== false) await this.record(browser);
+    } catch (error) {
+      console.warn('[lumyn] The page could not be recorded for the replay:', error);
     } finally {
       collector.muted = false;
     }
     // The commands WebdriverIO ran to set the session up belong to no test.
     collector.drain();
+    // Nothing was recorded yet: the first page the tests open brings its own picture.
+    collector.needsSnapshot = false;
   }
 
   /** The console of the application and its requests come as WebDriver BiDi events, where the browser has them. */
@@ -184,13 +205,58 @@ export default class LumynService {
     collector.capturing = true;
   }
 
+  /** The source of rrweb's recorder. It is loaded only when a page is going to be recorded. */
+  protected async recorderSource(): Promise<string> {
+    return (await import('./recorder-source')).default;
+  }
+
+  /**
+   * Records the page for the replay: rrweb's recorder runs inside every page the tab loads and sends its events
+   * here. WebdriverIO turns the function into text for the page, so the recorder is written into the function
+   * itself and nothing is evaluated from a string there.
+   */
+  private async record(browser?: WdioBrowser): Promise<void> {
+    if (!browser?.isBidi || !browser.addInitScript) return;
+    const body =
+      `window[${JSON.stringify(REPLAY_BINDING)}] = function (type, json) { emit(json); };\n` +
+      recorderScript(await this.recorderSource(), REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT });
+    const script = await browser.addInitScript(new Function('emit', body) as () => void);
+    script.on('data', (json) => {
+      if (typeof json === 'string') collector.replayEvent(json);
+    });
+    collector.recordingPage = true;
+  }
+
+  /**
+   * The tests of a file share one page. When a test starts on the page the test before it left, the page is
+   * recorded whole again, so the recording of this test can be played by itself.
+   */
+  private async freshSnapshot(): Promise<void> {
+    if (!collector.needsSnapshot || !this.browser?.execute) return;
+    collector.needsSnapshot = false;
+    collector.muted = true;
+    try {
+      const name = JSON.stringify(REPLAY_SNAPSHOT);
+      await this.browser.execute(`var again = window[${name}]; if (typeof again === 'function') again();`);
+    } catch {
+      // No page to record (the session is gone, a dialog is open…): the attempt may end up without a replay.
+    } finally {
+      collector.muted = false;
+    }
+  }
+
   // The tests are over: closing the session is not a step of the last one.
   after(): void {
     collector.muted = true;
   }
 
-  beforeHook(test?: { title?: string }, _context?: unknown, hookName?: string): void {
+  async beforeHook(test?: { title?: string }, _context?: unknown, hookName?: string): Promise<void> {
+    await this.freshSnapshot();
     collector.hook = hookLabel(hookName, test?.title);
+  }
+
+  async beforeTest(): Promise<void> {
+    await this.freshSnapshot();
   }
 
   afterHook(): void {

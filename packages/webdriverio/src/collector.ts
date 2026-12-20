@@ -1,4 +1,10 @@
-import type { LumynConsoleEntry, LumynRequest, LumynRuntimeEvent, LumynStep } from '@lumyn/core';
+import {
+  Recording,
+  type LumynConsoleEntry,
+  type LumynRequest,
+  type LumynRuntimeEvent,
+  type LumynStep,
+} from '@lumyn/core';
 import { RUNTIME_EVENT } from './shared';
 
 /** A screenshot taken by the service, kept in memory until the reporter writes it next to the results. */
@@ -16,6 +22,8 @@ export interface Collected {
   /** Console of the application and its requests. Absent when the browser gives no WebDriver BiDi events. */
   console?: LumynConsoleEntry[];
   requests?: LumynRequest[];
+  /** The recording of the page since the last result. Absent when the page is not being recorded. */
+  recording?: Recording;
 }
 
 /** The parts of a WebDriver BiDi `log.entryAdded` event this adapter reads. */
@@ -134,10 +142,22 @@ export class Collector {
   >();
   /** True once the service listens to the browser's BiDi events. */
   capturing = false;
+  private recording = new Recording();
+  /** True once the service added the recorder of the replay to the page. */
+  recordingPage = false;
+  /**
+   * True when the next test has to ask the page for a whole new picture of itself: WebdriverIO keeps one page for
+   * all the tests of a file, and a recording can only be played from such a picture.
+   */
+  needsSnapshot = false;
   private counter = 0;
-  /** Commands running now: WebdriverIO builds its commands out of other commands, and only the outer one is a step. */
-  private depth = 0;
-  private current?: LumynStep;
+  /**
+   * Commands running now. WebdriverIO builds its commands out of other commands, and only the outer one is a step:
+   * a command is a step when no command that is a step is still running. A counter of open commands is not enough,
+   * since WebdriverIO also runs commands of its own that outlive the one they started in (after a navigation, for
+   * the scripts added to the page), and the command of the test that comes next would look like part of them.
+   */
+  private running: Array<{ name: string; step?: LumynStep }> = [];
   private assertion?: { step: LumynStep; subject?: string };
   /** Open `lumyn.step()` blocks: the commands inside them are indented. */
   private groups = 0;
@@ -162,29 +182,30 @@ export class Collector {
   }
 
   commandStart(name: string, args: unknown): void {
-    this.depth += 1;
-    if (this.depth > 1 || this.muted) return;
+    const entry: { name: string; step?: LumynStep } = { name };
+    const inner = this.running.some((command) => command.step);
+    this.running.push(entry);
+    if (inner || this.muted) return;
     if (this.assertion) {
       // An assertion finds its element and then reads it again and again until it passes or gives up: none of that
       // is a step of the test. The selector says what the assertion is about.
       if (SELECTORS.has(name) && !this.assertion.subject) this.assertion.subject = describeArgs(args);
       return;
     }
-    const kind = ELEMENT_COMMANDS.has(name) ? 'child' : 'parent';
-    this.current = this.step(name, describeArgs(args), kind);
+    entry.step = this.step(name, describeArgs(args), ELEMENT_COMMANDS.has(name) ? 'child' : 'parent');
   }
 
   commandEnd(name: string, args: unknown, result: unknown, error: unknown): void {
-    this.depth = Math.max(0, this.depth - 1);
-    if (this.depth > 0) {
+    const index = this.running.map((command) => command.name).lastIndexOf(name);
+    if (index === -1) return;
+    const [{ step }] = this.running.splice(index, 1);
+    if (!step) {
       // `setValue` and `addValue` read the type of the field first: what is typed into a password field stays out.
       const readsType = name === 'getElementProperty' && Array.isArray(args) && args[1] === 'type';
-      if (readsType && result === 'password' && this.current) this.current.message = MASK;
+      const outer = [...this.running].reverse().find((command) => command.step)?.step;
+      if (readsType && result === 'password' && outer) outer.message = MASK;
       return;
     }
-    const step = this.current;
-    this.current = undefined;
-    if (!step) return;
     step.durationMs = Date.now() - step.startedAt;
     step.state = error ? 'failed' : 'passed';
     if (error) step.error = shorten(String((error as { message?: unknown }).message ?? error));
@@ -295,7 +316,12 @@ export class Collector {
     entry.durationMs = Math.max(0, Date.now() - entry.startedAt);
   }
 
-  /** Hands over what was gathered and starts again. A command still running is closed as it stands. */
+  /** An event of rrweb's recorder, as the text the page sent. */
+  replayEvent(json: string): void {
+    this.recording.add(json);
+  }
+
+  /** Hands over what was gathered and starts again. A command still running stops counting as a step. */
   drain(): Collected {
     const collected: Collected = { steps: this.steps, events: this.events, screenshots: this.screenshots };
     if (this.capturing) {
@@ -308,7 +334,12 @@ export class Collector {
     this.screenshots = [];
     this.consoleEntries = [];
     this.requests = [];
-    this.current = undefined;
+    if (this.recordingPage) {
+      collected.recording = this.recording;
+      this.recording = new Recording();
+      this.needsSnapshot = true;
+    }
+    for (const command of this.running) command.step = undefined;
     this.assertion = undefined;
     this.groups = 0;
     return collected;

@@ -22,6 +22,7 @@ export * from './stats.js';
 export * from './summary.js';
 export * from './comment.js';
 export * from './replay.js';
+export * from './recording.js';
 export * from './report.js';
 export * from './runtime.js';
 export * from './writer.js';

@@ -23,6 +23,8 @@ describe('@lumyn/webdriverio collector', () => {
     collector.hook = undefined;
     collector.muted = false;
     collector.capturing = false;
+    collector.recordingPage = false;
+    collector.needsSnapshot = false;
   });
 
   it('keeps the commands the test wrote, not the ones WebdriverIO runs inside them', () => {
@@ -39,6 +41,30 @@ describe('@lumyn/webdriverio collector', () => {
       'parent $ #email',
       'child setValue ana@lumyn.dev',
       'child click ',
+    ]);
+  });
+
+  it('is not confused by a command of WebdriverIO that outlives the command it started in', () => {
+    const c = new Collector();
+    // After a navigation WebdriverIO calls the scripts added to the page, and that call ends later.
+    c.commandStart('url', ['/shop']);
+    c.commandStart('navigateTo', ['/shop']);
+    c.commandStart('scriptCallFunction', [{}]);
+    c.commandEnd('navigateTo', ['/shop'], null, undefined);
+    c.commandEnd('url', ['/shop'], null, undefined);
+    c.commandStart('$', ['#email']);
+    c.commandStart('browsingContextLocateNodes', [{}]);
+    c.commandEnd('scriptCallFunction', [{}], null, undefined);
+    c.commandEnd('browsingContextLocateNodes', [{}], null, undefined);
+    c.commandEnd('$', ['#email'], null, undefined);
+    command(c, 'click', []);
+    // An end with no start (a command that began before the worker listened) changes nothing.
+    c.commandEnd('deleteSession', [], null, undefined);
+    const steps = c.drain().steps;
+    expect(steps.map((step) => [step.name, step.message, step.state])).toEqual([
+      ['url', '/shop', 'passed'],
+      ['$', '#email', 'passed'],
+      ['click', '', 'passed'],
     ]);
   });
 
@@ -92,14 +118,14 @@ describe('@lumyn/webdriverio collector', () => {
     expect(describeArgs(['x'.repeat(400)])).toHaveLength(301);
   });
 
-  it('names the hook a step ran in', () => {
+  it('names the hook a step ran in', async () => {
     expect(hookLabel('beforeEach')).toBe('before each');
     expect(hookLabel('afterAll')).toBe('after all');
     expect(hookLabel(undefined, '"before all" hook for "signs in"')).toBe('before all');
     expect(hookLabel(undefined, 'signs in')).toBeUndefined();
 
     const service = new LumynService();
-    service.beforeHook({ title: '"before each" hook for "signs in"' }, {}, 'beforeEach');
+    await service.beforeHook({ title: '"before each" hook for "signs in"' }, {}, 'beforeEach');
     service.beforeCommand('url', ['/shop']);
     service.afterCommand('url', ['/shop'], null);
     service.afterHook();

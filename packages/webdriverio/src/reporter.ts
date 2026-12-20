@@ -17,6 +17,8 @@ import {
   toPosix,
   type LumynAttempt,
   type LumynError,
+  type LumynReplay,
+  type Recording,
   type LumynRuntimeEvent,
   type LumynSpecResult,
   type LumynStatus,
@@ -35,6 +37,8 @@ export interface LumynReporterOptions {
   environment?: Record<string, string>;
   /** Name that keeps the results of one capability apart when the run has several (set by the service). */
   project?: string;
+  /** Which attempts keep the recording of the page: the failed ones (default), all, or none. */
+  replay?: 'on-failure' | 'always' | false;
 }
 
 const MAX_TEXT = 10_000;
@@ -167,8 +171,10 @@ export class LumynReporter extends WDIOReporter {
   private flush(): void {
     if (!this.open) return;
     const { id, attempt } = this.open;
-    const { steps, events, screenshots, console: entries, requests } = collector.drain();
+    const { steps, events, screenshots, console: entries, requests, recording } = collector.drain();
     attempt.steps.push(...steps);
+    const keep = this.settings.replay === 'always' || attempt.status === 'failed';
+    if (recording && keep && this.settings.replay !== false) attempt.replay ??= this.storeReplay(recording);
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
     if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
     for (const shot of screenshots) {
@@ -181,6 +187,21 @@ export class LumynReporter extends WDIOReporter {
     );
     if (attachments.length > 0) attempt.attachments = [...(attempt.attachments ?? []), ...attachments];
     this.runtime.set(id, [...(this.runtime.get(id) ?? []), ...events]);
+  }
+
+  /**
+   * Writes a recording as a replay file. It starts where the page was recorded whole: events that came before
+   * (the end of the test before this one) cannot be played and are left out.
+   */
+  private storeReplay(recording: Recording): LumynReplay | undefined {
+    try {
+      const { events, truncated } = recording.read();
+      const start = events.findIndex((event) => event.type === 4);
+      return start === -1 ? undefined : this.writer.writeReplay(events.slice(start), this.scope, truncated);
+    } catch (error) {
+      console.warn('[lumyn] Could not save a replay:', error);
+      return undefined;
+    }
   }
 
   private attempt(test: TestStats, status: LumynStatus): LumynAttempt {

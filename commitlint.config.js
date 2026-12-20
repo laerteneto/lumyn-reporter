@@ -9,7 +9,7 @@ export default {
     'scope-enum': [
       1,
       'always',
-      ['lumyn', 'cypress', 'playwright', 'report', 'schema', 'demo', 'ci', 'deps', 'release'],
+      ['lumyn', 'cypress', 'playwright', 'webdriverio', 'report', 'schema', 'demo', 'ci', 'deps', 'release'],
     ],
   },
 };

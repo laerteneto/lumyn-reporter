@@ -8,12 +8,13 @@ teammates who don't write tests. The report is a single HTML file you open with 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
 
-| Framework        | Adapter                                        |
-| ---------------- | ---------------------------------------------- |
-| Cypress 16+      | [`@lumyn/cypress`](../cypress/README.md)       |
-| Playwright 1.42+ | [`@lumyn/playwright`](../playwright/README.md) |
-| Jest 29+         | [`@lumyn/jest`](../jest/README.md)             |
-| Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)         |
+| Framework        | Adapter                                          |
+| ---------------- | ------------------------------------------------ |
+| Cypress 16+      | [`@lumyn/cypress`](../cypress/README.md)         |
+| Playwright 1.42+ | [`@lumyn/playwright`](../playwright/README.md)   |
+| WebdriverIO 10+  | [`@lumyn/webdriverio`](../webdriverio/README.md) |
+| Jest 29+         | [`@lumyn/jest`](../jest/README.md)               |
+| Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)           |
 
 The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
 or later. To use the `lumyn` command with pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`:
@@ -100,7 +101,8 @@ An example with 100 tests: 94 passed, 4 were flaky and 2 failed. If all of them 
 drops to (94 + 2) / (99 + 4) = 93.
 
 You set the severity of a test with the adapter's metadata: `cy.lumyn({ severity: 'blocker' })` in Cypress, an
-annotation in Playwright and `lumyn.meta({ severity: 'blocker' })` in Jest and Vitest (see each adapter's README).
+annotation in Playwright and `lumyn.meta({ severity: 'blocker' })` in WebdriverIO, Jest and Vitest (see each
+adapter's README).
 
 ### The traffic light
 
@@ -239,7 +241,7 @@ runs are not kept. The report shows up to 30 runs (with the default local storag
 one), and a copy of them named `history.json` is written next to it.
 
 ```js
-// in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/jest, @lumyn/vitest)
+// in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/webdriverio, @lumyn/jest, @lumyn/vitest)
 history: {
   storage: 'local', // or 'git', see below. Setting it also silences the CI warning
   path: '.lumyn/history.json', // default, for 'local'
@@ -603,16 +605,17 @@ A real 5xx, 401 or 403 answer before a failure also feeds the [likely cause](#li
 
 What each adapter captures:
 
-| Adapter    | Console                                                                                  | Requests                 |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------ |
-| Cypress    | Yes                                                                                      | Yes (`fetch` and XHR)    |
-| Playwright | With [its fixture](../playwright/README.md#browser-console-requests-and-replay-optional) | With the same fixture    |
-| Vitest     | Yes                                                                                      | No (there is no browser) |
-| Jest       | Not yet                                                                                  | No (there is no browser) |
+| Adapter     | Console                                                                                  | Requests                     |
+| ----------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Cypress     | Yes                                                                                      | Yes (`fetch` and XHR)        |
+| Playwright  | With [its fixture](../playwright/README.md#browser-console-requests-and-replay-optional) | With the same fixture        |
+| WebdriverIO | Yes, where the browser has WebDriver BiDi                                                | Yes, with the same condition |
+| Vitest      | Yes                                                                                      | No (there is no browser)     |
+| Jest        | Not yet                                                                                  | No (there is no browser)     |
 
 ### Replay
 
-When a Cypress or Playwright test fails, the report can play back what the page did during that attempt. Press
+When a Cypress, Playwright or WebdriverIO test fails, the report can play back what the page did during that attempt. Press
 "Play the replay" in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
 on each row of the timeline takes the replay to that moment, and the row the replay is at stays marked.
 
@@ -649,7 +652,8 @@ What a recording holds, and what it leaves out:
 - The content of a `<canvas>` and of frames from another site is not recorded, and shows up empty.
 - A recording stops at 50,000 events or about 25 MB before compression. The report says so when it happens.
 
-Replay is available for Cypress and Playwright. Cypress records by itself. In Playwright the page is recorded by
+Replay is available for Cypress, Playwright and WebdriverIO. Cypress records by itself, and so does WebdriverIO
+where the browser has WebDriver BiDi (see [its README](../webdriverio/README.md#replay)). In Playwright the page is recorded by
 the [optional fixture](../playwright/README.md#browser-console-requests-and-replay-optional), so tests that import
 `test` from `@playwright/test` have no replay. The trace of Playwright is still there for a deeper look, and the
 report shows the command that opens it.
@@ -833,4 +837,4 @@ the report are left alone, with a warning, instead of being read in a format thi
 A few helpers are there for adapters as well. `codeFrameFromSource(file, line, column)` builds the code snippet around
 a line from the source file. `locationInStack(stack, file)` finds the failing line of a test file in a stack trace.
 `categorizeFailure(error)` explains a failure, `metaFromAnnotations(...)` turns annotations into metadata, and
-`createRuntimeApi(emit)` gives tests the `meta`, `step` and `attach` functions used by the Jest and Vitest adapters.
+`createRuntimeApi(emit)` gives tests the `meta`, `step` and `attach` functions used by the WebdriverIO, Jest and Vitest adapters.

@@ -18,6 +18,9 @@ updates:
     groups:
       playwright:
         patterns: ['@playwright/test', playwright-webkit]
+      # The packages of WebdriverIO are released together, with one version.
+      webdriverio:
+        patterns: [webdriverio, '@wdio/*']
       lint:
         patterns:
           - eslint

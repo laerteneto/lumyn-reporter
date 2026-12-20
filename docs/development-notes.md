@@ -281,3 +281,17 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   file is never rewritten.
 - **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not
   contain that string (it detects data with `startsWith('{')`).
+- **Releasing a new package (learned with `@lumyn/webdriverio`, Dec 2026).** The order that works: merge the
+  package; let the release that carries it go out for the packages already in `release.yml` (the new one may
+  depend on a core that is only in that release); publish the first version of the new package by hand, from
+  `main` at the release commit (`pnpm --dir packages/<name> pack`, then `npm publish <tarball> --access public`);
+  add its trusted publisher on npmjs.com (repository `laerteneto/lumyn-reporter`, workflow `release.yml`, "Allow
+  npm publish" ticked, since the workflow runs `npm publish`); add the package to the pack loop of `release.yml`;
+  and release once more. npm keeps a new trusted publisher as "Pending validation" and wants one publish through
+  it within two days, so that last release cannot wait for a real fix: the pull request that adds the package to
+  the loop has to be a `fix:`. Between the release and the publish by hand the released README names a package
+  that is not on npm yet, so do the two one after the other.
+- **Squash merges and the commit title.** For a pull request with a single commit GitHub writes the squash commit
+  from that commit's message, not from the title of the pull request: renaming the pull request changes nothing.
+  Pass the title when merging (`gh pr merge <n> --squash --subject "<title>" --body ""`). A `fix:` pull request
+  whose commit said `ci:` landed as `ci:` this way, and release-please opened no release.

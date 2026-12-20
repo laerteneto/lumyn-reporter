@@ -5,27 +5,45 @@
     "failed": 2,
     "flaky": 1,
     "notRun": 1,
-    "minSteps": 0,
-    "minScreenshots": 0,
+    "minSteps": 100,
+    "minScreenshots": 7,
     "minConsole": 0
   },
   "tests": [
     {
       "title": "signs in with valid credentials @smoke",
-      "status": "passed"
+      "status": "passed",
+      "severity": "critical",
+      "linkTypes": ["tms"],
+      "hooks": ["before each"],
+      "epic": "Accounts",
+      "feature": "Login",
+      "parameters": ["user"]
     },
     {
       "title": "calculates the cart total",
       "status": "failed",
       "cause": "wrong-value",
+      "severity": "critical",
+      "owner": "Ana Souza",
       "category": "assertion",
-      "codeFrame": true
+      "linkTypes": ["issue"],
+      "attachments": ["cart"],
+      "codeFrame": true,
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"]
     },
     {
       "title": "places an order with many items",
       "status": "failed",
+      "severity": "blocker",
+      "owner": "Bruno Lima",
       "category": "assertion",
-      "codeFrame": true
+      "codeFrame": true,
+      "feature": "Checkout",
+      "groupedStep": "add every product"
     },
     {
       "title": "loads the shop eventually (flaky on purpose)",

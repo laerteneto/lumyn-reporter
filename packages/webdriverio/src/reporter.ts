@@ -8,6 +8,7 @@ import {
   SCHEMA_VERSION,
   ResultsWriter,
   codeFrameFromSource,
+  collectRuntimeEvents,
   detectCi,
   extractTags,
   locationInStack,
@@ -16,10 +17,12 @@ import {
   toPosix,
   type LumynAttempt,
   type LumynError,
+  type LumynRuntimeEvent,
   type LumynSpecResult,
   type LumynStatus,
   type LumynTest,
 } from '@lumyn/core';
+import { collector } from './collector';
 
 export interface LumynReporterOptions {
   /** Where raw results are written. Relative paths start at `rootDir`. Default: `lumyn-results`. */
@@ -80,7 +83,11 @@ export function parseWdioError(error: unknown, specPath: string, rootDir: string
   };
 }
 
-const reindex = (attempts: LumynAttempt[]) => attempts.map((attempt, index) => ({ ...attempt, index }));
+/** Numbers the attempts in place: the reporter still adds to the last one after the test is recorded. */
+function reindex(attempts: LumynAttempt[]): LumynAttempt[] {
+  attempts.forEach((attempt, index) => (attempt.index = index));
+  return attempts;
+}
 
 /**
  * With `specFileRetries`, WebdriverIO runs a failed spec file again in a new worker, every test included. This
@@ -124,6 +131,13 @@ export class LumynReporter extends WDIOReporter {
   private readonly results = new Map<string, LumynTest>();
   /** Failed attempts of a test that Mocha is retrying, by test id. */
   private readonly retried = new Map<string, LumynAttempt[]>();
+  /**
+   * The last attempt that ran. What the collector gathers belongs to it until the next test or suite starts: an
+   * `after each` hook runs after WebdriverIO reports the result of its test.
+   */
+  private open?: { id: string; attempt: LumynAttempt };
+  /** Metadata sent by the runtime API, by test id, over all the attempts of the test. */
+  private readonly runtime = new Map<string, LumynRuntimeEvent[]>();
   private specPath = '';
   private relativePath = '';
   private startedAt = Date.now();
@@ -149,9 +163,27 @@ export class LumynReporter extends WDIOReporter {
     return stableId(this.relativePath, this.scope, ...this.titlePath(title));
   }
 
+  /** Gives the open attempt what was gathered since the last result: steps, screenshots, attachments, metadata. */
+  private flush(): void {
+    if (!this.open) return;
+    const { id, attempt } = this.open;
+    const { steps, events, screenshots } = collector.drain();
+    attempt.steps.push(...steps);
+    for (const shot of screenshots) {
+      const file = this.writer.writeAttachment(Buffer.from(shot.base64, 'base64'), shot.name, 'image/png', this.scope);
+      attempt.screenshots.push({ ...file, takenAt: shot.takenAt });
+    }
+    if (events.length === 0) return;
+    const attachments = collectRuntimeEvents(events).attachments.map((a) =>
+      this.writer.writeAttachment(a.content, a.name, a.contentType, this.scope),
+    );
+    if (attachments.length > 0) attempt.attachments = [...(attempt.attachments ?? []), ...attachments];
+    this.runtime.set(id, [...(this.runtime.get(id) ?? []), ...events]);
+  }
+
   private attempt(test: TestStats, status: LumynStatus): LumynAttempt {
     const error = test.error ?? test.errors?.[0];
-    return {
+    const attempt: LumynAttempt = {
       index: 0,
       status,
       startedAt: test.start.getTime(),
@@ -160,6 +192,8 @@ export class LumynReporter extends WDIOReporter {
       steps: [],
       screenshots: [],
     };
+    this.open = { id: this.idOf(test.title), attempt };
+    return attempt;
   }
 
   private finish(test: TestStats, status: LumynStatus): void {
@@ -192,11 +226,17 @@ export class LumynReporter extends WDIOReporter {
   }
 
   onSuiteStart(suite: SuiteStats): void {
+    this.flush();
     this.suitePath.push(suite.title);
   }
 
   onSuiteEnd(): void {
+    this.flush();
     this.suitePath.pop();
+  }
+
+  onTestStart(): void {
+    this.flush();
   }
 
   onTestRetry(test: TestStats): void {
@@ -240,6 +280,11 @@ export class LumynReporter extends WDIOReporter {
   }
 
   onRunnerEnd(runner: RunnerStats): void {
+    this.flush();
+    for (const [id, events] of this.runtime) {
+      const test = this.results.get(id);
+      if (test) Object.assign(test, collectRuntimeEvents(events).meta);
+    }
     const project = this.settings.project;
     let spec: LumynSpecResult = {
       schemaVersion: SCHEMA_VERSION,

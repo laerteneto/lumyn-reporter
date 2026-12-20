@@ -16,6 +16,7 @@ import {
   type LumynGateOptions,
   type LumynHistoryOptions,
 } from '@lumyn/core';
+import { collector, hookLabel, type AssertionInfo } from './collector';
 import { LumynReporter, browserName, type LumynReporterOptions } from './reporter';
 
 export interface LumynWebdriverioOptions {
@@ -31,6 +32,8 @@ export interface LumynWebdriverioOptions {
   generateReport?: boolean;
   /** Extra environment information shown in the report, e.g. `{ 'App version': '2.4.1' }`. */
   environment?: Record<string, string>;
+  /** Take a screenshot of the page when a test fails (each failed attempt gets its own). Default: `true`. */
+  screenshotOnFailure?: boolean;
   /**
    * History between runs (trends, flaky score, "since last run"). Default: a local file, `.lumyn/history.json`.
    * In CI keep that folder between runs or choose a storage; `false` turns history off.
@@ -118,9 +121,18 @@ export class LumynLauncher {
   }
 }
 
-/** Runs in every worker: it only registers the reporter, with the options of the service. */
+/** The part of the `browser` object this adapter uses. */
+interface WdioBrowser {
+  takeScreenshot(): Promise<string>;
+}
+
+/**
+ * Runs in every worker: it registers the reporter with the options of the service, and gathers what the reporter
+ * is not told (the commands as the test wrote them, the assertions, a screenshot of each failure).
+ */
 export default class LumynService {
   private readonly options: LumynWebdriverioOptions;
+  private browser?: WdioBrowser;
 
   constructor(options: LumynWebdriverioOptions = {}) {
     this.options = options ?? {};
@@ -139,6 +151,55 @@ export default class LumynService {
       project: projectOf(config.capabilities, cid),
     };
     reporters.push([LumynReporter, options]);
+  }
+
+  before(_capabilities: unknown, _specs: unknown, browser?: WdioBrowser): void {
+    this.browser = browser;
+    // The commands WebdriverIO ran to set the session up belong to no test.
+    collector.drain();
+  }
+
+  // The tests are over: closing the session is not a step of the last one.
+  after(): void {
+    collector.muted = true;
+  }
+
+  beforeHook(test?: { title?: string }, _context?: unknown, hookName?: string): void {
+    collector.hook = hookLabel(hookName, test?.title);
+  }
+
+  afterHook(): void {
+    collector.hook = undefined;
+  }
+
+  beforeCommand(name: string, args: unknown[]): void {
+    collector.commandStart(name, args);
+  }
+
+  afterCommand(name: string, args: unknown[], result: unknown, error?: unknown): void {
+    collector.commandEnd(name, args, result, error);
+  }
+
+  beforeAssertion(info: AssertionInfo): void {
+    collector.assertionStart(info);
+  }
+
+  afterAssertion(info: AssertionInfo): void {
+    collector.assertionEnd(info);
+  }
+
+  // WebdriverIO waits for this hook before it reports the result, so the screenshot reaches the failed attempt.
+  async afterTest(_test: unknown, _context: unknown, result?: { passed?: boolean }): Promise<void> {
+    if (!result || result.passed !== false || this.options.screenshotOnFailure === false || !this.browser) return;
+    collector.muted = true;
+    try {
+      const base64 = await this.browser.takeScreenshot();
+      collector.screenshot({ name: 'failure.png', base64, takenAt: Date.now() });
+    } catch {
+      // No page to capture (the session is gone, a dialog is open…): the failure is reported without a picture.
+    } finally {
+      collector.muted = false;
+    }
   }
 }
 

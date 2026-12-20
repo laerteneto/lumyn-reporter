@@ -4,8 +4,8 @@ WebdriverIO adapter for [Lumyn](../lumyn/README.md), a test report that tells yo
 is a single HTML file you open with a double click, no server needed. The Cypress, Playwright, Jest and Vitest
 adapters produce the same report, and reports from different frameworks can be merged into one.
 
-> This adapter is new and not published yet. It reports tests, errors, retries and history today. Steps,
-> screenshots, the browser console and requests are not collected yet.
+> This adapter is new and not published yet. The browser console, the requests of the application and the replay
+> of the page are not collected yet.
 
 What you get:
 
@@ -15,7 +15,12 @@ What you get:
 - the reason behind each failure in plain words (assertion, application error, timeout…);
 - history between runs, a likely cause for each failure, a "Copy for AI" button and a summary of the run to export
   as PDF or CSV, all described in the [`@lumyn/core` README](../lumyn/README.md);
+- the steps of each test as you wrote them (`$`, `setValue`, `click`, each `expect`), with the hook they ran in and
+  the one that failed;
+- a screenshot of the page for every failed attempt;
 - retries shown as attempts, with flaky tests detected automatically;
+- severity, owner, description, links to issues, parameters, epic, feature and story, custom steps and attachments,
+  through an optional API;
 - `@tags` in suite and test titles;
 - support for JavaScript and TypeScript specs;
 - WCAG 2.2 AA contrast and full keyboard use (see [Accessibility](../lumyn/README.md#accessibility)).
@@ -60,19 +65,53 @@ is shown once.
 With more than one entry in `capabilities`, each browser gets its own results in the same report, and the test
 list can be filtered by browser.
 
+## Steps, metadata and attachments (optional)
+
+The commands of a test become its steps with no setup. To group them, describe the test or attach data, import the
+API in your specs:
+
+```ts
+import { lumyn } from '@lumyn/webdriverio/api';
+
+it('calculates the cart total', async () => {
+  lumyn.meta({
+    severity: 'critical', // blocker | critical | normal | minor | trivial
+    owner: 'Ana Souza',
+    description: 'The total must be the sum of every item.',
+    issue: 'https://jira.example.com/browse/SHOP-12',
+    epic: 'Shop',
+    feature: 'Cart',
+    story: 'Totals',
+    parameters: { products: ['Notebook', 'Pen'] },
+  });
+
+  await lumyn.step('add the products', async () => {
+    await $('button[data-name="Notebook"]').click();
+    await $('button[data-name="Pen"]').click();
+  });
+
+  lumyn.attach('cart', { items: 2 }); // objects are saved as JSON
+  await expect($('#cart-total')).toHaveText('25.40');
+});
+```
+
+What is typed into a password field (`setValue` and `addValue` on an `<input type="password">`) is shown as
+`••••••`, never as the text.
+
 ## Options
 
-| Option           | Default                               | What it does                                                                                                                                                                     |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resultsDir`     | `lumyn-results`                       | Where raw results go (one JSON per spec file)                                                                                                                                    |
-| `reportDir`      | `lumyn-report`                        | Where the HTML report is written                                                                                                                                                 |
-| `reportTitle`    | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                                        |
-| `cleanResults`   | `true`                                | Deletes previous results when the run starts                                                                                                                                     |
-| `generateReport` | `true`                                | Builds the HTML report when the run ends                                                                                                                                         |
-| `environment`    |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
-| `history`        | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
-| `gates`          | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
-| `quarantine`     | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |
+| Option                | Default                               | What it does                                                                                                                                                                     |
+| --------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resultsDir`          | `lumyn-results`                       | Where raw results go (one JSON per spec file, plus attachments)                                                                                                                  |
+| `reportDir`           | `lumyn-report`                        | Where the HTML report is written                                                                                                                                                 |
+| `reportTitle`         | `Lumyn Test Report`                   | Title shown in the report                                                                                                                                                        |
+| `cleanResults`        | `true`                                | Deletes previous results when the run starts                                                                                                                                     |
+| `generateReport`      | `true`                                | Builds the HTML report when the run ends                                                                                                                                         |
+| `environment`         |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
+| `screenshotOnFailure` | `true`                                | Takes a screenshot of the page when a test fails, one per failed attempt                                                                                                         |
+| `history`             | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
+| `gates`               | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
+| `quarantine`          | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |
 
 Paths are relative to the folder of the WebdriverIO config file.
 
@@ -87,4 +126,7 @@ Paths are relative to the folder of the WebdriverIO config file.
 - A spec file that cannot be loaded (a failing import, a syntax error) is listed with a note. WebdriverIO prints the
   cause in its own output.
 - A multiremote session is reported without a browser name.
+- Commands that run at the same time (`Promise.all`) may show up as one step: the adapter follows one command at a
+  time.
+- Text passed to `browser.keys()` is shown as typed, whatever field has the focus.
 - The package is ESM only, like WebdriverIO 10.

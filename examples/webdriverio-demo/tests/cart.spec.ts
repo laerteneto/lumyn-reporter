@@ -1,4 +1,5 @@
 import { $, $$, expect } from '@wdio/globals';
+import { lumyn } from '@lumyn/webdriverio/api';
 import { login } from './app.ts';
 
 describe('Shopping cart @checkout', () => {
@@ -14,8 +15,20 @@ describe('Shopping cart @checkout', () => {
   });
 
   it('calculates the cart total', async () => {
+    lumyn.meta({
+      severity: 'critical',
+      owner: 'Ana Souza',
+      description: 'The total must be the sum of every item in the cart.',
+      issue: 'https://github.com/laerteneto/lumyn-reporter/issues/1',
+      epic: 'Shop',
+      feature: 'Cart',
+      story: 'Totals',
+      parameters: { products: ['Notebook', 'Pen'], expectedTotal: '25.40' },
+    });
     await $('button[data-name="Notebook"]').click();
     await $('button[data-name="Pen"]').click();
+    const items = await $$('#cart li').map((item) => item.getText());
+    lumyn.attach('cart', { items, expectedTotal: '25.40' });
     await expect($('#cart-total')).toHaveText('25.40');
   });
 
@@ -26,7 +39,16 @@ describe('Shopping cart @checkout', () => {
     });
 
     it('places an order with many items', async () => {
-      for (const button of await $$('.add').getElements()) await button.click();
+      lumyn.meta({
+        severity: 'blocker',
+        owner: 'Bruno Lima',
+        epic: 'Shop',
+        feature: 'Checkout',
+        story: 'Place order',
+      });
+      await lumyn.step('add every product', async () => {
+        for (const button of await $$('.add').getElements()) await button.click();
+      });
       await $('#checkout').click();
       await expect($('#checkout-msg')).toHaveText('Order placed!');
     });

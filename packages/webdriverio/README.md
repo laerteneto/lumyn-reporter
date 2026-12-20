@@ -73,7 +73,7 @@ list can be filtered by browser.
 
 The adapter is checked on Chrome, Edge, Firefox and Safari. Safari's driver has no WebDriver BiDi yet, so a run on
 Safari has the tests, the steps, the errors, the screenshots and everything you add with the `lumyn` API, but not
-the console, the requests, the replay or the video.
+the console, the requests, the replay, the video or the URL of the page next to each step.
 
 ## Steps, metadata and attachments (optional)
 
@@ -197,7 +197,12 @@ Paths are relative to the folder of the WebdriverIO config file.
   line (22.23.4, 24.22.1 or 26.12.1 at the time of writing).
 - Works with the three frameworks of WebdriverIO: Mocha, Jasmine and Cucumber (see
   [Mocha, Jasmine and Cucumber](#mocha-jasmine-and-cucumber)).
-- `it.skip`, a test inside `describe.skip` and a test without a body are shown as left out on purpose.
+- `it.skip`, a test inside `describe.skip` and a test without a body are shown as left out on purpose. A test that
+  leaves itself out while it runs (`this.skip()`) is shown the same way, with the steps it ran until then.
+- Two tests of a suite with the same title are two tests in the report.
+- Spec files run together in one worker (`specs: [['a.spec.js', 'b.spec.js']]`) are listed one by one.
+- A Cucumber scenario whose `Before` or `After` hook fails is a failed scenario, with the error of the hook.
+- An attempt keeps its first 2,000 steps.
 - A failing `before` or `beforeEach` hook fails the test it ran for, with the error of the hook, and the tests it
   stopped are shown as not run, each naming the test that stopped it. (WebdriverIO's own reporters show all of them
   as failed.) A failing `afterEach` or `after` hook fails the test it ran for.

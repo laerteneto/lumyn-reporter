@@ -241,6 +241,10 @@ export default class LumynService {
   private videoCount = 0;
   private videoDir?: string;
   private videoUnavailable = false;
+  /** Whether the failure of the attempt that is running already has its picture. */
+  private pictured = false;
+  /** Whether ffmpeg can be run, asked once. */
+  private encoder?: boolean;
 
   constructor(options: LumynWebdriverioOptions = {}) {
     this.options = options ?? {};
@@ -397,7 +401,7 @@ export default class LumynService {
         }
       }
       this.videoMode = 'frames';
-      if (!browser.browsingContextCaptureScreenshot || !this.hasEncoder()) {
+      if (!browser.browsingContextCaptureScreenshot || !(this.encoder ??= this.hasEncoder())) {
         this.videoUnavailable = true;
         console.warn(
           '[lumyn] No video of the tests: this browser cannot record one by itself' +
@@ -452,6 +456,7 @@ export default class LumynService {
 
   /** An attempt is about to start: a fresh picture of the page for the replay, and its video. */
   private async attemptStart(): Promise<void> {
+    this.pictured = false;
     await this.freshSnapshot();
     await this.startVideo();
   }
@@ -539,7 +544,9 @@ export default class LumynService {
   }
 
   private async failureScreenshot(): Promise<void> {
-    if (this.options.screenshotOnFailure === false || !this.browser) return;
+    // One picture per attempt: a failing hook and the end of its scenario both come here.
+    if (this.options.screenshotOnFailure === false || !this.browser || this.pictured) return;
+    this.pictured = true;
     collector.muted = true;
     try {
       const base64 = await this.browser.takeScreenshot();

@@ -149,7 +149,7 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     the replay and the video (the demo has `lumyn.expected.safari.json` for it). Not covered: Appium, multiremote. The video comes from Firefox's own
     screencast, and on Chrome and Edge from pictures of the page that ffmpeg (on the `PATH`) joins. How it is built and its pitfalls are in
     [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
-  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 306 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 315 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a

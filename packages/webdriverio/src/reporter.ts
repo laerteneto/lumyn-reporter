@@ -146,14 +146,19 @@ export function parseWdioError(error: unknown, specPath: string, rootDir: string
   };
 }
 
-/** What WebdriverIO puts in the error of the tests a failing hook stopped. */
-const HOOK_STOP = /^Test skipped due to failure in hook ""((?:before|after) (?:each|all))" hook for "([\s\S]*?)"": /;
+/**
+ * What WebdriverIO puts in the error of the tests a failing hook stopped: the title Mocha gives the hook, then the
+ * cause. The title is `"before each" hook`, then `: name` for a hook with a name, then `for "test"`, or
+ * `in "suite"` for a `before` hook of a suite whose tests are all in suites inside it.
+ */
+const HOOK_STOP =
+  /^Test skipped due to failure in hook ""((?:before|after) (?:each|all))" hook(?:: [\s\S]*?)?(?: for "([\s\S]*?)"| in "[\s\S]*?")?": /;
 
 /**
  * A failing `before` or `beforeEach` hook: WebdriverIO fails every test the hook stopped, all with the same text.
  * This tells the test the hook ran for from the ones that never started, and gives the cause without that text.
  */
-export function hookStop(error: unknown): { hook: string; test: string; cause: string } | undefined {
+export function hookStop(error: unknown): { hook: string; test?: string; cause: string } | undefined {
   const message = String((error as { message?: unknown } | undefined)?.message ?? '');
   const match = HOOK_STOP.exec(message);
   return match ? { hook: match[1], test: match[2], cause: message.slice(match[0].length) } : undefined;
@@ -162,6 +167,9 @@ export function hookStop(error: unknown): { hook: string; test: string; cause: s
 /** The sentence that says an error came from a hook. The report reads the hook from it (and so from Cypress's). */
 const duringHook = (hook: string) =>
   `Because this error occurred during ${hook.startsWith('a') ? 'an' : 'a'} \`${hook}\` hook, the remaining tests of the suite were skipped.`;
+
+/** The most steps kept for one attempt, like the Cypress adapter. */
+export const MAX_STEPS = 2000;
 
 const DECLARES_TEST = /\b(?:it|specify|test)(?:\.\w+)*\s*\(/;
 
@@ -208,7 +216,7 @@ function reindex(attempts: LumynAttempt[]): LumynAttempt[] {
 
 /** Used on a stack, whose first line repeats the message after the name of the error. */
 const HOOK_STOP_IN_STACK =
-  /^((?:[\w$.]+: )?)Test skipped due to failure in hook ""(?:before|after) (?:each|all)" hook for "[\s\S]*?"": /;
+  /^((?:[\w$.]+: )?)Test skipped due to failure in hook ""(?:before|after) (?:each|all)" hook(?:: [\s\S]*?)?(?: for "[\s\S]*?"| in "[\s\S]*?")?": /;
 
 /** What a run file says about where the tests ran. Shared with the launcher, which writes one for a dead worker. */
 export function environmentOf(
@@ -291,7 +299,16 @@ export class LumynReporter extends WDIOReporter {
   private specSource?: string;
   /** How many tests with each title were reported, to tell tests with the same title apart in the file. */
   private readonly titles = new Map<string, number>();
+  /** How many tests ended with each title path: a second test with the same one is another test, not the first. */
+  private readonly ended = new Map<string, number>();
+  /** The test that carries the failure of a hook that names no test, by the text of that failure. */
+  private readonly hookOwners = new Map<string, string>();
+  /** The title of the test that started and did not end yet. */
+  private started?: string;
   private relativePath = '';
+  /** The first spec file of the worker, and whether it runs several (`specs: [['a', 'b']]`). */
+  private firstPath = '';
+  private grouped = false;
   private startedAt = Date.now();
   /**
    * Cucumber: WebdriverIO reports a scenario as a suite and each Gherkin step as a test. Here the scenario is the
@@ -329,8 +346,36 @@ export class LumynReporter extends WDIOReporter {
     return [...this.suitePath.filter(Boolean), title];
   }
 
-  private idOf(title: string): string {
-    return stableId(this.relativePath, this.scope, ...this.titlePath(title));
+  private pathKey(title: string): string {
+    return [this.relativePath, ...this.titlePath(title)].join('\u0000');
+  }
+
+  /**
+   * The id of the test that is running. Two tests of a suite can have the same title: the second gets a suffix,
+   * like the rows of a scenario outline. `ended` asks for the test with this title that ended last.
+   */
+  private idOf(title: string, ended = false): string {
+    const count = this.ended.get(this.pathKey(title)) ?? 0;
+    const occurrence = ended ? Math.max(0, count - 1) : count;
+    return stableId(
+      this.relativePath,
+      this.scope,
+      ...this.titlePath(title),
+      ...(occurrence > 0 ? [String(occurrence)] : []),
+    );
+  }
+
+  /**
+   * A worker can run several spec files as one (`specs: [['a', 'b']]`): each suite and test says which file it is
+   * in, and what follows (ids, lines, code frames) is of that file.
+   */
+  private useFile(file?: string): void {
+    if (!this.grouped || !file) return;
+    const path = file.startsWith('file://') ? fileURLToPath(file) : file;
+    if (!isAbsolute(path) || path === this.specPath) return;
+    this.specPath = path;
+    this.relativePath = toPosix(relative(this.rootDir, path));
+    this.specSource = undefined;
   }
 
   /** Gives the open attempt what was gathered since the last result: steps, screenshots, attachments, metadata. */
@@ -347,7 +392,8 @@ export class LumynReporter extends WDIOReporter {
       step.state = attempt.status === 'failed' ? 'failed' : 'passed';
       step.durationMs ??= Math.max(0, end - step.startedAt);
     }
-    attempt.steps.push(...steps);
+    // A loop of thousands of commands would make a report nobody can open: the first ones are kept.
+    attempt.steps.push(...steps.slice(0, Math.max(0, MAX_STEPS - attempt.steps.length)));
     const copied = files.flatMap((file) => {
       const stored = this.writer.copyAttachment(file.path, this.scope, {
         name: file.name,
@@ -364,7 +410,8 @@ export class LumynReporter extends WDIOReporter {
       const owner = failedOnTheWay ?? attempt;
       owner.replay ??= this.storeReplay(recording);
     }
-    if (video) this.storeVideo(video.path, attempt);
+    // Like the replay, the video of a test that failed on the way belongs to the attempt that failed.
+    if (video) this.storeVideo(video.path, failedOnTheWay ?? attempt);
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
     if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
     for (const shot of screenshots) {
@@ -424,8 +471,9 @@ export class LumynReporter extends WDIOReporter {
   }
 
   private lineOf(title: string): number | undefined {
-    const occurrence = this.titles.get(title) ?? 0;
-    this.titles.set(title, occurrence + 1);
+    const key = `${this.relativePath}\u0000${title}`;
+    const occurrence = this.titles.get(key) ?? 0;
+    this.titles.set(key, occurrence + 1);
     return lineOfTitle(this.source(), title, occurrence);
   }
 
@@ -451,8 +499,9 @@ export class LumynReporter extends WDIOReporter {
   }
 
   private beginScenario(suite: SuiteStats): void {
-    const occurrence = this.titles.get(suite.title) ?? 0;
-    this.titles.set(suite.title, occurrence + 1);
+    const key = `${this.relativePath}\u0000${suite.title}`;
+    const occurrence = this.titles.get(key) ?? 0;
+    this.titles.set(key, occurrence + 1);
     const titlePath = this.titlePath(suite.title);
     this.scenario = {
       // The rows of a scenario outline can end up with the same title: each one is still its own test.
@@ -557,8 +606,8 @@ export class LumynReporter extends WDIOReporter {
     const attempt: LumynAttempt = {
       index: 0,
       status,
-      startedAt: test.start.getTime(),
-      durationMs: test.duration,
+      startedAt: test.start?.getTime() ?? Date.now(),
+      durationMs: test.duration ?? 0,
       error: status === 'failed' && error ? this.errorOf(error) : undefined,
       steps: [],
       screenshots: [],
@@ -587,8 +636,12 @@ export class LumynReporter extends WDIOReporter {
   }
 
   private finish(test: TestStats, status: LumynStatus): void {
+    this.useFile(test.file);
     const id = this.idOf(test.title);
-    const ran = status === 'passed' || status === 'failed';
+    // A test that started and then left itself out (`this.skip()`) ran some commands: they stay with it, in an
+    // attempt of its own, and not with the test before it.
+    const ran = status === 'passed' || status === 'failed' || (status === 'pending' && this.started === test.title);
+    this.started = undefined;
     const reruns = collector.takeReruns();
     // Retries of Mocha come as events, each with its error: those are used when there are any.
     const own = this.retried.has(id) || !ran || reruns === 0 ? [] : this.rerunAttempts(test, reruns);
@@ -596,6 +649,7 @@ export class LumynReporter extends WDIOReporter {
     const attempts = reindex([...earlier, ...(ran ? [this.attempt(test, status)] : [])]);
     if (this.open && own.length > 0) this.open.rerunOf = own[0];
     this.retried.delete(id);
+    this.ended.set(this.pathKey(test.title), (this.ended.get(this.pathKey(test.title)) ?? 0) + 1);
     const titlePath = this.titlePath(test.title);
     const line = this.lineOf(test.title);
     this.results.set(id, {
@@ -617,6 +671,8 @@ export class LumynReporter extends WDIOReporter {
     const spec = runner.specs[0] ?? '';
     this.specPath = spec.startsWith('file://') ? fileURLToPath(spec) : spec;
     this.relativePath = toPosix(relative(this.rootDir, this.specPath));
+    this.firstPath = this.relativePath;
+    this.grouped = runner.specs.length > 1;
     this.startedAt = Date.now();
     this.cucumber = (runner.config as { framework?: unknown } | undefined)?.framework === 'cucumber';
   }
@@ -626,6 +682,7 @@ export class LumynReporter extends WDIOReporter {
     // What comes next is not of the last test anymore: the `before` hook of this suite runs now, and its steps
     // wait in the collector for the first test of the suite.
     this.open = undefined;
+    this.useFile(suite.file);
     if (this.cucumber && suite.type === 'scenario') return this.beginScenario(suite);
     if (this.cucumber) this.featureTags = tagNames(suite.tags);
     this.suitePath.push(suite.title);
@@ -647,17 +704,28 @@ export class LumynReporter extends WDIOReporter {
       return;
     }
     this.flush();
+    this.started = test?.title;
   }
 
   /** True for a test that never started: a hook that ran for another test failed and stopped the suite. */
   private stoppedByHook(test: TestStats): boolean {
-    const stop = hookStop(test.error ?? test.errors?.[0]);
-    return stop !== undefined && stop.test !== test.title;
+    const error = test.error ?? test.errors?.[0];
+    const stop = hookStop(error);
+    if (!stop) return false;
+    if (stop.test !== undefined) return stop.test !== test.title;
+    // A `before` hook that names no test (its suite has none of its own): the first test it stopped carries the
+    // failure, and the others did not run.
+    this.useFile(test.file);
+    const key = String((error as { message?: unknown }).message);
+    const id = this.idOf(test.title);
+    if (!this.hookOwners.has(key)) this.hookOwners.set(key, id);
+    return this.hookOwners.get(key) !== id;
   }
 
   onTestRetry(test: TestStats): void {
     if (this.scenario) return this.gherkinEnd(test, 'failed');
     if (this.stoppedByHook(test)) return;
+    this.useFile(test.file);
     const id = this.idOf(test.title);
     this.retried.set(id, [...(this.retried.get(id) ?? []), this.attempt(test, 'failed')]);
   }
@@ -690,8 +758,13 @@ export class LumynReporter extends WDIOReporter {
    */
   onHookEnd(hook: HookStats): void {
     const error = hook.error ?? hook.errors?.[0];
+    // Cucumber reports a failing `Before` or `After` only here, with no failed step: the scenario failed.
+    if (this.scenario) {
+      if (error) Object.assign(this.scenario, { failed: true, ran: true, error: this.scenario.error ?? error });
+      return;
+    }
     if (!error || !/^"after (each|all)" hook/.test(hook.title)) return;
-    const id = hook.currentTest ? this.idOf(hook.currentTest) : undefined;
+    const id = hook.currentTest ? this.idOf(hook.currentTest, true) : undefined;
     const test = (id && this.results.get(id)) || [...this.results.values()].at(-1);
     const last = test?.attempts.at(-1);
     if (!test || !last || test.status !== 'passed') return;
@@ -710,23 +783,32 @@ export class LumynReporter extends WDIOReporter {
       if (test) Object.assign(test, collectRuntimeEvents(events).meta);
     }
     const project = this.settings.project;
-    let spec: LumynSpecResult = {
-      schemaVersion: SCHEMA_VERSION,
-      id: stableId(this.relativePath, project ?? ''),
-      runId: this.runId,
-      relativePath: this.relativePath,
-      name: this.relativePath.split('/').pop() ?? this.relativePath,
-      project,
-      startedAt: this.startedAt,
-      durationMs: Date.now() - this.startedAt,
-      tests: [...this.results.values()],
-      error: this.specError(runner),
-    };
-    if (runner.specFileAttempt > 0) {
-      const previous = this.readSpec(spec.id);
-      if (previous) spec = mergeSpecAttempts(previous, spec);
+    // One spec per file: a worker that ran several files as one reports each of them.
+    const files = new Map<string, LumynTest[]>([[this.firstPath, []]]);
+    for (const test of this.results.values()) {
+      const file = test.location?.file ?? this.firstPath;
+      files.set(file, [...(files.get(file) ?? []), test]);
     }
-    this.writer.writeSpec(spec);
+    for (const [relativePath, tests] of files) {
+      let spec: LumynSpecResult = {
+        schemaVersion: SCHEMA_VERSION,
+        id: stableId(relativePath, project ?? ''),
+        runId: this.runId,
+        relativePath,
+        name: relativePath.split('/').pop() ?? relativePath,
+        project,
+        startedAt: this.startedAt,
+        // shortcut: files run as one share the time of the worker, until WebdriverIO times each of them.
+        durationMs: Date.now() - this.startedAt,
+        tests,
+        error: relativePath === this.firstPath ? this.specError(runner) : undefined,
+      };
+      if (runner.specFileAttempt > 0) {
+        const previous = this.readSpec(spec.id);
+        if (previous) spec = mergeSpecAttempts(previous, spec);
+      }
+      this.writer.writeSpec(spec);
+    }
 
     // shortcut: a multiremote session has several browsers and is reported without one, until someone needs it.
     const capabilities = runner.isMultiRemote ? {} : runner.capabilities;

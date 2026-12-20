@@ -212,6 +212,17 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   requests, replay or video, and `browser.mock` throws), it runs one session at a time (`maxInstances: 1`), has
   no headless mode and does not open `file://` pages ("Failed to open page"), so the demo serves the shop over
   HTTP for it (`LUMYN_DEMO_APP_URL`) and is checked against `lumyn.expected.safari.json`.
+- **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
+  `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
+  `in "suite"`: `HOOK_STOP` reads all of them, and a hook that names no test fails the first test it stopped
+  (`hookOwners`). Two tests of a suite with the same title get ids with a suffix (`ended`), like the rows of a
+  scenario outline. A test that calls `this.skip()` after it started (`started`) gets a `pending` attempt with
+  its steps, or they would land on the test before it. A worker can run several files as one
+  (`specs: [['a', 'b']]`): suites and tests carry `file`, `useFile` follows it, and `onRunnerEnd` writes one
+  spec per file. Cucumber reports a failing `Before`/`After` only as `hook:end` with an error, never as a failed
+  step: `onHookEnd` fails the scenario. The video of a test WebdriverIO retried by itself goes, like its replay,
+  to the attempt that failed. The service takes one failure picture per attempt (`pictured`): a failing hook
+  and the end of its scenario both ask for one.
 - **WebdriverIO frameworks.** Jasmine sends the same events as Mocha (it repeats the name of the error in the
   message, which `parseWdioError` drops). Cucumber reports a scenario as a suite (`suite.type === 'scenario'`)
   and each Gherkin step as a test, with `onSuiteRetry` when `cucumberOpts.retry` runs the scenario again: the
@@ -228,7 +239,7 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   records; Chrome and Edge 159 answer "not implemented", and the service falls back to `video.ts`: a picture of
   the tab five times a second (`browsingContextCaptureScreenshot`, about 40 ms each), piped to `ffmpeg` as JPEG
   and written as VP8 WebM. Those pictures run at the same time as the commands of the test, where `muted` cannot
-  be used, so their command name is in `collector.silent`. No ffmpeg and no screencast: one warning, no video. Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
+  be used, so their command name is in `collector.silent`. No ffmpeg and no screencast: one warning, no video. Chrome never answers a picture asked for while the page navigates: each picture has a time limit (`CAPTURE_TIMEOUT_MS`) and `stop()` does not wait for one, or the end of the test would hang until its timeout. The demo records videos with `LUMYN_DEMO_VIDEO=1`, and `verify-report.mjs` then checks one per failed attempt (CI does it on Firefox, which needs no ffmpeg). Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
   `waitforTimeout`), which the `near-timeout` rule uses instead of a fixed value.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.

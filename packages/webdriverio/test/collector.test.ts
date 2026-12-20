@@ -188,6 +188,10 @@ describe('@lumyn/webdriverio collector', () => {
     // A hook that fails stops its test before `afterTest`: its failure gets the picture.
     await service.afterHook({}, {}, { passed: true });
     expect(collector.drain().screenshots).toEqual([]);
+    // One picture per attempt: the test above already has its own.
+    await service.afterHook({}, {}, { passed: false, error: new Error('cleanup exploded') });
+    expect(collector.drain().screenshots).toEqual([]);
+    await service.beforeTest();
     await service.afterHook({}, {}, { passed: false, error: new Error('login exploded') });
     expect(collector.drain().screenshots).toMatchObject([{ name: 'failure.png' }]);
 

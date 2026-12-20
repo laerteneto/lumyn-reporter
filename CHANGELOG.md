@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.13.0...v0.14.0) (2026-12-20)
+
+
+### Features
+
+* **webdriverio:** add the WebdriverIO adapter ([#34](https://github.com/laerteneto/lumyn-reporter/issues/34)) ([30fb38c](https://github.com/laerteneto/lumyn-reporter/commit/30fb38c4597519f364f19af3eb211437aa193403))
+
 ## [0.13.0](https://github.com/laerteneto/lumyn-reporter/compare/v0.12.1...v0.13.0) (2026-12-18)
 
 

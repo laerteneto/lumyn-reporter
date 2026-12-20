@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Lumyn: the test report that explains why tests fail (Cypress, Playwright, WebdriverIO, Jest, Vitest)",
   "scripts": {
-    "build": "pnpm --filter @lumyn/report build && pnpm --filter @lumyn/core build && pnpm --filter @lumyn/cypress --filter @lumyn/playwright --filter @lumyn/jest --filter @lumyn/vitest --filter @lumyn/webdriverio build",
+    "build": "pnpm --filter @lumyn/report build && pnpm --filter @lumyn/core build && pnpm --filter @lumyn/cypress --filter @lumyn/playwright --filter @lumyn/jest --filter @lumyn/vitest --filter @lumyn/webdriverio build && node scripts/check-published-types.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "pnpm --filter @lumyn/core test:ui",

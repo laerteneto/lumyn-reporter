@@ -7,12 +7,14 @@ rmSync('dist', { recursive: true, force: true });
 
 export default defineConfig([
   {
-    // Public Node API used by the adapters. The private @lumyn/schema types are inlined.
+    // Public Node API used by the adapters. The private @lumyn/schema types are inlined: its package.json needs a
+    // `types` entry for tsup to find it, and the relative pattern covers the files its index re-exports.
+    // `pnpm build` checks the result at its end (scripts/check-published-types.mjs).
     entry: { index: 'src/index.ts' },
     format: ['esm', 'cjs'],
     platform: 'node',
     target: 'node22',
-    dts: { resolve: [/^@lumyn\//] },
+    dts: { resolve: [/^@lumyn\//, /^\.\.?\//] },
     noExternal: [/^@lumyn\//],
     shims: true,
   },

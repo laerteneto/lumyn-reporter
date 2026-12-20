@@ -16,7 +16,7 @@ import {
   type LumynGateOptions,
   type LumynHistoryOptions,
 } from '@lumyn/core';
-import { collector, hookLabel, type AssertionInfo } from './collector';
+import { collector, hookLabel, type AssertionInfo, type BidiLogEntry, type BidiNetworkEvent } from './collector';
 import { LumynReporter, browserName, type LumynReporterOptions } from './reporter';
 
 export interface LumynWebdriverioOptions {
@@ -124,7 +124,13 @@ export class LumynLauncher {
 /** The part of the `browser` object this adapter uses. */
 interface WdioBrowser {
   takeScreenshot(): Promise<string>;
+  /** True when the session speaks WebDriver BiDi (the default since WebdriverIO 9, where the browser has it). */
+  isBidi?: boolean;
+  sessionSubscribe?(params: { events: string[] }): Promise<unknown>;
+  on?(event: string, listener: (payload: unknown) => void): unknown;
 }
+
+const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
 
 /**
  * Runs in every worker: it registers the reporter with the options of the service, and gathers what the reporter
@@ -153,10 +159,29 @@ export default class LumynService {
     reporters.push([LumynReporter, options]);
   }
 
-  before(_capabilities: unknown, _specs: unknown, browser?: WdioBrowser): void {
+  async before(_capabilities: unknown, _specs: unknown, browser?: WdioBrowser): Promise<void> {
     this.browser = browser;
+    collector.muted = true;
+    try {
+      await this.listen(browser);
+    } catch {
+      // The browser refused the subscription: the report just has no console and no requests.
+    } finally {
+      collector.muted = false;
+    }
     // The commands WebdriverIO ran to set the session up belong to no test.
     collector.drain();
+  }
+
+  /** The console of the application and its requests come as WebDriver BiDi events, where the browser has them. */
+  private async listen(browser?: WdioBrowser): Promise<void> {
+    if (!browser?.isBidi || !browser.sessionSubscribe || !browser.on) return;
+    await browser.sessionSubscribe({ events: BIDI_EVENTS });
+    browser.on('log.entryAdded', (entry) => collector.logEntry(entry as BidiLogEntry));
+    browser.on('network.beforeRequestSent', (event) => collector.requestStart(event as BidiNetworkEvent));
+    browser.on('network.responseCompleted', (event) => collector.requestEnd(event as BidiNetworkEvent));
+    browser.on('network.fetchError', (event) => collector.requestFailed(event as BidiNetworkEvent));
+    collector.capturing = true;
   }
 
   // The tests are over: closing the session is not a step of the last one.

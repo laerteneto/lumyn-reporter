@@ -22,6 +22,7 @@ describe('@lumyn/webdriverio collector', () => {
     collector.drain();
     collector.hook = undefined;
     collector.muted = false;
+    collector.capturing = false;
   });
 
   it('keeps the commands the test wrote, not the ones WebdriverIO runs inside them', () => {
@@ -143,7 +144,7 @@ describe('@lumyn/webdriverio collector', () => {
     const service = new LumynService();
     // What WebdriverIO ran to set the session up is dropped when the worker is ready.
     command(collector, 'sessionSubscribe', [{ events: [] }]);
-    service.before({}, [], browser);
+    await service.before({}, [], browser);
     expect(collector.drain().steps).toEqual([]);
     await service.afterTest({}, {}, { passed: true });
     expect(shots).toEqual([]);
@@ -159,13 +160,13 @@ describe('@lumyn/webdriverio collector', () => {
     expect(collected.steps).toEqual([]);
 
     const off = new LumynService({ screenshotOnFailure: false });
-    off.before({}, [], browser);
+    await off.before({}, [], browser);
     await off.afterTest({}, {}, { passed: false });
     expect(collector.drain().screenshots).toEqual([]);
 
     // A browser that cannot take the picture does not break the run.
     const broken = new LumynService();
-    broken.before({}, [], { takeScreenshot: () => Promise.reject(new Error('no such window')) });
+    await broken.before({}, [], { takeScreenshot: () => Promise.reject(new Error('no such window')) });
     await expect(broken.afterTest({}, {}, { passed: false })).resolves.toBeUndefined();
     expect(collector.muted).toBe(false);
   });
@@ -189,6 +190,12 @@ describe('@lumyn/webdriverio collector', () => {
     lumyn.meta({ severity: 'critical', owner: 'Ana Souza' });
     lumyn.attach('cart', { items: 2 });
     command(collector, 'click', []);
+    collector.capturing = true;
+    collector.logEntry({ type: 'console', level: 'error', text: 'Checkout failed' });
+    collector.requestStart({
+      request: { request: '1', url: 'http://api/total', method: 'GET', initiatorType: 'fetch' },
+    });
+    collector.requestEnd({ request: { request: '1' }, response: { status: 500 } });
     collector.screenshot({ name: 'failure.png', base64: Buffer.from('png').toString('base64'), takenAt: 123 });
     reporter.onTestFail({ ...stats('calculates the total'), error: new Error('wrong total') });
     // WebdriverIO reports the result first and runs the `after each` hook after it.
@@ -217,7 +224,133 @@ describe('@lumyn/webdriverio collector', () => {
     expect(readFileSync(join(dir, attempt.screenshots[0].path), 'utf8')).toBe('png');
     expect(attempt.attachments).toMatchObject([{ name: 'cart', contentType: 'application/json' }]);
     expect(existsSync(join(dir, attempt.attachments![0].path))).toBe(true);
+    expect(attempt.console).toMatchObject([{ level: 'error', source: 'app', message: 'Checkout failed' }]);
+    expect(attempt.requests).toMatchObject([{ method: 'GET', url: 'http://api/total', status: 500, type: 'fetch' }]);
     expect(second.attempts[0].steps.map((step) => step.name)).toEqual(['getTitle']);
+    expect(second.attempts[0]).toMatchObject({ console: [], requests: [] });
     expect(second.severity).toBeUndefined();
+  });
+
+  it('keeps console errors, warnings and uncaught exceptions, and leaves plain logs out', () => {
+    const c = new Collector();
+    c.capturing = true;
+    c.logEntry({ type: 'console', level: 'warn', method: 'warn', text: 'deprecated API' });
+    c.logEntry({ type: 'console', level: 'error', method: 'error', text: 'Checkout failed' });
+    c.logEntry({ type: 'console', level: 'info', method: 'log', text: 'plain log' });
+    c.logEntry({ type: 'console', level: 'debug', method: 'debug', text: 'noise' });
+    c.logEntry({
+      type: 'javascript',
+      level: 'error',
+      text: "TypeError: Cannot read properties of undefined (reading 'shippingRate')",
+      stackTrace: {
+        callFrames: [
+          { functionName: 'checkout', url: 'http://shop/app.js', lineNumber: 102, columnNumber: 30 },
+          { url: 'http://shop/app.js', lineNumber: 5, columnNumber: 0 },
+        ],
+      },
+    });
+    c.logEntry({ type: 'javascript', level: 'warn', text: 'a browser warning' });
+    const entries = c.drain().console!;
+    expect(entries.map((entry) => [entry.level, entry.source, entry.message])).toEqual([
+      ['warn', 'app', 'deprecated API'],
+      ['error', 'app', 'Checkout failed'],
+      ['error', 'exception', "TypeError: Cannot read properties of undefined (reading 'shippingRate')"],
+    ]);
+    // BiDi counts lines and columns from 0.
+    expect(entries[2].stack).toBe('    at checkout (http://shop/app.js:103:31)\n    at http://shop/app.js:6:1');
+    expect(entries[0].stack).toBeUndefined();
+  });
+
+  it('records API calls always and other requests only when they fail, without headers or bodies', () => {
+    const c = new Collector();
+    c.capturing = true;
+    const request = (id: string, url: string, extra: object = {}) => ({
+      request: {
+        request: id,
+        url,
+        method: 'GET',
+        headers: [{ name: 'Authorization', value: 'Bearer token' }],
+        ...extra,
+      },
+    });
+    c.requestStart(request('1', 'http://shop/', { destination: 'document' }));
+    c.requestEnd({ ...request('1', 'http://shop/'), response: { status: 200 } });
+    c.requestStart(request('2', 'http://api/items', { initiatorType: 'fetch' }));
+    c.requestEnd({ ...request('2', 'http://api/items'), response: { status: 200 } });
+    c.requestStart(request('3', 'http://api/orders', { initiatorType: 'xmlhttprequest', method: 'POST' }));
+    c.requestEnd({ ...request('3', 'http://api/orders'), response: { status: 500 } });
+    c.requestStart(request('4', 'http://shop/logo.png', { destination: 'image' }));
+    c.requestEnd({ ...request('4', 'http://shop/logo.png'), response: { status: 404 } });
+    c.requestStart(request('5', 'http://api/slow', { initiatorType: 'fetch' }));
+    c.requestFailed({ ...request('5', 'http://api/slow'), errorText: 'net::ERR_NAME_NOT_RESOLVED' });
+    // A page that navigates away cancels what it was loading: not a failure. An API call that is cancelled is kept.
+    c.requestStart(request('6', 'http://shop/big.js', { destination: 'script' }));
+    c.requestFailed({ ...request('6', 'http://shop/big.js'), errorText: 'net::ERR_ABORTED' });
+    c.requestStart(request('7', 'http://api/cancelled', { initiatorType: 'fetch' }));
+    c.requestFailed({ ...request('7', 'http://api/cancelled'), errorText: 'net::ERR_ABORTED' });
+    c.requestStart(request('8', 'data:font/woff2;base64,AAAA', { destination: 'font' }));
+    c.requestFailed({ ...request('8', 'data:font/woff2;base64,AAAA'), errorText: 'failed' });
+    c.requestEnd({ ...request('unknown', 'http://api/never-started'), response: { status: 200 } });
+
+    const requests = c.drain().requests!;
+    expect(requests.map((r) => `${r.type} ${r.method} ${r.status ?? r.error} ${r.url}`)).toEqual([
+      'fetch GET 200 http://api/items',
+      'xhr POST 500 http://api/orders',
+      'image GET 404 http://shop/logo.png',
+      'fetch GET net::ERR_NAME_NOT_RESOLVED http://api/slow',
+      'fetch GET net::ERR_ABORTED http://api/cancelled',
+    ]);
+    expect(requests.every((r) => typeof r.durationMs === 'number')).toBe(true);
+    expect(JSON.stringify(requests)).not.toContain('Bearer');
+  });
+
+  it('completes a request whose answer comes after its attempt was handed over', () => {
+    const c = new Collector();
+    c.capturing = true;
+    c.requestStart({ request: { request: '1', url: 'http://api/slow', method: 'GET', initiatorType: 'fetch' } });
+    const [open] = c.drain().requests!;
+    expect(open.status).toBeUndefined();
+    c.requestEnd({ request: { request: '1' }, response: { status: 204 } });
+    expect(open.status).toBe(204);
+    expect(c.drain().requests).toEqual([]);
+  });
+
+  it('listens to the browser only when the session has WebDriver BiDi', async () => {
+    const listeners = new Map<string, (payload: any) => void>();
+    const subscribed: string[][] = [];
+    const browser = {
+      isBidi: true,
+      takeScreenshot: async () => '',
+      async sessionSubscribe(params: { events: string[] }) {
+        // The subscription is a command of the adapter, not of a test.
+        collector.commandStart('sessionSubscribe', [params]);
+        collector.commandEnd('sessionSubscribe', [params], null, undefined);
+        subscribed.push(params.events);
+      },
+      on: (event: string, listener: (payload: any) => void) => listeners.set(event, listener),
+    };
+    await new LumynService().before({}, [], browser);
+    expect(subscribed).toEqual([
+      ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'],
+    ]);
+    listeners.get('log.entryAdded')!({ type: 'console', level: 'error', text: 'boom' });
+    listeners.get('network.beforeRequestSent')!({
+      request: { request: '1', url: 'http://api/x', initiatorType: 'fetch' },
+    });
+    listeners.get('network.fetchError')!({ request: { request: '1' }, errorText: 'net::ERR_FAILED' });
+    const collected = collector.drain();
+    expect(collected.steps).toEqual([]);
+    expect(collected.console).toMatchObject([{ message: 'boom' }]);
+    expect(collected.requests).toMatchObject([{ url: 'http://api/x', error: 'net::ERR_FAILED' }]);
+
+    // Without BiDi (or when the browser refuses), the report has no console and no requests, and the run goes on.
+    collector.capturing = false;
+    await new LumynService().before({}, [], { ...browser, isBidi: false });
+    expect(collector.capturing).toBe(false);
+    const refusing = { ...browser, sessionSubscribe: () => Promise.reject(new Error('unknown command')) };
+    await expect(new LumynService().before({}, [], refusing)).resolves.toBeUndefined();
+    expect(collector.capturing).toBe(false);
+    expect(collector.muted).toBe(false);
+    expect(collector.drain().console).toBeUndefined();
   });
 });

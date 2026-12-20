@@ -167,8 +167,10 @@ export class LumynReporter extends WDIOReporter {
   private flush(): void {
     if (!this.open) return;
     const { id, attempt } = this.open;
-    const { steps, events, screenshots } = collector.drain();
+    const { steps, events, screenshots, console: entries, requests } = collector.drain();
     attempt.steps.push(...steps);
+    if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
+    if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
     for (const shot of screenshots) {
       const file = this.writer.writeAttachment(Buffer.from(shot.base64, 'base64'), shot.name, 'image/png', this.scope);
       attempt.screenshots.push({ ...file, takenAt: shot.takenAt });

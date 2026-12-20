@@ -4,8 +4,7 @@ WebdriverIO adapter for [Lumyn](../lumyn/README.md), a test report that tells yo
 is a single HTML file you open with a double click, no server needed. The Cypress, Playwright, Jest and Vitest
 adapters produce the same report, and reports from different frameworks can be merged into one.
 
-> This adapter is new and not published yet. The browser console, the requests of the application and the replay
-> of the page are not collected yet.
+> This adapter is new and not published yet. The replay of the page is not recorded yet.
 
 What you get:
 
@@ -18,6 +17,8 @@ What you get:
 - the steps of each test as you wrote them (`$`, `setValue`, `click`, each `expect`), with the hook they ran in and
   the one that failed;
 - a screenshot of the page for every failed attempt;
+- the console errors and warnings of your application, its uncaught exceptions and its `fetch`/XHR requests
+  (method, URL, status and time, never headers or bodies), in the same timeline as the steps;
 - retries shown as attempts, with flaky tests detected automatically;
 - severity, owner, description, links to issues, parameters, epic, feature and story, custom steps and attachments,
   through an optional API;
@@ -97,6 +98,15 @@ it('calculates the cart total', async () => {
 
 What is typed into a password field (`setValue` and `addValue` on an `<input type="password">`) is shown as
 `••••••`, never as the text.
+
+## Console and requests
+
+They come from WebDriver BiDi events, which WebdriverIO turns on by default where the browser has them. Checked on
+Chrome, Edge and Firefox. In a session without BiDi (`'wdio:enforceWebDriverClassic': true`, or a browser or cloud
+grid that lacks it) the report is the same without these two parts.
+
+Requests to an API (`fetch` and XHR) are always listed. Pages, scripts, styles and images are listed only when
+they fail, and a load cancelled by a navigation is not a failure.
 
 ## Options
 

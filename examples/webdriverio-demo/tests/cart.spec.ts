@@ -1,4 +1,4 @@
-import { $, $$, expect } from '@wdio/globals';
+import { $, $$, browser, expect } from '@wdio/globals';
 import { lumyn } from '@lumyn/webdriverio/api';
 import { login } from './app.ts';
 
@@ -32,10 +32,20 @@ describe('Shopping cart @checkout', () => {
     await expect($('#cart-total')).toHaveText('25.40');
   });
 
+  it('shows recommended products', async () => {
+    // The test answers the only request of the shop itself.
+    const recommendations = await browser.mock('https://api.lumyn.test/recommendations');
+    recommendations.respond(['Mouse', 'Desk lamp'], { headers: { 'access-control-allow-origin': '*' } });
+    await $('#recommend').click();
+    await expect($$('#recommendations li')).toBeElementsArrayOfSize(2);
+  });
+
   describe('Checkout', () => {
     it('warns when the cart is empty', async () => {
+      // A fixed wait and a selector that depends on position, on purpose: the bad practice detector points them out.
+      await browser.pause(300);
       await $('#checkout').click();
-      await expect($('#checkout-msg')).toHaveText('Your cart is empty');
+      await expect($('#shop > p:nth-of-type(3)')).toHaveText('Your cart is empty');
     });
 
     it('places an order with many items', async () => {

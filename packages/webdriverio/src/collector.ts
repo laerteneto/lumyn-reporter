@@ -1,4 +1,4 @@
-import type { LumynRuntimeEvent, LumynStep } from '@lumyn/core';
+import type { LumynConsoleEntry, LumynRequest, LumynRuntimeEvent, LumynStep } from '@lumyn/core';
 import { RUNTIME_EVENT } from './shared';
 
 /** A screenshot taken by the service, kept in memory until the reporter writes it next to the results. */
@@ -13,6 +13,27 @@ export interface Collected {
   /** Metadata and attachments sent by the runtime API (its steps are already in `steps`). */
   events: LumynRuntimeEvent[];
   screenshots: PendingScreenshot[];
+  /** Console of the application and its requests. Absent when the browser gives no WebDriver BiDi events. */
+  console?: LumynConsoleEntry[];
+  requests?: LumynRequest[];
+}
+
+/** The parts of a WebDriver BiDi `log.entryAdded` event this adapter reads. */
+export interface BidiLogEntry {
+  type?: string;
+  level?: string;
+  method?: string;
+  text?: string | null;
+  stackTrace?: {
+    callFrames?: Array<{ functionName?: string; url?: string; lineNumber?: number; columnNumber?: number }>;
+  };
+}
+
+/** The parts of a WebDriver BiDi `network.*` event this adapter reads: never headers, cookies or bodies. */
+export interface BidiNetworkEvent {
+  request?: { request?: string; url?: string; method?: string; initiatorType?: string | null; destination?: string };
+  response?: { status?: number };
+  errorText?: string;
 }
 
 /** What `beforeAssertion` and `afterAssertion` receive from expect-webdriverio. */
@@ -23,6 +44,14 @@ export interface AssertionInfo {
 }
 
 const MAX_MESSAGE = 300;
+const MAX_ENTRIES = 300;
+const MAX_REQUESTS = 300;
+const MAX_TEXT = 2000;
+const MAX_URL = 500;
+/** Calls of the application to an API. Pages, scripts, styles and images are kept only when they fail. */
+const API_TYPES = new Set(['fetch', 'xhr']);
+/** A page that navigates or closes cancels what it was still loading: that is not a failure worth showing. */
+const CANCELLED = /ERR_ABORTED|NS_BINDING_ABORTED|cancell?ed/i;
 const MASK = '••••••';
 const SELECTORS = new Set(['$', '$$', 'custom$', 'custom$$', 'react$', 'react$$', 'shadow$', 'shadow$$']);
 /** Commands that act on the element found by the command before them, shown as its children. */
@@ -47,7 +76,26 @@ function describe(value: unknown): string {
   }
 }
 
-const shorten = (text: string) => (text.length > MAX_MESSAGE ? `${text.slice(0, MAX_MESSAGE)}…` : text);
+const shorten = (text: string, max = MAX_MESSAGE) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+/** `fetch`, `xhr`, or what the request is for (`document`, `script`, `image`…). */
+function requestType(request: NonNullable<BidiNetworkEvent['request']>): string | undefined {
+  const initiator = request.initiatorType?.toLowerCase();
+  if (initiator === 'fetch') return 'fetch';
+  if (initiator === 'xmlhttprequest') return 'xhr';
+  return request.destination || initiator || undefined;
+}
+
+/** The stack of a BiDi log entry in the usual text form (its lines and columns start at 0). */
+function stackText(entry: BidiLogEntry): string | undefined {
+  const frames = entry.stackTrace?.callFrames ?? [];
+  if (frames.length === 0) return undefined;
+  const lines = frames.map((frame) => {
+    const where = `${frame.url ?? ''}:${(frame.lineNumber ?? 0) + 1}:${(frame.columnNumber ?? 0) + 1}`;
+    return `    at ${frame.functionName ? `${frame.functionName} (${where})` : where}`;
+  });
+  return shorten(lines.join('\n'), MAX_TEXT);
+}
 
 /** The arguments of a command as one line: `#email`, `ana@lumyn.dev`, `{"timeout":500}`. */
 export function describeArgs(args: unknown): string {
@@ -77,6 +125,15 @@ export class Collector {
   private steps: LumynStep[] = [];
   private events: LumynRuntimeEvent[] = [];
   private screenshots: PendingScreenshot[] = [];
+  private consoleEntries: LumynConsoleEntry[] = [];
+  private requests: LumynRequest[] = [];
+  /** Requests the browser started, by its id: an API call has its entry at once, the others get one if they fail. */
+  private readonly sent = new Map<
+    string,
+    { at: number; request: NonNullable<BidiNetworkEvent['request']>; entry?: LumynRequest }
+  >();
+  /** True once the service listens to the browser's BiDi events. */
+  capturing = false;
   private counter = 0;
   /** Commands running now: WebdriverIO builds its commands out of other commands, and only the outer one is a step. */
   private depth = 0;
@@ -168,12 +225,88 @@ export class Collector {
     this.screenshots.push(shot);
   }
 
+  /** Console errors and warnings of the application, and the exceptions nobody caught. */
+  logEntry(entry: BidiLogEntry = {}): void {
+    const exception = entry.type === 'javascript';
+    const level =
+      entry.level === 'error' ? 'error' : entry.level === 'warn' || entry.level === 'warning' ? 'warn' : undefined;
+    if (!level || (exception && level !== 'error') || this.consoleEntries.length >= MAX_ENTRIES) return;
+    this.consoleEntries.push({
+      level,
+      source: exception ? 'exception' : 'app',
+      message: shorten(String(entry.text ?? ''), MAX_TEXT),
+      // The clock of this process, like the steps: the browser may run on another machine.
+      timestamp: Date.now(),
+      stack: exception ? stackText(entry) : undefined,
+    });
+  }
+
+  private addRequest(request: NonNullable<BidiNetworkEvent['request']>, at: number): LumynRequest | undefined {
+    if (this.requests.length >= MAX_REQUESTS) return undefined;
+    const entry: LumynRequest = {
+      method: request.method ?? 'GET',
+      url: shorten(request.url ?? '', MAX_URL),
+      type: requestType(request),
+      startedAt: at,
+    };
+    this.requests.push(entry);
+    return entry;
+  }
+
+  requestStart(event: BidiNetworkEvent = {}): void {
+    const request = event.request;
+    const url = request?.url ?? '';
+    if (!request?.request || !url || url.startsWith('data:') || url.startsWith('blob:')) return;
+    const at = Date.now();
+    const api = API_TYPES.has(requestType(request) ?? '');
+    // A redirect sends the same id again: the entry it already has is kept.
+    const known = this.sent.get(request.request);
+    this.sent.set(request.request, {
+      at: known?.at ?? at,
+      request,
+      entry: known?.entry ?? (api ? this.addRequest(request, at) : undefined),
+    });
+  }
+
+  /** The entry of a request the browser finished: the one it has, or a new one when it failed. */
+  private finished(event: BidiNetworkEvent, failed: boolean): LumynRequest | undefined {
+    const id = event.request?.request;
+    const known = id ? this.sent.get(id) : undefined;
+    if (!id || !known) return undefined;
+    this.sent.delete(id);
+    return known.entry ?? (failed ? this.addRequest(known.request, known.at) : undefined);
+  }
+
+  requestEnd(event: BidiNetworkEvent = {}): void {
+    const status = event.response?.status;
+    const entry = this.finished(event, typeof status === 'number' && status >= 400);
+    if (!entry) return;
+    entry.status = status;
+    entry.durationMs = Math.max(0, Date.now() - entry.startedAt);
+  }
+
+  requestFailed(event: BidiNetworkEvent = {}): void {
+    const reason = event.errorText || 'The request failed';
+    const known = event.request?.request ? this.sent.get(event.request.request) : undefined;
+    const entry = this.finished(event, known?.entry !== undefined || !CANCELLED.test(reason));
+    if (!entry) return;
+    entry.error = shorten(reason, MAX_TEXT);
+    entry.durationMs = Math.max(0, Date.now() - entry.startedAt);
+  }
+
   /** Hands over what was gathered and starts again. A command still running is closed as it stands. */
   drain(): Collected {
-    const collected = { steps: this.steps, events: this.events, screenshots: this.screenshots };
+    const collected: Collected = { steps: this.steps, events: this.events, screenshots: this.screenshots };
+    if (this.capturing) {
+      // A request still waiting for its answer stays in the list it is in: the answer completes it there.
+      collected.console = this.consoleEntries;
+      collected.requests = this.requests;
+    }
     this.steps = [];
     this.events = [];
     this.screenshots = [];
+    this.consoleEntries = [];
+    this.requests = [];
     this.current = undefined;
     this.assertion = undefined;
     this.groups = 0;

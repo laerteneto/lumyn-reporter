@@ -1,8 +1,18 @@
+// The browser of the run: chrome (default), edge or firefox. CI runs the demo once per browser.
+/** @type {Record<string, object>} */
+const BROWSERS = {
+  chrome: { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new'] } },
+  edge: { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: ['--headless=new'] } },
+  firefox: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } },
+};
+const browser = BROWSERS[process.env.LUMYN_DEMO_BROWSER ?? 'chrome'];
+if (!browser) throw new Error(`Unknown LUMYN_DEMO_BROWSER: ${process.env.LUMYN_DEMO_BROWSER}`);
+
 export const config = {
   runner: 'local',
   specs: ['./tests/**/*.spec.{js,ts}'],
   maxInstances: 3,
-  capabilities: [{ browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new'] } }],
+  capabilities: [browser],
   logLevel: 'warn',
   waitforTimeout: 2000,
   framework: 'mocha',

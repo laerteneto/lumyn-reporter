@@ -1,13 +1,13 @@
 {
   "perProject": {
-    "total": 8,
-    "passed": 5,
+    "total": 9,
+    "passed": 6,
     "failed": 2,
     "flaky": 1,
     "notRun": 1,
     "minSteps": 100,
     "minScreenshots": 7,
-    "minConsole": 0
+    "minConsole": 15
   },
   "tests": [
     {
@@ -36,6 +36,15 @@
       "parameters": ["products", "expectedTotal"]
     },
     {
+      "title": "shows recommended products",
+      "status": "passed",
+      "requests": ["GET 200 https://api.lumyn.test/recommendations"]
+    },
+    {
+      "title": "warns when the cart is empty",
+      "status": "passed"
+    },
+    {
       "title": "places an order with many items",
       "status": "failed",
       "severity": "blocker",
@@ -43,7 +52,8 @@
       "category": "assertion",
       "codeFrame": true,
       "feature": "Checkout",
-      "groupedStep": "add every product"
+      "groupedStep": "add every product",
+      "cause": "app-exception"
     },
     {
       "title": "loads the shop eventually (flaky on purpose)",

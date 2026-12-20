@@ -267,14 +267,18 @@ jobs:
         run: sudo safaridriver --enable
       - name: Install ffmpeg, which makes the videos
         run: command -v ffmpeg || brew install ffmpeg
-      - name: Run the demo (some tests fail on purpose), with a video of each failed attempt
-        run: pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
+      # Safari loses a key now and then while it types (`an@` for `ana@`), which fails a test in another place than
+      # the demo expects. That is the browser, not the report: the run and its check get three tries.
+      - name: Run the demo (some tests fail on purpose) and verify the Lumyn report and its videos
+        run: |
+          for try in 1 2 3; do
+            pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
+            if node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json; then exit 0; fi
+            echo "Try $try did not match what the demo expects."
+          done
+          exit 1
         env:
           LUMYN_DEMO_BROWSER: safari
-          LUMYN_DEMO_VIDEO: '1'
-      - name: Verify the Lumyn report and its videos
-        run: node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json
-        env:
           LUMYN_DEMO_VIDEO: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

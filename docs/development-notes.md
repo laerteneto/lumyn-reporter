@@ -217,7 +217,8 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   field left empty, `aa@` for `ana@`), which was reproduced on purpose by activating Finder during a run. Run
   it locally with the machine left alone. Even on the CI runner Safari lost a key once, in the first field of a
   session (`an@` for `ana@`), and the retry passed: `lumyn.expected.safari.json` has `allowExtraFlaky`, which lets
-  `verify-report.mjs` accept more flaky tests than listed.
+  `verify-report.mjs` accept more flaky tests than listed. A key lost in the last attempt of a test fails it in
+  another place than expected, so the Safari job of CI runs the demo and its check up to three times.
 - **WebdriverIO without WebDriver BiDi (Safari, `classic.ts`).** The service's `gatherInPage` turns it on when
   `browser.isBidi` is false. `readPage` runs `READ_SCRIPT` with `browser.execute` after each outer command of the
   test (not after `$`), before the commands that leave the page (`LEAVES_THE_PAGE`) and when an attempt ends; a

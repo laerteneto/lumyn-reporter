@@ -141,6 +141,9 @@ interface WdioBrowser {
   addInitScript?(
     script: (...args: never[]) => void,
   ): Promise<{ on(event: 'data', listener: (data: unknown) => void): unknown }>;
+  /** WebDriver BiDi `script.addPreloadScript`: a function the browser runs in every page of the contexts. */
+  scriptAddPreloadScript?(params: { functionDeclaration: string; contexts?: string[] }): Promise<unknown>;
+  getWindowHandle?(): Promise<string>;
 }
 
 const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
@@ -212,17 +215,27 @@ export default class LumynService {
 
   /**
    * Records the page for the replay: rrweb's recorder runs inside every page the tab loads and sends its events
-   * here. WebdriverIO turns the function into text for the page, so the recorder is written into the function
-   * itself and nothing is evaluated from a string there.
+   * here. Two scripts are added to the tab, in this order:
+   *
+   * - `addInitScript` gives the page a function that sends data back. WebdriverIO names the channel of those
+   *   messages after the whole text of the script, and that name travels with every message: with the recorder
+   *   (76 KB) in it, each event weighed over 100 KB and a test took 70 ms longer. So this script only has one line.
+   * - The recorder itself goes in a preload script, which the browser runs as it is.
    */
   private async record(browser?: WdioBrowser): Promise<void> {
-    if (!browser?.isBidi || !browser.addInitScript) return;
-    const body =
-      `window[${JSON.stringify(REPLAY_BINDING)}] = function (type, json) { emit(json); };\n` +
-      recorderScript(await this.recorderSource(), REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT });
-    const script = await browser.addInitScript(new Function('emit', body) as () => void);
+    if (!browser?.isBidi || !browser.addInitScript || !browser.scriptAddPreloadScript || !browser.getWindowHandle) {
+      return;
+    }
+    const source = await this.recorderSource();
+    const binding = `window[${JSON.stringify(REPLAY_BINDING)}] = function (type, json) { emit(json); };`;
+    const script = await browser.addInitScript(new Function('emit', binding) as () => void);
     script.on('data', (json) => {
       if (typeof json === 'string') collector.replayEvent(json);
+    });
+    await browser.scriptAddPreloadScript({
+      functionDeclaration: `function () {\n${recorderScript(source, REPLAY_BINDING, { snapshot: REPLAY_SNAPSHOT })}\n}`,
+      // The tab the session starts with, like the init script: another tab would have no way to send its events.
+      contexts: [await browser.getWindowHandle()],
     });
     collector.recordingPage = true;
   }

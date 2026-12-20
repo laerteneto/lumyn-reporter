@@ -22,7 +22,12 @@ class Service extends LumynService {
 
 /** A browser that keeps what the service asks of it. */
 function fakeBrowser(overrides: object = {}) {
-  const calls = { scripts: [] as string[], executed: [] as string[], listeners: [] as Array<(data: unknown) => void> };
+  const calls = {
+    scripts: [] as string[],
+    preload: [] as Array<{ functionDeclaration: string; contexts?: string[] }>,
+    executed: [] as string[],
+    listeners: [] as Array<(data: unknown) => void>,
+  };
   const browser = {
     isBidi: true,
     takeScreenshot: async () => '',
@@ -35,6 +40,10 @@ function fakeBrowser(overrides: object = {}) {
       calls.scripts.push(script.toString());
       return { on: (_event: 'data', listener: (data: unknown) => void) => calls.listeners.push(listener) };
     },
+    async scriptAddPreloadScript(params: { functionDeclaration: string; contexts?: string[] }) {
+      calls.preload.push(params);
+    },
+    getWindowHandle: async () => 'tab-1',
     async execute(script: string) {
       collector.commandStart('execute', [script]);
       collector.commandEnd('execute', [script], null, undefined);
@@ -80,11 +89,17 @@ describe('@lumyn/webdriverio replay', () => {
     await new Service().before({}, [], browser);
     expect(calls.scripts).toHaveLength(1);
     const [script] = calls.scripts;
-    // One function with the recorder written in it: its only parameter is how the page sends data back.
+    // The init script only gives the page a way to send data back. WebdriverIO sends its whole text along with
+    // every message, so the recorder must never be in it.
     expect(script).toMatch(/^function anonymous\(emit\s*\)/);
-    expect(script).toContain('/* RECORDER SOURCE */');
     expect(script).toContain(`window["${REPLAY_BINDING}"] = function (type, json) { emit(json); };`);
-    expect(script).toContain(`window["${REPLAY_SNAPSHOT}"] = function ()`);
+    expect(script.length).toBeLessThan(200);
+    // The recorder is a preload script of the same tab, added after the function it sends its events through.
+    expect(calls.preload).toHaveLength(1);
+    expect(calls.preload[0].contexts).toEqual(['tab-1']);
+    expect(calls.preload[0].functionDeclaration).toMatch(/^function \(\) \{/);
+    expect(calls.preload[0].functionDeclaration).toContain('/* RECORDER SOURCE */');
+    expect(calls.preload[0].functionDeclaration).toContain(`window["${REPLAY_SNAPSHOT}"] = function ()`);
     expect(collector.recordingPage).toBe(true);
     // Setting the recording up is not a step of any test.
     expect(collector.drain().steps).toEqual([]);
@@ -100,6 +115,7 @@ describe('@lumyn/webdriverio replay', () => {
       [{ replay: false }, {}],
       [{}, { isBidi: false }],
       [{}, { addInitScript: undefined }],
+      [{}, { scriptAddPreloadScript: undefined }],
     ];
     for (const [options, overrides] of setups) {
       const { browser, calls } = fakeBrowser(overrides);

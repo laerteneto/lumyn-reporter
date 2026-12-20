@@ -187,9 +187,11 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   which is why the screenshot reaches the failed attempt. The runtime API sends its events with `process.emit`.
 - **WebdriverIO console, requests and replay** need WebDriver BiDi (`browser.isBidi`, the default where the
   browser has it): `sessionSubscribe` plus `browser.on('log.entryAdded' | 'network.*')`. Firefox reports `data:`
-  fonts as requests. The replay uses `browser.addInitScript`, which turns a function into text for the page: the
-  recorder is written into that function (`new Function('emit', …)`), in a chunk loaded only when recording
-  (`recorder-source.ts`). Only the tab the session starts with gets the script. The tests of a file share one
+  fonts as requests. The replay adds two scripts to the tab. `browser.addInitScript` gives the page a function to send data
+  back, and nothing else: WebdriverIO names the channel of those messages after the whole text of the script and
+  sends that name with every message, so with the recorder (76 KB) in it each event weighed over 100 KB and a test
+  took 70 ms longer. The recorder goes in a preload script of its own (`scriptAddPreloadScript`), from a chunk
+  loaded only when recording (`recorder-source.ts`). Only the tab the session starts with gets the scripts. The tests of a file share one
   page, so at the start of each attempt the service calls `__lumynSnapshot` in the page (a full snapshot), and
   the reporter drops what came before the first one. `recorderScript` and `Recording` live in the core
   (`recording.ts`) and are shared with the Playwright adapter.

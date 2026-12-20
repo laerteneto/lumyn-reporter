@@ -117,7 +117,8 @@ attempt is kept, so the report can play it back: you see the page change as the 
 jumps to that moment. Passwords are masked in the recording. Set `replay: 'always'` to keep the recording of every
 attempt, or `replay: false` to record nothing.
 
-It needs WebDriver BiDi, like the console and the requests. Two limits: only the tab the session starts with is
+Recording adds about 10 ms to each test in our measurements; the rest of what Lumyn collects costs nothing that
+can be measured. It needs WebDriver BiDi, like the console and the requests. Two limits: only the tab the session starts with is
 recorded (a window opened with `browser.newWindow()` is not), and a page with a Content Security Policy that
 blocks scripts from the browser's automation may not be recorded.
 

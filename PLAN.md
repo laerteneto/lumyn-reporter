@@ -530,7 +530,12 @@ These were discussed and set aside on purpose. Bring one back only if real use a
   which runs in three browsers (5 runs each way), and reporter plus recording add 2.6% with 50 more tests per
   browser (3 runs each way, 21 s runs). The benchmark now turns the recording off on the "without" side, because
   the demo tests import the fixture either way. Measured again with the Cypress demo on Chrome, the browser it runs
-  on since Phase 7.1 (same month, 3 runs each way): +1.2%.
+  on since Phase 7.1 (same month, 3 runs each way): +1.2%. WebdriverIO, measured when its adapter was built (same
+  month, on Chrome): +1.5% on the demo (5 runs each way) and about 10 ms per test with 200 more tests (3 runs each
+  way), which is 10% of a 19 s run because those tests take 92 ms each on a local file. Almost all of it is the
+  recording for the replay: with `replay: false` the same run costs nothing that can be measured. A first version
+  cost 70 ms per test, since WebdriverIO sent the whole init script along with every event of the recorder (see
+  docs/development-notes.md).
 - `git` storage depends on the CI being allowed to push (token permissions, protected branches). A refused push only
   warns. On GitHub Actions it is checked by this repository's CI, which saves the history of its merged report.
 - Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the

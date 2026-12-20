@@ -119,7 +119,8 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     is built. Read it before changing one of them.
   - **Before the announcement (done):** the `git` history push is checked on GitHub Actions by the `merged-report` job of
     this repository's CI (it writes to `lumyn-history`). Releases are automated with release-please. The collection overhead was measured (Dec 2026, see
-    PLAN.md › Risks) and is under 5%, the replays included. For Playwright, `pnpm bench:overhead` turns the
+    PLAN.md › Risks) and is under 5%, the replays included (WebdriverIO: about 10 ms per test, almost all of it
+    the recording for the replay). For Playwright, `pnpm bench:overhead` turns the
     recording off on the "without" side, since the demo tests import the fixture either way. The browser tests of
     the report's controls and the last read of the READMEs are done (Dec 2026), and the announcement followed.
   - **What the user wants from history:** the comparison happens inside the report of the current run, with no need

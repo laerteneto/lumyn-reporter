@@ -66,6 +66,8 @@ describe('@lumyn/webdriverio in a session without WebDriver BiDi (Safari)', () =
     win.console.error(new Error('boom'));
     emit('error', { message: 'x is not defined', error: { stack: 'ReferenceError: x\n    at cart.js:3:1' } });
     emit('unhandledrejection', { reason: new Error('no network') });
+    // An image of the page that failed to load.
+    emit('error', { target: { tagName: 'IMG', src: '/logo.png' } });
     await win.fetch('/api/cart', { method: 'post' });
     await win.fetch('/down').catch(() => undefined);
     const waiting = new win.XMLHttpRequest();
@@ -88,6 +90,7 @@ describe('@lumyn/webdriverio in a session without WebDriver BiDi (Safari)', () =
     expect(data.console?.[2].stack).toContain('cart.js:3:1');
     // The request that has not ended stays in the page until it does.
     expect(data.requests?.map((r) => [r.method, r.url, r.type, r.status, r.error])).toEqual([
+      ['GET', 'https://shop.test/logo.png', 'image', undefined, 'Failed to load'],
       ['POST', 'https://shop.test/api/cart', 'fetch', 201, undefined],
       ['GET', 'https://shop.test/down', 'fetch', undefined, 'Load failed'],
       ['PUT', 'https://api.test/items/1', 'xhr', 500, undefined],

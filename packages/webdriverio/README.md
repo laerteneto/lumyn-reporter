@@ -129,11 +129,13 @@ your test. The report has the same parts, with these limits:
 
 - What a page logs or requests while it loads, before the script is there, is missed. So is what happens between
   the last command on a page and the page going away (a click that leaves the page, for example).
-- Only `fetch` and XHR requests are listed, not pages, scripts or images that fail to load.
+- `fetch` and XHR requests are listed, and the scripts, styles and images that fail to load once the script is
+  there. A page that fails to load is not: the script cannot be added to it.
 - `browser.mock()` is a WebdriverIO command that needs BiDi, so answers written by the test do not exist there.
 - The video is made of a picture taken after each command, with ffmpeg: it shows the page step by step, not
   everything in between.
-- Reading the page costs one more call to the browser for each command.
+- Reading the page costs one more call to the browser for each command: about 1 ms in our measurements (300
+  commands on Chrome with BiDi turned off took 1.3 s in place of 1.0 s).
 
 Requests to an API (`fetch` and XHR) are always listed. Pages, scripts, styles and images are listed only when
 they fail, and a load cancelled by a navigation is not a failure.

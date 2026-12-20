@@ -220,13 +220,15 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   `browser.isBidi` is false. `readPage` runs `READ_SCRIPT` with `browser.execute` after each outer command of the
   test (not after `$`), before the commands that leave the page (`LEAVES_THE_PAGE`) and when an attempt ends; a
   page that answers `missing` gets `installScript`, which wraps `console.warn/error`, `fetch` and XHR, listens
-  for `error` and `unhandledrejection`, and starts rrweb's recorder with the page's own buffer as its binding.
+  for `error` (in the capture phase, which also tells of scripts and images that fail to load) and `unhandledrejection`, and starts rrweb's recorder with the page's own buffer as its binding.
   WebdriverIO waits for `beforeCommand`/`afterCommand` and reports no command run inside them, so these calls
   are never steps; from the test hooks the collector is muted instead. Times come from the clock of the page,
   moved to the clock of the worker by the difference at the moment of reading. A request with no end yet stays
   in the page. The video there is a `FrameRecorder` fed with the last picture `readPage` took (PNG, so
   `encoderArgs` takes the codec): one picture per command, repeated five times a second. Limits, also in the
-  README: what happens while a page loads, before the script, is missed.
+  README: what happens while a page loads, before the script, is missed. Cost measured in Dec 2026: about 1 ms
+  per command (300 `getText` on Chrome with `'wdio:enforceWebDriverClassic': true`: 1.31 s with the adapter, 1.01 s
+  without, the same with the replay on or off).
 - **WebdriverIO, cases found by the final audit (Dec 2026).** Mocha titles a hook `"before each" hook`, then
   `: name` when it has one, then `for "test"` or, for a `before` hook of a suite with no test of its own,
   `in "suite"`: `hookStop` reads all of them (piece by piece, not with one regular expression: CodeQL flagged that one as slow on long titles), and a hook that names no test fails the first test it stopped

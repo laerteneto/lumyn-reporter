@@ -26,7 +26,8 @@ export interface PageConsoleEntry {
 export interface PageRequest {
   method: string;
   url: string;
-  type: 'fetch' | 'xhr';
+  /** `fetch`, `xhr`, or what a file that failed to load was for (`script`, `image`, `stylesheet`…). */
+  type: string;
   at: number;
   /** How long it took. A request with no time yet has not ended, and stays in the page. */
   ms?: number;
@@ -83,9 +84,19 @@ export function installScript(recorder = ''): string {
       ${MAX_PAGE_ENTRIES},
     );
   };
-  window.addEventListener('error', function (event) {
-    if (event && event.message) exception(event.message, event.error);
-  });
+  var kinds = { IMG: 'image', SCRIPT: 'script', LINK: 'stylesheet', IFRAME: 'iframe', VIDEO: 'media', AUDIO: 'media', SOURCE: 'media' };
+  // In the capture phase this also hears of the files of the page that fail to load (an image, a script).
+  window.addEventListener(
+    'error',
+    function (event) {
+      var target = event && event.target;
+      if (target && target !== window && target.tagName) {
+        var url = target.src || target.href;
+        if (url) keep(state.requests, { method: 'GET', url: absolute(url), type: kinds[target.tagName] || 'other', at: Date.now(), ms: 0, error: 'Failed to load' }, ${MAX_PAGE_ENTRIES});
+      } else if (event && event.message) exception(event.message, event.error);
+    },
+    true,
+  );
   window.addEventListener('unhandledrejection', function (event) {
     var reason = event && event.reason;
     exception('Unhandled promise rejection: ' + (reason && reason.message ? reason.message : reason), reason);

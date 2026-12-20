@@ -259,13 +259,13 @@ examples/
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                                 | What the launch needs                          |
 | **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | Find the cause without running the test again  |
 | **5. Team**                       | PR comment, quarantine                                                                                                                                                                                           | Daily use on CI                                |
-| **6. Platform**                   | More adapters. WebdriverIO built in Dec 2026 (not released yet); the others have no date, see below                                                                                                              | Scale, after the launch                        |
+| **6. Platform**                   | More adapters. WebdriverIO released in Dec 2026 (0.14.0); the others have no date, see below                                                                                                                     | Scale, after the launch                        |
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 | **7.1. No Electron**              | Remove Electron from the code, the demos, CI and the docs (Cypress is dropping it)                                                                                                                               | Nothing tied to a browser on its way out       |
 
 Where it stands: **Lumyn was launched in Dec 2026, with version 0.11.1.** Phases 0 to 5, 7 and 7.1 are done: the
 READMEs have the images of the interface and the comparison table, and nothing uses Electron. Phase 6 has one
-adapter built after the launch (WebdriverIO, waiting for its first release) and no date for the others.
+adapter built after the launch (WebdriverIO, released with 0.14.0) and no date for the others.
 Before the announcement came browser tests of the report's controls (filters, tabs, search, shortcuts, theme, a
 merged report, a narrow screen) and a last read of the READMEs as someone who arrives from the announcement, which
 added a quick start and fixed the CI examples.
@@ -322,7 +322,7 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   and CodeQL. Issue/PR templates and a labeler per package.
 - **Done (Dec 2026):** release-please (`.github/workflows/release.yml`). It uses the Conventional Commits to keep a
   release PR with the CHANGELOG; merging it creates the tag and the GitHub Release and publishes to npm with
-  trusted publishing (no npm token) and provenance. The five packages share one version and one CHANGELOG at the root: the report UI and the schema live
+  trusted publishing (no npm token) and provenance. The six packages share one version and one CHANGELOG at the root: the report UI and the schema live
   in their own folders but ship inside `@lumyn/core`, and release-please assigns commits to packages by folder, so
   separate versions would miss changes to the report. First version: `0.1.0`, published quietly to get real
   installs and feedback; the public announcement came with 0.11.1 (Dec 2026).
@@ -363,12 +363,12 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   quarantine (`lumyn.quarantine.json`). Notifications and failure triage left this phase and have no date.
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
-- **Phase 6: WebdriverIO built (Dec 2026), not released yet.** `@lumyn/webdriverio` (WebdriverIO 10+, with Mocha, Jasmine or Cucumber) was
+- **Phase 6: WebdriverIO released (Dec 2026, 0.14.0).** `@lumyn/webdriverio` (WebdriverIO 10+, with Mocha, Jasmine or Cucumber) was
   picked by the user after the launch, without a request from users: steps from the commands of the test, the
   `lumyn.meta / step / attach` API, a screenshot per failure, the console and the requests, the replay, and the
   rules of the core (practices, categories, likely causes), with unit tests, a demo checked on Chrome, Edge and
-  Firefox and a CI job. Left before its first release: the first publish on npm by hand (trusted publishing
-  needs the package to exist), then the package in the release workflow. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
+  Firefox and a CI job. Its first version was published on npm by hand (trusted publishing
+  needs the package to exist), and the release workflow publishes it from then on. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
   the gaps were closed (tests stopped by a hook, step URLs, stubbed answers, file attachments, code frames in
   page objects, a video where the browser records one). Safari is checked too, on a macOS
   runner: safaridriver has no WebDriver BiDi, so there the console, the requests, the replay and the video come from a script the adapter adds to the page and reads after each command. Not

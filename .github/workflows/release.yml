@@ -1,7 +1,7 @@
 name: Release
 
 # release-please keeps a release PR open with the next version and the CHANGELOG, built from the Conventional Commits
-# on main. Merging that PR tags the release, creates the GitHub release and publishes the 5 packages to npm, all with
+# on main. Merging that PR tags the release, creates the GitHub release and publishes the 6 packages to npm, all with
 # the same version. Nothing is published until the release PR is merged.
 
 on:
@@ -63,7 +63,7 @@ jobs:
       - name: Pack
         run: |
           mkdir -p "$RUNNER_TEMP/tarballs"
-          for dir in packages/lumyn packages/cypress packages/playwright packages/jest packages/vitest; do
+          for dir in packages/lumyn packages/cypress packages/playwright packages/webdriverio packages/jest packages/vitest; do
             pnpm --dir "$dir" pack --pack-destination "$RUNNER_TEMP/tarballs"
           done
           ls -l "$RUNNER_TEMP/tarballs"

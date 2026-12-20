@@ -61,6 +61,8 @@ export interface LumynStep {
   durationMs?: number;
   /** URL of the application when the step ran. */
   url?: string;
+  /** How long the step was allowed to wait, in ms, when the adapter knows it (the timeout it ran with). */
+  timeoutMs?: number;
   error?: string;
 }
 
@@ -80,7 +82,7 @@ export interface LumynRequest {
   durationMs?: number;
   /** Why the request got no answer: connection refused, aborted… */
   error?: string;
-  /** Answered by the test itself (a `cy.intercept` stub), not by a server. */
+  /** Answered by the test itself (a `cy.intercept` stub, a WebdriverIO mock that responds), not by a server. */
   stubbed?: boolean;
 }
 

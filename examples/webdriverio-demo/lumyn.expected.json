@@ -1,0 +1,85 @@
+{
+  "perProject": {
+    "total": 11,
+    "passed": 6,
+    "failed": 3,
+    "flaky": 1,
+    "notRun": 2,
+    "minSteps": 100,
+    "minScreenshots": 8,
+    "minConsole": 15
+  },
+  "tests": [
+    {
+      "title": "signs in with valid credentials @smoke",
+      "status": "passed",
+      "severity": "critical",
+      "linkTypes": ["tms"],
+      "hooks": ["before each"],
+      "epic": "Accounts",
+      "feature": "Login",
+      "parameters": ["user"]
+    },
+    {
+      "title": "calculates the cart total",
+      "status": "failed",
+      "cause": "wrong-value",
+      "severity": "critical",
+      "owner": "Ana Souza",
+      "category": "assertion",
+      "linkTypes": ["issue"],
+      "attachments": ["cart"],
+      "codeFrame": true,
+      "epic": "Shop",
+      "feature": "Cart",
+      "story": "Totals",
+      "parameters": ["products", "expectedTotal"]
+    },
+    {
+      "title": "shows recommended products",
+      "status": "passed",
+      "requests": ["GET 200 https://api.lumyn.test/recommendations"]
+    },
+    {
+      "title": "warns when the cart is empty",
+      "status": "passed",
+      "practices": ["fixed-wait", "brittle-selector"]
+    },
+    {
+      "title": "places an order with many items",
+      "status": "failed",
+      "severity": "blocker",
+      "owner": "Bruno Lima",
+      "category": "assertion",
+      "codeFrame": true,
+      "feature": "Checkout",
+      "groupedStep": "add every product",
+      "cause": "app-exception"
+    },
+    {
+      "title": "loads the shop eventually (flaky on purpose)",
+      "status": "passed",
+      "cause": "wrong-value",
+      "flaky": true,
+      "quarantine": true
+    },
+    {
+      "title": "supports single sign-on (not implemented yet)",
+      "status": "pending"
+    },
+    {
+      "title": "lists users",
+      "status": "failed",
+      "cause": ["element-after-navigation", "element-missing"],
+      "category": "element",
+      "codeFrame": true,
+      "hooks": ["before each"]
+    },
+    {
+      "title": "removes a user",
+      "status": "skipped"
+    }
+  ],
+  "environmentKeys": ["App version", "Test server"],
+  "replay": "on-failure"
+}

@@ -2,7 +2,7 @@
 /**
  * Measures what Lumyn adds to the run time of each demo suite: the same tests with and without the adapter (results
  * collection, report and history). Runs alternate between the two, and the median of each is compared. Run
- * `pnpm build` first. The Cypress demo runs on Chrome, which has to be installed.
+ * `pnpm build` first. The Cypress and WebdriverIO demos run on Chrome, which has to be installed.
  *
  *   node scripts/bench-overhead.mjs                     # every framework, 5 runs each way
  *   node scripts/bench-overhead.mjs --runs 3 jest vitest
@@ -59,6 +59,26 @@ const generated = {
   });`,
       ),
   ],
+  webdriverio: [
+    'tests/zz-bench.generated.spec.js',
+    (n) =>
+      `import { $, browser, expect } from '@wdio/globals';\n\n` +
+      `const APP_URL = new URL('../../shop-app/index.html', import.meta.url).href;\n\n` +
+      `describe('Bench', () => {\n` +
+      loop(
+        n,
+        `  it(\`browses the shop \${i}\`, async () => {
+    await browser.url(APP_URL);
+    await $('#email').setValue('ana@lumyn.dev');
+    await $('#password').setValue('secret');
+    await $('#login-btn').click();
+    await $('button[data-name="Notebook"]').click();
+    await $('button[data-name="Pen"]').click();
+    await expect($('#cart-count')).toHaveText('2');
+  });`,
+      ) +
+      `});\n`,
+  ],
   jest: [
     'tests/zz-bench.generated.test.js',
     (n) =>
@@ -86,6 +106,13 @@ Cypress.Commands.add('lumynAttach', () => {});
 Cypress.Commands.add('lumynStep', (_title, fn) => fn());
 `;
 
+// WebdriverIO: "without" is the same config with no services. The tests still import Lumyn's API, whose calls do
+// nothing when the service is not there to listen.
+const WDIO_BARE = 'wdio.bench-without-lumyn.conf.js';
+const wdioBare = `import { config as base } from './wdio.conf.js';
+export const config = { ...base, services: [] };
+`;
+
 const frameworks = [
   {
     name: 'cypress',
@@ -111,6 +138,15 @@ const frameworks = [
     // The tests import Lumyn's fixture, which stays in both runs. Its recording of the page is the part that
     // costs something, so "without" turns it off; listening to the console and the requests stays.
     withoutEnv: { LUMYN_PLAYWRIGHT_REPLAY: 'off' },
+  },
+  {
+    name: 'webdriverio',
+    dir: 'examples/webdriverio-demo',
+    bin: 'wdio',
+    with: ['run', 'wdio.conf.js'],
+    without: ['run', WDIO_BARE],
+    setup: (dir) => writeFileSync(join(dir, WDIO_BARE), wdioBare),
+    cleanup: (dir) => rmSync(join(dir, WDIO_BARE), { force: true }),
   },
   { name: 'jest', dir: 'examples/jest-demo', bin: 'jest', with: [], without: ['--reporters=default'] },
   { name: 'vitest', dir: 'examples/vitest-demo', bin: 'vitest', with: ['run'], without: ['run', '--reporter=default'] },

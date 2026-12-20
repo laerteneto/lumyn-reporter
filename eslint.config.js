@@ -39,10 +39,14 @@ export default tseslint.config(
     files: [
       'packages/lumyn/**',
       'packages/playwright/**',
+      'packages/webdriverio/**',
       'packages/cypress/src/plugin.ts',
       'packages/cypress/src/compose.ts',
       'scripts/**',
       'examples/playwright-demo/**',
+      'examples/webdriverio-demo/**',
+      'examples/webdriverio-jasmine-demo/**',
+      'examples/webdriverio-cucumber-demo/**',
       'examples/vitest-demo/**',
       'examples/jest-demo/**',
       'examples/unit-shop/**',
@@ -70,6 +74,15 @@ export default tseslint.config(
     // Jest injects its globals (describe, test, expect, jest) into test files.
     files: ['examples/jest-demo/**'],
     languageOptions: { globals: { ...globals.jest } },
+  },
+  {
+    // Mocha, run by WebdriverIO, injects describe, it and the hooks.
+    files: ['examples/webdriverio-demo/**'],
+    languageOptions: { globals: { ...globals.mocha } },
+  },
+  {
+    files: ['examples/webdriverio-jasmine-demo/**'],
+    languageOptions: { globals: { ...globals.jasmine } },
   },
   {
     files: ['**/*.cjs'],

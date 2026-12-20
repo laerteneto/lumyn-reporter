@@ -13,11 +13,12 @@ no server needed.
 Install the adapter for your test framework and register it as its README shows (a few lines of config):
 
 ```bash
-npm i -D @lumyn/cypress      # or @lumyn/playwright, @lumyn/jest, @lumyn/vitest
+npm i -D @lumyn/cypress      # or @lumyn/playwright, @lumyn/webdriverio, @lumyn/jest, @lumyn/vitest
 ```
 
 - [Cypress](packages/cypress/README.md#install)
 - [Playwright](packages/playwright/README.md#install)
+- [WebdriverIO](packages/webdriverio/README.md#install)
 - [Jest](packages/jest/README.md#install)
 - [Vitest](packages/vitest/README.md#install)
 
@@ -54,9 +55,9 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   project's first frame marked, and one timeline per test with each command or action as a step (grouped by hook),
   the requests the application made, the browser console, uncaught exceptions and screenshots in the order they
   happened, plus videos and Playwright traces. A test skipped because a hook failed says which test it was.
-- A replay of each failed Cypress or Playwright test: the page as it was, played back inside the report from the
+- A replay of each failed Cypress, Playwright or WebdriverIO test: the page as it was, played back inside the report from the
   step that failed, and step by step. It works in every browser the tests run in (Chrome, Edge, Firefox and WebKit
-  with Cypress; Chromium, Firefox and WebKit with Playwright), and it is free. It is a recording of the HTML, not a
+  with Cypress; Chromium, Firefox and WebKit with Playwright; Chrome, Edge and Firefox with WebdriverIO), and it is free. It is a recording of the HTML, not a
   video, so it is small and stays on your machine.
 - Flaky tests found automatically, with every retry shown as an attempt.
 - History between runs: new failures, fixed tests, the pass-rate trend, a flaky score per test and tests that got
@@ -68,7 +69,8 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   and results by tag and by feature.
 - One report for everything: results from parallel CI machines and from different frameworks can be merged.
 - Light on your runs: collecting the data added from 0 to about 3% to the run time of the Cypress, Playwright and
-  Jest suites measured (Vitest adds about 0.06 ms per test), and a report of 5,000 tests is one 16 MB file that
+  Jest suites measured (Vitest adds about 0.06 ms per test, WebdriverIO about 10 ms per test, nearly all of it the
+  replay), and a report of 5,000 tests is one 16 MB file that
   opens in under half a second. Both come from scripts in this repository (`pnpm bench:overhead`,
   `pnpm bench:report`); the details are in [PLAN.md](PLAN.md#risks).
 - Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a
@@ -119,24 +121,24 @@ The table lists only what Lumyn already does, so it is not a full picture of the
 things Lumyn doesn't: Allure and ReportPortal have adapters for many more frameworks and languages, Cypress Cloud
 runs tests in parallel across machines, and ReportPortal learns from the failures your team has already triaged.
 
-|                                                                              | Lumyn | Allure Report 3 | Mochawesome | Playwright HTML report | Cypress Cloud | ReportPortal |
-| ---------------------------------------------------------------------------- | :---: | :-------------: | :---------: | :--------------------: | :-----------: | :----------: |
-| Free, with no account and no server to run                                   |  ✅   |       ✅        |     ✅      |           ✅           |      🟡       |      🟡      |
-| Opens from disk with a double click                                          |  ✅   |       🟡        |     ✅      |           🟡           |      ❌       |      ❌      |
-| One report for end-to-end and unit tests (Cypress, Playwright, Jest, Vitest) |  ✅   |       ✅        |     🟡      |           ❌           |      ❌       |      ✅      |
-| History and trends between runs                                              |  ✅   |       ✅        |     ❌      |           ❌           |      ✅       |      ✅      |
-| A flaky score for each test                                                  |  ✅   |       🟡        |     ❌      |           🟡           |      🟡       |      ✅      |
-| Failures with the same cause grouped together                                |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      ✅      |
-| A likely cause and a suggested fix for each failure                          |  ✅   |       ❌        |     ❌      |           ❌           |      🟡       |      🟡      |
-| A replay of the page of a failed test, inside the report                     |  ✅   |       ❌        |     ❌      |           🟡           |      ✅       |      ❌      |
-| Steps, requests and console on one timeline                                  |  ✅   |       ❌        |     ❌      |           🟡           |      🟡       |      ❌      |
-| A release verdict with quality gates you set                                 |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      🟡      |
-| A PDF summary and a spreadsheet of the tests, exported from the report       |  ✅   |       🟡        |     ❌      |           ❌           |      🟡       |      ✅      |
-| An accessibility target (WCAG 2.2 AA), checked by tests                      |  ✅   |       🟡        |     ❌      |           ❌           |      ❌       |      ❌      |
+|                                                                                           | Lumyn | Allure Report 3 | Mochawesome | Playwright HTML report | Cypress Cloud | ReportPortal |
+| ----------------------------------------------------------------------------------------- | :---: | :-------------: | :---------: | :--------------------: | :-----------: | :----------: |
+| Free, with no account and no server to run                                                |  ✅   |       ✅        |     ✅      |           ✅           |      🟡       |      🟡      |
+| Opens from disk with a double click                                                       |  ✅   |       🟡        |     ✅      |           🟡           |      ❌       |      ❌      |
+| One report for end-to-end and unit tests (Cypress, Playwright, WebdriverIO, Jest, Vitest) |  ✅   |       ✅        |     🟡      |           ❌           |      ❌       |      ✅      |
+| History and trends between runs                                                           |  ✅   |       ✅        |     ❌      |           ❌           |      ✅       |      ✅      |
+| A flaky score for each test                                                               |  ✅   |       🟡        |     ❌      |           🟡           |      🟡       |      ✅      |
+| Failures with the same cause grouped together                                             |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      ✅      |
+| A likely cause and a suggested fix for each failure                                       |  ✅   |       ❌        |     ❌      |           ❌           |      🟡       |      🟡      |
+| A replay of the page of a failed test, inside the report                                  |  ✅   |       ❌        |     ❌      |           🟡           |      ✅       |      ❌      |
+| Steps, requests and console on one timeline                                               |  ✅   |       ❌        |     ❌      |           🟡           |      🟡       |      ❌      |
+| A release verdict with quality gates you set                                              |  ✅   |       ✅        |     ❌      |           ❌           |      🟡       |      🟡      |
+| A PDF summary and a spreadsheet of the tests, exported from the report                    |  ✅   |       🟡        |     ❌      |           ❌           |      🟡       |      ✅      |
+| An accessibility target (WCAG 2.2 AA), checked by tests                                   |  ✅   |       🟡        |     ❌      |           ❌           |      ❌       |      ❌      |
 
 ✅ yes · 🟡 partly, with limits or on a paid plan (see the notes) · ❌ no
 
-- Lumyn: the replay, the requests and the browser console come from Cypress and Playwright tests. Jest and Vitest
+- Lumyn: the replay, the requests and the browser console come from Cypress, Playwright and WebdriverIO tests. Jest and Vitest
   tests have no page to record. The PDF goes through the print window of the browser ("Save as PDF"), and the CSV
   downloads directly. The contrast is measured by a browser test and the keyboard paths by others; no third
   party has audited the report (see [Accessibility](packages/lumyn/README.md#accessibility)).
@@ -196,41 +198,47 @@ date, please [open an issue](https://github.com/laerteneto/lumyn-reporter/issues
 Lumyn works like Allure: a shared core plus a small adapter for each framework. End-to-end or unit tests, every
 adapter produces the same report.
 
-| Framework        | Package             | Docs                                                 |
-| ---------------- | ------------------- | ---------------------------------------------------- |
-| Cypress 16+      | `@lumyn/cypress`    | [packages/cypress](packages/cypress/README.md)       |
-| Playwright 1.42+ | `@lumyn/playwright` | [packages/playwright](packages/playwright/README.md) |
-| Jest 29+         | `@lumyn/jest`       | [packages/jest](packages/jest/README.md)             |
-| Vitest 5+        | `@lumyn/vitest`     | [packages/vitest](packages/vitest/README.md)         |
+| Framework        | Package              | Docs                                                   |
+| ---------------- | -------------------- | ------------------------------------------------------ |
+| Cypress 16+      | `@lumyn/cypress`     | [packages/cypress](packages/cypress/README.md)         |
+| Playwright 1.42+ | `@lumyn/playwright`  | [packages/playwright](packages/playwright/README.md)   |
+| WebdriverIO 10+  | `@lumyn/webdriverio` | [packages/webdriverio](packages/webdriverio/README.md) |
+| Jest 29+         | `@lumyn/jest`        | [packages/jest](packages/jest/README.md)               |
+| Vitest 5+        | `@lumyn/vitest`      | [packages/vitest](packages/vitest/README.md)           |
 
-Supported browsers are Chrome, Edge, Firefox and WebKit (Safari's engine). Your tests can be written in
+Supported browsers are Chrome, Edge, Firefox and WebKit (Safari's engine); the WebdriverIO adapter is checked on
+Chrome, Edge, Firefox and Safari. Your tests can be written in
 JavaScript or TypeScript. Lumyn needs Node.js 22 or later. The core package, [`@lumyn/core`](packages/lumyn/README.md), contains the report generator
 and the `lumyn` CLI.
 
 ## Repository layout
 
-| Folder                                                 | Published as                          | What it is                                                   |
-| ------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------ |
-| [`packages/lumyn`](packages/lumyn)                     | `@lumyn/core`                         | Core: results format, report generator, report UI and CLI    |
-| [`packages/cypress`](packages/cypress)                 | `@lumyn/cypress`                      | Cypress 16+ adapter (plugin and support file)                |
-| [`packages/playwright`](packages/playwright)           | `@lumyn/playwright`                   | Playwright adapter (reporter)                                |
-| [`packages/jest`](packages/jest)                       | `@lumyn/jest`                         | Jest adapter (reporter and optional API)                     |
-| [`packages/vitest`](packages/vitest)                   | `@lumyn/vitest`                       | Vitest adapter (reporter and optional API)                   |
-| [`packages/schema`](packages/schema)                   | not published (part of `@lumyn/core`) | Types of the results format, shared by every adapter         |
-| [`packages/report`](packages/report)                   | not published (part of `@lumyn/core`) | React UI, built into one self-contained HTML file            |
-| [`examples/shop-app`](examples/shop-app)               |                                       | Small web shop used by the Cypress and Playwright demos      |
-| [`examples/cypress-demo`](examples/cypress-demo)       |                                       | Cypress tests that pass, fail, are flaky or skipped          |
-| [`examples/playwright-demo`](examples/playwright-demo) |                                       | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
-| [`examples/unit-shop`](examples/unit-shop)             |                                       | Cart logic (with bugs on purpose) for the unit-test demos    |
-| [`examples/jest-demo`](examples/jest-demo)             |                                       | Jest demo with TypeScript and JavaScript tests               |
-| [`examples/vitest-demo`](examples/vitest-demo)         |                                       | Vitest demo with TypeScript and JavaScript tests             |
+| Folder                                                                     | Published as                          | What it is                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| [`packages/lumyn`](packages/lumyn)                                         | `@lumyn/core`                         | Core: results format, report generator, report UI and CLI    |
+| [`packages/cypress`](packages/cypress)                                     | `@lumyn/cypress`                      | Cypress 16+ adapter (plugin and support file)                |
+| [`packages/playwright`](packages/playwright)                               | `@lumyn/playwright`                   | Playwright adapter (reporter)                                |
+| [`packages/webdriverio`](packages/webdriverio)                             | `@lumyn/webdriverio`                  | WebdriverIO 10+ adapter (service, reporter and optional API) |
+| [`packages/jest`](packages/jest)                                           | `@lumyn/jest`                         | Jest adapter (reporter and optional API)                     |
+| [`packages/vitest`](packages/vitest)                                       | `@lumyn/vitest`                       | Vitest adapter (reporter and optional API)                   |
+| [`packages/schema`](packages/schema)                                       | not published (part of `@lumyn/core`) | Types of the results format, shared by every adapter         |
+| [`packages/report`](packages/report)                                       | not published (part of `@lumyn/core`) | React UI, built into one self-contained HTML file            |
+| [`examples/shop-app`](examples/shop-app)                                   |                                       | Small web shop used by the browser demos                     |
+| [`examples/cypress-demo`](examples/cypress-demo)                           |                                       | Cypress tests that pass, fail, are flaky or skipped          |
+| [`examples/playwright-demo`](examples/playwright-demo)                     |                                       | The same scenarios in Playwright (Chromium, Firefox, WebKit) |
+| [`examples/webdriverio-demo`](examples/webdriverio-demo)                   |                                       | The same scenarios in WebdriverIO (Chrome, Edge, Firefox)    |
+| [`examples/webdriverio-jasmine-demo`](examples/webdriverio-jasmine-demo)   |                                       | WebdriverIO with the Jasmine framework                       |
+| [`examples/webdriverio-cucumber-demo`](examples/webdriverio-cucumber-demo) |                                       | WebdriverIO with Cucumber: scenarios as tests                |
+| [`examples/unit-shop`](examples/unit-shop)                                 |                                       | Cart logic (with bugs on purpose) for the unit-test demos    |
+| [`examples/jest-demo`](examples/jest-demo)                                 |                                       | Jest demo with TypeScript and JavaScript tests               |
+| [`examples/vitest-demo`](examples/vitest-demo)                             |                                       | Vitest demo with TypeScript and JavaScript tests             |
 
 ## Development
 
 ```bash
 pnpm install
 pnpm build              # report UI, then lumyn, then the adapters
-pnpm test               # unit tests (Vitest) for the core, the report's helpers and the four adapters
+pnpm test               # unit tests (Vitest) for the core, the report's helpers and the five adapters
 pnpm test:ui            # opens a generated report from disk in Chromium, Firefox and WebKit (after pnpm build)
 pnpm typecheck          # TypeScript in every package and demo, JavaScript demo files included
 pnpm lint               # ESLint
@@ -239,6 +247,7 @@ pnpm lint:md            # markdownlint
 pnpm check              # typecheck, lint, format:check, lint:md and test
 pnpm demo:cypress       # runs on Chrome, writes examples/cypress-demo/lumyn-report/index.html
 pnpm demo:playwright    # writes examples/playwright-demo/lumyn-report/index.html
+pnpm demo:webdriverio   # runs on Chrome, writes examples/webdriverio-demo/lumyn-report/index.html
 pnpm demo:jest          # writes examples/jest-demo/lumyn-report/index.html
 pnpm demo:vitest        # writes examples/vitest-demo/lumyn-report/index.html
 pnpm demo:merged        # all demos in one report: examples/merged-report/index.html
@@ -251,7 +260,7 @@ pnpm dev:report         # report UI with hot reload, using packages/report/dev/s
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) first runs the checks above and validates the commit
 messages. Then it runs the Cypress demo on Chrome, Edge, Firefox and WebKit, the Playwright demo on
-Chromium, Firefox and WebKit, and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
+Chromium, Firefox and WebKit, the WebdriverIO demo on Chrome, Firefox and Edge (and two small ones with Jasmine and Cucumber), and the Jest and Vitest demos (Jest also on its oldest supported version, 29). Each
 report is verified, a generated report is opened from disk in the three browser engines, and a merged report of all
 the demos is kept as a build artifact. When a push or pull request only changes documentation (Markdown files,
 licenses, issue templates), the demos are skipped and only the checks and the commit messages run.
@@ -259,7 +268,7 @@ licenses, issue templates), the demos are skipped and only the checks and the co
 ## Contributing
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example
-  `feat(cypress): add cy.lumynStep` or `fix(report): keep filters on reload`. Suggested scopes: `lumyn`, `cypress`,
+  `feat(cypress): add cy.lumynStep` or `fix(report): keep filters on reload`. Suggested scopes: `lumyn`, `cypress`, `webdriverio`,
   `playwright`, `report`, `schema`, `demo`, `ci`, `deps`, `release`.
 - Pull requests are squash-merged and their branch is deleted after the merge. A pull request with several commits
   becomes one commit named after the pull request, so give it a Conventional Commits title too.
@@ -277,7 +286,7 @@ licenses, issue templates), the demos are skipped and only the checks and the co
 - [CodeQL](.github/workflows/codeql.yml) checks the code and the workflows for security problems on every push and
   pull request, and once a week.
 - The [labeler](.github/labeler.yml) adds labels to pull requests based on the files they change (`cypress`,
-  `playwright`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on). Pull requests from forks are
+  `playwright`, `webdriverio`, `jest`, `vitest`, `lumyn`, `report`, `docs`, `ci`, `deps` and so on). Pull requests from forks are
   labelled by hand, because GitHub gives their workflows a read-only token.
 - Issue forms and the pull request template are in [.github](.github).
 - The `lumyn-history` branch holds the run history of the merged CI report (`--history-storage git`). It is data,

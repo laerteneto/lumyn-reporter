@@ -36,6 +36,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "4177", "-d", "examples/vitest-demo/lumyn-report"],
       "port": 4177
+    },
+    {
+      "name": "webdriverio-demo-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4178", "-d", "examples/webdriverio-demo/lumyn-report"],
+      "port": 4178
     }
   ]
 }

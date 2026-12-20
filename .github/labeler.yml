@@ -11,6 +11,9 @@ cypress:
 playwright:
   - changed-files:
       - any-glob-to-any-file: [packages/playwright/**, examples/playwright-demo/**]
+webdriverio:
+  - changed-files:
+      - any-glob-to-any-file: [packages/webdriverio/**, examples/webdriverio-*/**]
 jest:
   - changed-files:
       - any-glob-to-any-file: [packages/jest/**, examples/jest-demo/**]

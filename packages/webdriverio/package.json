@@ -1,0 +1,66 @@
+{
+  "name": "@lumyn/webdriverio",
+  "version": "0.13.0",
+  "description": "WebdriverIO adapter for Lumyn, a test report anyone on the team can read: errors with code frames, retries and flaky tests in a single HTML file.",
+  "keywords": [
+    "webdriverio",
+    "wdio",
+    "wdio-plugin",
+    "wdio-service",
+    "wdio-reporter",
+    "reporter",
+    "test-report",
+    "allure",
+    "e2e",
+    "flaky-tests",
+    "lumyn"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/laerteneto/lumyn-reporter/tree/main/packages/webdriverio#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laerteneto/lumyn-reporter.git",
+    "directory": "packages/webdriverio"
+  },
+  "bugs": {
+    "url": "https://github.com/laerteneto/lumyn-reporter/issues"
+  },
+  "type": "module",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./api": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lumyn/core": "workspace:^",
+    "@wdio/reporter": "^10.2.0"
+  },
+  "peerDependencies": {
+    "webdriverio": ">=10"
+  },
+  "devDependencies": {
+    "@rrweb/record": "2.4.0",
+    "tsup": "^9.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

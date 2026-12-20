@@ -23,7 +23,7 @@ export function practiceText(practice: LumynPractice): { issue: string; fix: str
     case 'fixed-wait':
       return {
         issue: `The test waits a fixed time of ${formatWait(practice.durationMs)}${times(count)}. On a fast machine the time is wasted; on a slow one it may not be enough, and the test becomes flaky.`,
-        fix: "Wait for what the test needs instead: an element, a text or a request (cy.wait('@alias'), an assertion with .should(), expect(locator).toBeVisible(), page.waitForResponse()).",
+        fix: "Wait for what the test needs instead: an element, a text or a request (cy.wait('@alias'), an assertion with .should(), expect(locator).toBeVisible(), page.waitForResponse(), $(selector).waitForDisplayed()).",
       };
     case 'brittle-selector': {
       const why = {

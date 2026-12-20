@@ -5,7 +5,7 @@
  * - {@link ResultsWriter}: writes results to disk in that format.
  * - {@link writeReport}: turns a results directory into the HTML report.
  *
- * Adapters: `@lumyn/cypress`, `@lumyn/playwright`, `@lumyn/jest`, `@lumyn/vitest`.
+ * Adapters: `@lumyn/cypress`, `@lumyn/playwright`, `@lumyn/webdriverio`, `@lumyn/jest`, `@lumyn/vitest`.
  */
 export * from '@lumyn/schema';
 export * from './analysis.js';
@@ -22,6 +22,7 @@ export * from './stats.js';
 export * from './summary.js';
 export * from './comment.js';
 export * from './replay.js';
+export * from './recording.js';
 export * from './report.js';
 export * from './runtime.js';
 export * from './writer.js';

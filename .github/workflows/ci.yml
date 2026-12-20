@@ -202,6 +202,127 @@ jobs:
             examples/playwright-demo/lumyn-results
           if-no-files-found: warn
 
+  webdriverio:
+    name: WebdriverIO demo · ${{ matrix.browser }}
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, edge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      # Firefox records the video itself. On Chrome and Edge the adapter makes it of pictures, with ffmpeg.
+      - name: Install ffmpeg
+        if: ${{ matrix.browser != 'firefox' }}
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+      # WebdriverIO downloads the driver that matches the browser of the runner.
+      - name: Run the demo (some tests fail on purpose), with a video of each failed attempt
+        run: pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
+        env:
+          LUMYN_DEMO_BROWSER: ${{ matrix.browser }}
+          LUMYN_DEMO_VIDEO: '1'
+      - name: Verify the Lumyn report and its videos
+        run: node scripts/verify-report.mjs examples/webdriverio-demo
+        env:
+          LUMYN_DEMO_VIDEO: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: webdriverio-${{ matrix.browser }}
+          path: |
+            examples/webdriverio-demo/lumyn-report
+            examples/webdriverio-demo/lumyn-results
+          if-no-files-found: warn
+
+  webdriverio-safari:
+    # Safari only exists on macOS. safaridriver has no WebDriver BiDi: the console, the replay and the video come
+    # from a script in the page there, and `browser.mock` does not exist, so it has expectations of its own.
+    name: WebdriverIO demo · safari
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      - name: Allow Safari to be automated
+        run: sudo safaridriver --enable
+      - name: Install ffmpeg, which makes the videos
+        run: command -v ffmpeg || brew install ffmpeg
+      # Safari loses a key now and then while it types (`an@` for `ana@`), which fails a test in another place than
+      # the demo expects. That is the browser, not the report: the run and its check get three tries.
+      - name: Run the demo (some tests fail on purpose) and verify the Lumyn report and its videos
+        run: |
+          for try in 1 2 3; do
+            pnpm --filter lumyn-webdriverio-demo test || echo "Demo finished with failing tests (expected)"
+            if node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json; then exit 0; fi
+            echo "Try $try did not match what the demo expects."
+          done
+          exit 1
+        env:
+          LUMYN_DEMO_BROWSER: safari
+          LUMYN_DEMO_VIDEO: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: webdriverio-safari
+          path: |
+            examples/webdriverio-demo/lumyn-report
+            examples/webdriverio-demo/lumyn-results
+          if-no-files-found: warn
+
+  webdriverio-frameworks:
+    # The WebdriverIO adapter also runs under Jasmine and Cucumber. The bigger demo above uses Mocha.
+    name: WebdriverIO demo · ${{ matrix.framework }}
+    needs: [checks, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [jasmine, cucumber]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: pnpm build
+      - name: Run the demo (some tests fail on purpose)
+        run: pnpm --filter lumyn-webdriverio-${{ matrix.framework }}-demo test || echo "Demo finished with failing tests (expected)"
+      - name: Verify the Lumyn report
+        run: node scripts/verify-report.mjs examples/webdriverio-${{ matrix.framework }}-demo
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: webdriverio-${{ matrix.framework }}
+          path: |
+            examples/webdriverio-${{ matrix.framework }}-demo/lumyn-report
+            examples/webdriverio-${{ matrix.framework }}-demo/lumyn-results
+          if-no-files-found: warn
+
   report-ui:
     name: Report opens from disk (Chromium, Firefox, WebKit)
     needs: [checks, changes]
@@ -286,7 +407,7 @@ jobs:
 
   merged-report:
     name: Merged report (all frameworks and browsers)
-    needs: [changes, cypress, cypress-webkit, playwright, unit]
+    needs: [changes, cypress, cypress-webkit, playwright, webdriverio, webdriverio-safari, webdriverio-frameworks, unit]
     # Runs when demos fail, but not when the run is cancelled (a cancelled run would save a partial history entry) or
     # when only docs changed (no demo ran).
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}

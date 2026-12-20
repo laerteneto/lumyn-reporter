@@ -1,7 +1,7 @@
 # Lumyn Reporter: product plan
 
 > Brand: **Lumyn** ("it lights up why the test failed") · npm packages: `@lumyn/core` (core), `@lumyn/cypress`,
-> `@lumyn/playwright`, `@lumyn/jest` and `@lumyn/vitest` (adapters)
+> `@lumyn/playwright`, `@lumyn/webdriverio`, `@lumyn/jest` and `@lumyn/vitest` (adapters)
 
 ## Positioning
 
@@ -217,6 +217,7 @@ packages/
   lumyn/       @lumyn/core                Published core: API (ResultsWriter, writeReport…), types, HTML interface, `lumyn` CLI
   cypress/     @lumyn/cypress     Cypress 16+ adapter: plugin (Node) + support (browser)
   playwright/  @lumyn/playwright  Playwright adapter: Reporter API
+  webdriverio/ @lumyn/webdriverio WebdriverIO 10+ adapter: service (launcher + worker), reporter, optional runtime API
   jest/        @lumyn/jest        Jest adapter: reporter + optional runtime API
   vitest/      @lumyn/vitest      Vitest adapter: reporter + optional runtime API
   schema/      @lumyn/schema (private)    Types for the results format, bundled into `@lumyn/core`
@@ -225,6 +226,7 @@ examples/
   shop-app/          Shared demo app
   cypress-demo/      Cypress demo
   playwright-demo/   Playwright demo (Chromium, Firefox, WebKit)
+  webdriverio-demo/  WebdriverIO demo (Chrome, Edge, Firefox)
   unit-shop/         Shared code for the unit test demos
   jest-demo/         Jest demo
   vitest-demo/       Vitest demo
@@ -239,7 +241,11 @@ examples/
   and generates the report in `after:run`.
 - **Playwright** (reporter): `onTestEnd` per attempt (steps with hooks and `test.step`, error with code frame,
   screenshots, video, trace); `onEnd` groups by file and project and generates the report.
-- **New frameworks** (WebdriverIO…): only a thin adapter on top of the `@lumyn/core` API.
+- **WebdriverIO** (service): one entry in `services`. The launcher cleans the results and generates the report; in
+  each worker the service adds the reporter (tests, attempts, errors) and gathers what the reporter is not told:
+  the commands as the test wrote them, assertions, a screenshot per failure, and the console, the requests and the
+  replay through WebDriver BiDi.
+- **New frameworks**: only a thin adapter on top of the `@lumyn/core` API.
 - **Jest / Vitest** (unit tests): each framework's native reporter (`reporters: [...]`). There is no browser, so no
   screenshots or videos; the interface already hides empty sections. Optional steps through a `lumyn.step('…')` API.
 
@@ -253,12 +259,13 @@ examples/
 | **3. Differentiators**            | History (local and `git` storage, per-test timeline with past errors, compare with any past run), flaky score, failure groups, Executive View with quality gates                                                 | What the launch needs                          |
 | **4. Deep debugging**             | Failure replay for Cypress and Playwright (rrweb), timeline with network/console, bad practice detector, failure pre-analysis (likely cause and suggested fix, by rules), "Copy for AI" button and `failures.md` | Find the cause without running the test again  |
 | **5. Team**                       | PR comment, quarantine                                                                                                                                                                                           | Daily use on CI                                |
-| **6. Platform**                   | More adapters (WebdriverIO…). No date: moved out in Dec 2026, see below                                                                                                                                          | Scale, after the launch                        |
+| **6. Platform**                   | More adapters. WebdriverIO built in Dec 2026 (not released yet); the others have no date, see below                                                                                                              | Scale, after the launch                        |
 | **7. README showcase**            | Screenshots/GIFs of the interface and the competitor comparison table in the README                                                                                                                              | Show what Lumyn does, with the final interface |
 | **7.1. No Electron**              | Remove Electron from the code, the demos, CI and the docs (Cypress is dropping it)                                                                                                                               | Nothing tied to a browser on its way out       |
 
 Where it stands: **Lumyn was launched in Dec 2026, with version 0.11.1.** Phases 0 to 5, 7 and 7.1 are done: the
-READMEs have the images of the interface and the comparison table, and nothing uses Electron. Phase 6 has no date.
+READMEs have the images of the interface and the comparison table, and nothing uses Electron. Phase 6 has one
+adapter built after the launch (WebdriverIO, waiting for its first release) and no date for the others.
 Before the announcement came browser tests of the report's controls (filters, tabs, search, shortcuts, theme, a
 merged report, a narrow screen) and a last read of the READMEs as someone who arrives from the announcement, which
 added a quick start and fixed the CI examples.
@@ -356,7 +363,17 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   quarantine (`lumyn.quarantine.json`). Notifications and failure triage left this phase and have no date.
 - **GitHub Actions only (Dec 2026).** The code and the READMEs support and test GitHub Actions alone; the examples
   for other providers moved to `docs/other-ci-providers.md`, marked as not tested.
-- **Phase 6: no date.** More adapters wait for what users ask for (see Future roadmap).
+- **Phase 6: WebdriverIO built (Dec 2026), not released yet.** `@lumyn/webdriverio` (WebdriverIO 10+, with Mocha, Jasmine or Cucumber) was
+  picked by the user after the launch, without a request from users: steps from the commands of the test, the
+  `lumyn.meta / step / attach` API, a screenshot per failure, the console and the requests, the replay, and the
+  rules of the core (practices, categories, likely causes), with unit tests, a demo checked on Chrome, Edge and
+  Firefox and a CI job. Left before its first release: the first publish on npm by hand (trusted publishing
+  needs the package to exist), then the package in the release workflow. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
+  the gaps were closed (tests stopped by a hook, step URLs, stubbed answers, file attachments, code frames in
+  page objects, a video where the browser records one). Safari is checked too, on a macOS
+  runner: safaridriver has no WebDriver BiDi, so there the console, the requests, the replay and the video come from a script the adapter adds to the page and reads after each command. Not
+  covered: Appium and multiremote sessions. A video is recorded by Firefox itself, and on Chrome and Edge it is made
+  of pictures of the page with ffmpeg, since their WebDriver BiDi has no screencast yet. The other adapters wait for what users ask for (see Future roadmap).
 - **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
   browser tests of the report's controls and the last read of the READMEs followed.
 - **Launch: done (Dec 2026), with 0.11.1.**
@@ -382,12 +399,12 @@ status changes in the list of features above.
 
 ### More adapters (Phase 6)
 
-Cypress, Playwright, Jest and Vitest cover most JavaScript test suites. Each new framework is a thin adapter on top
-of the `@lumyn/core` API, like the four that exist, but it also needs its own demo, a CI job and real tests on that
-framework before it is called supported. Candidates, in no order:
+Cypress, Playwright, WebdriverIO, Jest and Vitest cover most JavaScript test suites. Each new framework is a thin
+adapter on top of the `@lumyn/core` API, like the five that exist, but it also needs its own demo, a CI job and real
+tests on that framework before it is called supported. Candidates, in no order:
 
-- WebdriverIO: browser end-to-end tests through WebDriver, and mobile apps through Appium. The one most likely to be
-  asked for first, since it is the third big end-to-end framework after Cypress and Playwright.
+- More of WebdriverIO: mobile apps through Appium and multiremote sessions. The adapter built in Dec 2026
+  covers Mocha, Jasmine and Cucumber on Chrome, Edge, Firefox and Safari.
 - Mocha: the classic test runner for Node and the browser, still common in older projects and in libraries.
 - Cucumber.js: tests written in Gherkin (`Given / When / Then`), where each scenario and step would show up in the
   report with its business wording. Related to the Gherkin integration below.
@@ -487,7 +504,8 @@ These were discussed and set aside on purpose. Bring one back only if real use a
 
 - **Browsers (CI test matrix):** Chrome, Edge, Firefox and **WebKit** (Safari's engine, through Cypress'
   `experimentalWebKitSupport` plus `playwright-webkit`).
-- **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, Jest 29+, Vitest 5+. CI runs
+- **Frameworks:** Cypress 16+ (earlier versions are not supported), Playwright 1.42+, WebdriverIO 10+ (with Mocha, Jasmine or
+  Cucumber; on Chrome, Edge and Firefox), Jest 29+, Vitest 5+. CI runs
   the latest version of each one, and Jest also on 29. Playwright 1.42 is the first version with the `tag` and `annotation` test details that the
   adapter reads; versions between 1.42 and the latest are not run in CI (older Playwright releases don't start on
   current Node versions, so a job for the oldest one isn't practical).
@@ -516,7 +534,12 @@ These were discussed and set aside on purpose. Bring one back only if real use a
   which runs in three browsers (5 runs each way), and reporter plus recording add 2.6% with 50 more tests per
   browser (3 runs each way, 21 s runs). The benchmark now turns the recording off on the "without" side, because
   the demo tests import the fixture either way. Measured again with the Cypress demo on Chrome, the browser it runs
-  on since Phase 7.1 (same month, 3 runs each way): +1.2%.
+  on since Phase 7.1 (same month, 3 runs each way): +1.2%. WebdriverIO, measured when its adapter was built (same
+  month, on Chrome): +1.5% on the demo (5 runs each way) and about 10 ms per test with 200 more tests (3 runs each
+  way), which is 10% of a 19 s run because those tests take 92 ms each on a local file. Almost all of it is the
+  recording for the replay: with `replay: false` the same run costs nothing that can be measured. A first version
+  cost 70 ms per test, since WebdriverIO sent the whole init script along with every event of the recorder (see
+  docs/development-notes.md).
 - `git` storage depends on the CI being allowed to push (token permissions, protected branches). A refused push only
   warns. On GitHub Actions it is checked by this repository's CI, which saves the history of its merged report.
 - Replay fidelity: rrweb rebuilds the DOM, so canvas, iframes from another origin and some styles may not look the

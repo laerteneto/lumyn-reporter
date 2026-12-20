@@ -58,6 +58,14 @@ export function skippedByHook(
   return undefined;
 }
 
+/** Names that a capital first letter does not get right. */
+const FRAMEWORK_NAMES: Record<string, string> = { webdriverio: 'WebdriverIO' };
+
+/** The name of a framework as its own project writes it: `cypress` → Cypress, `webdriverio` → WebdriverIO. */
+export function frameworkLabel(name: string): string {
+  return FRAMEWORK_NAMES[name.toLowerCase()] ?? name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /** A number in the reader's language: 66.7 in English, 66,7 in Portuguese. */
 export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : 'en-US', { maximumFractionDigits: 1 }).format(value);

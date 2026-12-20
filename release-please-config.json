@@ -11,6 +11,7 @@
         { "type": "json", "path": "packages/lumyn/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/cypress/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/playwright/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/webdriverio/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/jest/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/vitest/package.json", "jsonpath": "$.version" }
       ]

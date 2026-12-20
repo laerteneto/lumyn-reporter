@@ -249,6 +249,60 @@ describe('causeHint: the error of the failed attempt', () => {
     expect(performance.now() - started).toBeLessThan(2_000);
   });
 
+  it('understands the errors of WebdriverIO', () => {
+    const hint = (message: string, overrides: Partial<LumynAttempt> & { name?: string } = {}) =>
+      causeHint(failed(message, overrides));
+    expect(hint('Can\'t call click on element with selector "#buy-now" because element wasn\'t found')).toEqual({
+      rule: 'element-missing',
+      evidence: '#buy-now',
+    });
+    expect(hint('element ("#buy-now") still not existing after 5000ms')).toEqual({
+      rule: 'element-missing',
+      evidence: '#buy-now',
+    });
+    expect(hint('Expect $(`#buy-now`) to exist\n\nExpected: "exist"\nReceived: "not exist"')).toEqual({
+      rule: 'element-missing',
+      evidence: '#buy-now',
+    });
+    // Right after a navigation (`browser.url`), the page may just not be ready.
+    expect(
+      hint('element ("#buy-now") still not existing after 5000ms', {
+        steps: [step('url', '/shop'), step('$', '#buy-now')],
+      }),
+    ).toEqual({ rule: 'element-after-navigation', evidence: 'url /shop' });
+
+    expect(hint('element ("#error") still not displayed after 5000ms')?.rule).toBe('element-hidden');
+    expect(hint('Expect $(`#error`) to be displayed\n\nExpected: "displayed"\nReceived: "not displayed"')?.rule).toBe(
+      'element-hidden',
+    );
+    expect(
+      hint('Element <button id="checkout">Checkout</button> did not become interactable', {
+        name: 'webdriverio(middleware): element did not become interactable',
+      })?.rule,
+    ).toBe('element-hidden');
+    expect(hint('element ("#pay") still not enabled after 5000ms')?.rule).toBe('element-disabled');
+    expect(
+      hint(
+        'WebDriverError: element click intercepted: Element <button id="pay">...</button> is not clickable at point (52, 200). Other element would receive the click: <div id="cover"></div>',
+        { name: 'element click intercepted' },
+      )?.rule,
+    ).toBe('element-covered');
+    expect(
+      hint('WebDriverError: stale element reference: stale element not found', { name: 'stale element reference' })
+        ?.rule,
+    ).toBe('element-detached');
+    expect(
+      hint('Timeout of 30000ms exceeded. The execution in the test "Cart total" took too long. Try to reduce it.')
+        ?.rule,
+    ).toBe('test-timeout');
+    expect(hint('waitUntil condition timed out after 5000ms')?.rule).toBe('timeout');
+    expect(hint('Expect $(`#total`) to have text\n\nExpected: "25.40"\nReceived: "5.50"')).toEqual({
+      rule: 'wrong-value',
+      evidence: 'expected "25.40", received "5.50"',
+    });
+    expect(hint('Expect $(`#msg`) to have text\n\nExpected: "Order placed!"\nReceived: ""')?.rule).toBe('empty-value');
+  });
+
   it('tells a slow page from a test that ran out of time', () => {
     expect(
       ruleOf(failed('page.goto: Timeout 30000ms exceeded.\nnavigating to "http://app/", waiting until "load"')),

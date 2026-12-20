@@ -4,17 +4,21 @@
  * Used by CI after each demo run, for every browser.
  *
  *   node scripts/verify-report.mjs examples/cypress-demo
+ *
+ * A second argument names another expectations file of the demo, for a browser that collects less:
+ *
+ *   node scripts/verify-report.mjs examples/webdriverio-demo lumyn.expected.safari.json
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const demoDir = process.argv[2];
 if (!demoDir) {
-  console.error('Usage: node scripts/verify-report.mjs <demo-dir>');
+  console.error('Usage: node scripts/verify-report.mjs <demo-dir> [expected-file]');
   process.exit(2);
 }
 
-const expected = JSON.parse(readFileSync(join(demoDir, 'lumyn.expected.json'), 'utf8'));
+const expected = JSON.parse(readFileSync(join(demoDir, process.argv[3] ?? 'lumyn.expected.json'), 'utf8'));
 const reportDir = join(demoDir, 'lumyn-report');
 const report = JSON.parse(readFileSync(join(reportDir, 'report.json'), 'utf8'));
 const html = readFileSync(join(reportDir, 'index.html'), 'utf8');
@@ -30,7 +34,11 @@ const tests = report.specs.flatMap((spec) => spec.tests.map((test) => ({ ...test
 const attempts = tests.flatMap((t) => t.attempts);
 const s = report.stats;
 
+// `allowExtraFlaky`: the browser itself loses a key now and then (Safari), and the retry of the test covers it.
+// A test that passed on a retry still passed, so only the count of flaky tests can be higher.
+const extraFlaky = expected.allowExtraFlaky && s.flaky > expected.perProject.flaky * projects;
 for (const key of ['total', 'passed', 'failed', 'flaky']) {
+  if (key === 'flaky' && extraFlaky) continue;
   check(
     s[key] === expected.perProject[key] * projects,
     `stats.${key}: expected ${expected.perProject[key] * projects}, got ${s[key]}`,
@@ -73,6 +81,19 @@ if (expected.replay === 'on-failure') {
 } else {
   check(!attempts.some((a) => a.replay), 'unexpected replay in a demo that should record none');
   check(!existsSync(join(reportDir, 'replay-player.js')), 'replay-player.js in a report without replays');
+}
+
+// Videos, when the demo ran with them (LUMYN_DEMO_VIDEO=1): one that is a real file for every failed attempt,
+// and none for the others.
+if (process.env.LUMYN_DEMO_VIDEO) {
+  for (const attempt of attempts) {
+    const failed = attempt.status === 'failed';
+    const video = (attempt.attachments ?? []).find((a) => a.name === 'video');
+    check(Boolean(video) === failed, `a ${attempt.status} attempt ${failed ? 'has no' : 'has a'} video`);
+    if (!video) continue;
+    const file = join(reportDir, video.path);
+    check(existsSync(file) && statSync(file).size > 1000, `missing or empty video file: ${video.path}`);
+  }
 }
 
 // A test that the expected file does not list must not get practices either: false alarms are bugs too.

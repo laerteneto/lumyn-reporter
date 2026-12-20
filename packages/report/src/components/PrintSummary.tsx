@@ -10,6 +10,7 @@ import {
   formatNumber,
   osLabel,
   SEVERITY_ORDER,
+  frameworkLabel,
 } from '../utils';
 import { gateReasonText } from './ExecutiveSummary';
 
@@ -69,7 +70,7 @@ export function PrintSummary({ report }: { report: LumynReport }) {
   ];
   const facts = [
     env.framework.name !== 'unknown' &&
-      `${env.framework.name.split(' + ').map(capitalize).join(' + ')} ${env.framework.version ?? ''}`,
+      `${env.framework.name.split(' + ').map(frameworkLabel).join(' + ')} ${env.framework.version ?? ''}`,
     env.browser && `${capitalize(env.browser.name)} ${env.browser.version?.split('.')[0] ?? ''}`,
     env.os && osLabel(env.os.name, env.os.version),
     env.ci?.branch,

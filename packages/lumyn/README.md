@@ -8,12 +8,13 @@ teammates who don't write tests. The report is a single HTML file you open with 
 This is the core package: the results format, the report generator, the report UI and the `lumyn` CLI. To collect
 results, add the adapter for your test framework:
 
-| Framework        | Adapter                                        |
-| ---------------- | ---------------------------------------------- |
-| Cypress 16+      | [`@lumyn/cypress`](../cypress/README.md)       |
-| Playwright 1.42+ | [`@lumyn/playwright`](../playwright/README.md) |
-| Jest 29+         | [`@lumyn/jest`](../jest/README.md)             |
-| Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)         |
+| Framework        | Adapter                                          |
+| ---------------- | ------------------------------------------------ |
+| Cypress 16+      | [`@lumyn/cypress`](../cypress/README.md)         |
+| Playwright 1.42+ | [`@lumyn/playwright`](../playwright/README.md)   |
+| WebdriverIO 10+  | [`@lumyn/webdriverio`](../webdriverio/README.md) |
+| Jest 29+         | [`@lumyn/jest`](../jest/README.md)               |
+| Vitest 5+        | [`@lumyn/vitest`](../vitest/README.md)           |
 
 The adapters already depend on `@lumyn/core` and build the report on their own when the run ends. Lumyn needs Node.js 22
 or later. To use the `lumyn` command with pnpm or Yarn 2 and later, also add `@lumyn/core` to your `devDependencies`:
@@ -100,7 +101,8 @@ An example with 100 tests: 94 passed, 4 were flaky and 2 failed. If all of them 
 drops to (94 + 2) / (99 + 4) = 93.
 
 You set the severity of a test with the adapter's metadata: `cy.lumyn({ severity: 'blocker' })` in Cypress, an
-annotation in Playwright and `lumyn.meta({ severity: 'blocker' })` in Jest and Vitest (see each adapter's README).
+annotation in Playwright and `lumyn.meta({ severity: 'blocker' })` in WebdriverIO, Jest and Vitest (see each
+adapter's README).
 
 ### The traffic light
 
@@ -239,7 +241,7 @@ runs are not kept. The report shows up to 30 runs (with the default local storag
 one), and a copy of them named `history.json` is written next to it.
 
 ```js
-// in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/jest, @lumyn/vitest)
+// in any adapter (@lumyn/cypress, @lumyn/playwright, @lumyn/webdriverio, @lumyn/jest, @lumyn/vitest)
 history: {
   storage: 'local', // or 'git', see below. Setting it also silences the CI warning
   path: '.lumyn/history.json', // default, for 'local'
@@ -588,12 +590,12 @@ happened. What has no time recorded goes at the end, which is the case of the sc
 test fails.
 
 Requests show the method, the status, the URL and how long the answer took. Lumyn keeps every `fetch` and XHR call.
-With Playwright it also keeps any other request (a page, a script, an image) that failed. Headers and bodies are
+With Playwright and WebdriverIO it also keeps any other request (a page, a script, an image) that failed. Headers and bodies are
 never stored, so tokens and personal data in them don't end up in the report. The URL is stored as it is, query
 string included. Two labels may need a word:
 
-- "answered by the test" (Cypress) marks a request that a `cy.intercept` stub answered, so it never reached a
-  server;
+- "answered by the test" (Cypress and WebdriverIO) marks a request that a `cy.intercept` stub or a WebdriverIO
+  mock (`browser.mock(url).respond(...)`) answered, so it never reached a server;
 - "no answer" means the test ended before the answer came. Cypress reports answers with a small delay, so a
   request that finishes right as the test ends can show this too. A test that waits for its requests
   (`cy.wait('@alias')`) always shows them complete.
@@ -603,16 +605,17 @@ A real 5xx, 401 or 403 answer before a failure also feeds the [likely cause](#li
 
 What each adapter captures:
 
-| Adapter    | Console                                                                                  | Requests                 |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------ |
-| Cypress    | Yes                                                                                      | Yes (`fetch` and XHR)    |
-| Playwright | With [its fixture](../playwright/README.md#browser-console-requests-and-replay-optional) | With the same fixture    |
-| Vitest     | Yes                                                                                      | No (there is no browser) |
-| Jest       | Not yet                                                                                  | No (there is no browser) |
+| Adapter     | Console                                                                                  | Requests                     |
+| ----------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Cypress     | Yes                                                                                      | Yes (`fetch` and XHR)        |
+| Playwright  | With [its fixture](../playwright/README.md#browser-console-requests-and-replay-optional) | With the same fixture        |
+| WebdriverIO | Yes, where the browser has WebDriver BiDi                                                | Yes, with the same condition |
+| Vitest      | Yes                                                                                      | No (there is no browser)     |
+| Jest        | Not yet                                                                                  | No (there is no browser)     |
 
 ### Replay
 
-When a Cypress or Playwright test fails, the report can play back what the page did during that attempt. Press
+When a Cypress, Playwright or WebdriverIO test fails, the report can play back what the page did during that attempt. Press
 "Play the replay" in the test and watch it, or move through it one step at a time. The replay and the timeline work together: a button
 on each row of the timeline takes the replay to that moment, and the row the replay is at stays marked.
 
@@ -631,7 +634,8 @@ Like the rest of Lumyn, it runs on your machine and sends nothing anywhere. Each
 you press play, so keep the report folder whole when you copy or publish it.
 
 Every test is recorded, and only the attempts that failed keep their recording. Recording added about 1% to the
-run time of our Cypress demo suite and about 3% to the Playwright one, which runs in three browsers; a large page
+run time of our Cypress demo suite, about 3% to the Playwright one, which runs in three browsers, and about 10 ms
+per test with WebdriverIO; a large page
 that changes a lot costs more. The `replay` option of the adapter changes that:
 
 | `replay`       | What it does                                                    |
@@ -649,7 +653,8 @@ What a recording holds, and what it leaves out:
 - The content of a `<canvas>` and of frames from another site is not recorded, and shows up empty.
 - A recording stops at 50,000 events or about 25 MB before compression. The report says so when it happens.
 
-Replay is available for Cypress and Playwright. Cypress records by itself. In Playwright the page is recorded by
+Replay is available for Cypress, Playwright and WebdriverIO. Cypress records by itself, and so does WebdriverIO
+where the browser has WebDriver BiDi (see [its README](../webdriverio/README.md#replay)). In Playwright the page is recorded by
 the [optional fixture](../playwright/README.md#browser-console-requests-and-replay-optional), so tests that import
 `test` from `@playwright/test` have no replay. The trace of Playwright is still there for a deeper look, and the
 report shows the command that opens it.
@@ -715,23 +720,26 @@ browsers, and many tests broken by one shared helper or page object. `groupFailu
 ### Test practices to review
 
 Some habits make tests slow or flaky long before they fail. Lumyn looks for three of them in the steps of every
-Cypress and Playwright test, passed or failed, and lists what it finds in the test ("Test practices to review") and
+Cypress, Playwright and WebdriverIO test, passed or failed, and lists what it finds in the test ("Test practices to review") and
 in the Insights tab, with the tests that have the most at the top. Like the likely cause, **there is no AI behind it and
 it costs nothing**: fixed rules run where the report is generated, and nothing is sent anywhere.
 
 | Rule               | What it looks for                                                                                                                                                                                                          | What it suggests                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `fixed-wait`       | `cy.wait(500)` or `page.waitForTimeout(500)`. `cy.wait('@alias')` is fine and is left alone                                                                                                                                | Wait for what the test needs: an element, a text, a request                                        |
+| `fixed-wait`       | `cy.wait(500)`, `page.waitForTimeout(500)` or `browser.pause(500)`. `cy.wait('@alias')` is fine and is left alone                                                                                                          | Wait for what the test needs: an element, a text, a request                                        |
 | `brittle-selector` | A selector that picks by position (`:nth-child`, `:nth-of-type`, `:eq`, `.nth(2)`), an absolute or indexed XPath, a class generated by the build (`css-1n3cb5v`, `sc-bdVaJa`, CSS modules) or a path of five parts or more | Select by role and name, label, text, or a `data-testid` / `data-cy` attribute                     |
-| `near-timeout`     | A step that passed after 75% of the default timeout or more (Cypress commands: 4 s; Playwright `expect`: 5 s)                                                                                                              | Find what makes the step slow, or give it its own larger timeout instead of relying on the default |
+| `near-timeout`     | A step that passed after 75% of the default timeout or more (Cypress commands: 4 s; Playwright `expect`: 5 s; WebdriverIO `expect` and `waitFor…`: your `waitforTimeout`)                                                  | Find what makes the step slow, or give it its own larger timeout instead of relying on the default |
 
 A few details keep the noise down. A loop over items (`for (const item of await locator.all())`, which Playwright
 reports as `.first()`, `.nth(1)`, `.nth(2)`) is not flagged, and neither are `.first()` and `.last()`. A Cypress
 query whose assertion ran out of time reached the timeout instead of passing close to it, so it is not flagged
-either. The same finding in the retries of a test counts once.
+either. In a WebdriverIO selector only the CSS or XPath part is judged: a link text (`=Add to cart`), an
+accessibility name (`aria/…`) or the text of `h1=Welcome to the shop` is not a path through the page. The same
+finding in the retries of a test counts once.
 
 The rules only see the steps, not your code or your configuration, so keep two limits in mind. `near-timeout`
-compares with the default timeouts: if you raised them, a step it flags may still be far from yours. And Jest and
+compares with the default timeouts of Cypress and Playwright: if you raised them, a step it flags may still be far
+from yours. (WebdriverIO steps carry the timeout they ran with, so there the comparison is with your own.) And Jest and
 Vitest tests are not checked, since their steps are labels you write and not the commands the test ran. The findings
 of a failed test also go into `failures.md` and "Copy for AI". `detectPractices(test, framework)`,
 `checkPractices(report)` and `selectorIssue(selector)` are exported, and `practiceText(practice)` gives the texts.
@@ -831,4 +839,4 @@ the report are left alone, with a warning, instead of being read in a format thi
 A few helpers are there for adapters as well. `codeFrameFromSource(file, line, column)` builds the code snippet around
 a line from the source file. `locationInStack(stack, file)` finds the failing line of a test file in a stack trace.
 `categorizeFailure(error)` explains a failure, `metaFromAnnotations(...)` turns annotations into metadata, and
-`createRuntimeApi(emit)` gives tests the `meta`, `step` and `attach` functions used by the Jest and Vitest adapters.
+`createRuntimeApi(emit)` gives tests the `meta`, `step` and `attach` functions used by the WebdriverIO, Jest and Vitest adapters.

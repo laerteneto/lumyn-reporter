@@ -371,8 +371,8 @@ Everything that is wanted but not scheduled is described under [Future roadmap](
   needs the package to exist), then the package in the release workflow. It was then compared with the Cypress and Playwright adapters, feature by feature, by an independent audit, and
   the gaps were closed (tests stopped by a hook, step URLs, stubbed answers, file attachments, code frames in
   page objects, a video where the browser records one). Not covered: Safari (it needs "Allow remote automation"
-  turned on in Safari and a macOS runner), a video on Chrome and Edge (their WebDriver BiDi has no screencast
-  yet), Appium and multiremote sessions. The other adapters wait for what users ask for (see Future roadmap).
+  turned on in Safari and a macOS runner), Appium and multiremote sessions. A video is recorded by Firefox itself, and on Chrome and Edge it is made
+  of pictures of the page with ffmpeg, since their WebDriver BiDi has no screencast yet. The other adapters wait for what users ask for (see Future roadmap).
 - **Phase 7: done (Dec 2026).** The comparison table and seven images of the interface are in the READMEs. The
   browser tests of the report's controls and the last read of the READMEs followed.
 - **Launch: done (Dec 2026), with 0.11.1.**

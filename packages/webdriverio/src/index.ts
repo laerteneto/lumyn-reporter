@@ -26,6 +26,7 @@ import {
 import { collector, hookLabel, type AssertionInfo, type BidiLogEntry, type BidiNetworkEvent } from './collector';
 import { LumynReporter, browserName, environmentOf, type LumynReporterOptions } from './reporter';
 import { REPLAY_BINDING, REPLAY_SNAPSHOT } from './shared';
+import { FrameRecorder, hasFfmpeg } from './video';
 
 export interface LumynWebdriverioOptions {
   /** Where raw results are written, relative to the folder of the WebdriverIO config. Default: `lumyn-results`. */
@@ -50,8 +51,9 @@ export interface LumynWebdriverioOptions {
   replay?: 'on-failure' | 'always' | false;
   /**
    * A video of each attempt, kept for the ones that failed (`on-failure`) or for all (`always`). Default: `false`.
-   * It uses the screencast of WebDriver BiDi, which Firefox has and Chrome and Edge do not have yet: where the
-   * browser cannot record, the run goes on without videos and says so once.
+   * Firefox records it itself (the screencast of WebDriver BiDi). Chrome and Edge cannot yet, so there the adapter
+   * takes pictures of the page while the attempt runs and `ffmpeg`, which has to be installed, makes the video.
+   * Without either, the run goes on without videos and says so once.
    */
   video?: 'on-failure' | 'always' | false;
   /**
@@ -212,6 +214,11 @@ interface WdioBrowser {
     destinationFolder: string;
   }): Promise<{ screencast: string; path: string }>;
   browsingContextStopScreencast?(params: { screencast: string }): Promise<{ path?: string } | undefined>;
+  /** WebDriver BiDi screenshot of a tab, as base64. */
+  browsingContextCaptureScreenshot?(params: {
+    context: string;
+    format?: { type: string; quality?: number };
+  }): Promise<{ data: string }>;
 }
 
 const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
@@ -227,6 +234,11 @@ export default class LumynService {
   private browser?: WdioBrowser;
   /** The video being recorded, and the folder of this worker the browser writes it to. */
   private screencast?: { id: string; path: string };
+  /** The video being made of pictures of the page, where the browser records none. */
+  private frames?: FrameRecorder;
+  private videoMode?: 'screencast' | 'frames';
+  private screencastError?: string;
+  private videoCount = 0;
   private videoDir?: string;
   private videoUnavailable = false;
 
@@ -349,25 +361,62 @@ export default class LumynService {
     }
   }
 
-  /** Starts the video of an attempt, where the browser can record one. */
+  /** A recorder that turns pictures of the page into a video. Tests replace it, so they need no ffmpeg. */
+  protected frameRecorder(capture: () => Promise<string>, path: string): FrameRecorder {
+    return new FrameRecorder(capture, path);
+  }
+
+  protected hasEncoder(): boolean {
+    return hasFfmpeg();
+  }
+
+  /**
+   * Starts the video of an attempt. The browser records it itself where it can (the screencast of WebDriver BiDi,
+   * which Firefox has). Where it cannot, the adapter takes pictures of the page while the attempt runs and ffmpeg
+   * makes the video of them. With neither, the run goes on without videos and says so once.
+   */
   private async startVideo(): Promise<void> {
     const browser = this.browser;
-    if (!this.options.video || this.videoUnavailable || this.screencast) return;
-    if (!browser?.isBidi || !browser.browsingContextStartScreencast || !browser.getWindowHandle) return;
+    if (!this.options.video || this.videoUnavailable || this.screencast || this.frames) return;
+    if (!browser?.isBidi || !browser.getWindowHandle) return;
     const muted = collector.muted;
     collector.muted = true;
     try {
       this.videoDir ??= mkdtempSync(join(tmpdir(), 'lumyn-wdio-video-'));
-      const started = await browser.browsingContextStartScreencast({
-        context: await browser.getWindowHandle(),
-        destinationFolder: this.videoDir,
-      });
-      this.screencast = { id: started.screencast, path: started.path };
+      const context = await browser.getWindowHandle();
+      if (this.videoMode !== 'frames' && browser.browsingContextStartScreencast) {
+        try {
+          const started = await browser.browsingContextStartScreencast({ context, destinationFolder: this.videoDir });
+          this.screencast = { id: started.screencast, path: started.path };
+          this.videoMode = 'screencast';
+          return;
+        } catch (error) {
+          // Chrome and Edge answer "not implemented" today: from here on, pictures of the page.
+          this.screencastError = String((error as { message?: unknown } | undefined)?.message ?? error).split('\n')[0];
+        }
+      }
+      this.videoMode = 'frames';
+      if (!browser.browsingContextCaptureScreenshot || !this.hasEncoder()) {
+        this.videoUnavailable = true;
+        console.warn(
+          '[lumyn] No video of the tests: this browser cannot record one by itself' +
+            (this.screencastError ? ` (${this.screencastError})` : '') +
+            ', and ffmpeg, which makes one from pictures of the page, was not found. Install ffmpeg to get videos here.',
+        );
+        return;
+      }
+      const capture = browser.browsingContextCaptureScreenshot.bind(browser);
+      // These pictures are taken while the test runs its own commands: they are never steps.
+      collector.silent.add('browsingContextCaptureScreenshot');
+      this.videoCount += 1;
+      this.frames = this.frameRecorder(
+        async () => (await capture({ context, format: { type: 'image/jpeg', quality: 0.6 } })).data,
+        join(this.videoDir, `video-${this.videoCount}.webm`),
+      );
+      this.frames.start();
     } catch (error) {
-      // Chrome and Edge answer "not implemented" today. Asked once, not before every test.
       this.videoUnavailable = true;
-      const reason = String((error as { message?: unknown } | undefined)?.message ?? error).split('\n')[0];
-      console.warn(`[lumyn] This browser cannot record a video of the tests: ${reason}`);
+      console.warn('[lumyn] No video of the tests:', error);
     } finally {
       collector.muted = muted;
     }
@@ -375,21 +424,29 @@ export default class LumynService {
 
   /** Ends the video and hands its file to the reporter, which keeps it or not once it knows how the attempt ended. */
   private async stopVideo(): Promise<void> {
-    const video = this.screencast;
-    if (!video || !this.browser?.browsingContextStopScreencast) return;
-    this.screencast = undefined;
-    const muted = collector.muted;
-    collector.muted = true;
-    try {
-      const stopped = await this.browser.browsingContextStopScreencast({ screencast: video.id });
-      // A video nobody collected (the attempt before this one never reported) is replaced, and its file removed.
-      if (collector.video) rmSync(collector.video.path, { force: true });
-      collector.video = { path: stopped?.path ?? video.path };
-    } catch {
-      // The session is gone: there is no video of this attempt.
-    } finally {
-      collector.muted = muted;
+    let path: string | undefined;
+    if (this.frames) {
+      const recorder = this.frames;
+      this.frames = undefined;
+      path = await recorder.stop().catch(() => undefined);
+    } else if (this.screencast && this.browser?.browsingContextStopScreencast) {
+      const video = this.screencast;
+      this.screencast = undefined;
+      const muted = collector.muted;
+      collector.muted = true;
+      try {
+        const stopped = await this.browser.browsingContextStopScreencast({ screencast: video.id });
+        path = stopped?.path ?? video.path;
+      } catch {
+        // The session is gone: there is no video of this attempt.
+      } finally {
+        collector.muted = muted;
+      }
     }
+    if (!path) return;
+    // A video nobody collected (the attempt before this one never reported) is replaced, and its file removed.
+    if (collector.video) rmSync(collector.video.path, { force: true });
+    collector.video = { path };
   }
 
   /** An attempt is about to start: a fresh picture of the page for the replay, and its video. */

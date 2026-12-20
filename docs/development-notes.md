@@ -221,8 +221,10 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   throwing), an error that is thrown does.
 - **WebdriverIO video**: `browsingContext.startScreencast` of WebDriver BiDi, one file per attempt in a folder
   of the worker, stopped in `afterTest` (before the result) and kept or dropped by the reporter. Firefox 162
-  records; Chrome and Edge 159 answer "not implemented", which turns the video off for the session with one
-  warning. Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
+  records; Chrome and Edge 159 answer "not implemented", and the service falls back to `video.ts`: a picture of
+  the tab five times a second (`browsingContextCaptureScreenshot`, about 40 ms each), piped to `ffmpeg` as JPEG
+  and written as VP8 WebM. Those pictures run at the same time as the commands of the test, where `muted` cannot
+  be used, so their command name is in `collector.silent`. No ffmpeg and no screencast: one warning, no video. Steps of WebdriverIO carry `timeoutMs` (the `wait` of the assertion, the `timeout` of a wait, or
   `waitforTimeout`), which the `near-timeout` rule uses instead of a fixed value.
 - API steps record start and end as separate events (`step:start` / `step:end`) to keep the real order.
 - When merging different frameworks, specs with the same path stay separate and get the framework as `project`.

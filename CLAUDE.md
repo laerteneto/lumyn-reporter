@@ -145,10 +145,10 @@ in their `~/.claude/CLAUDE.md`. This file only holds what is specific to Lumyn.
     version by hand (trusted publishing needs the package to exist), and only then `packages/webdriverio`
     goes into the pack list of `release.yml`; release-please already keeps its version in sync. It runs with Mocha, Jasmine and
     Cucumber (a scenario is a test). Not covered: Safari (the user has to turn on "Allow remote automation" in
-    Safari, so it was never run), a video on Chrome and Edge (no BiDi screencast there yet), Appium,
-    multiremote. How it is built and its pitfalls are in
+    Safari, so it was never run), Appium, multiremote. The video comes from Firefox's own
+    screencast, and on Chrome and Edge from pictures of the page that ffmpeg (on the `PATH`) joins. How it is built and its pitfalls are in
     [docs/development-notes.md](docs/development-notes.md) › Technical pitfalls.
-  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 300 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
+  - Adapters: Cypress, Playwright, WebdriverIO, Jest and Vitest. Tests: `pnpm test` (Vitest, 305 tests, including `packages/report/test` for the report's pure helpers) and `pnpm test:ui`
     (Playwright, `packages/lumyn/e2e`: opens a generated report from disk in Chromium, Firefox and WebKit; needs
     `pnpm build` first). `report.spec.ts` checks what each feature shows; `interactions.spec.ts` checks the controls
     (status tabs and the counts at the top, filter menus, search, keyboard shortcuts, theme and language, the parts of a test, a

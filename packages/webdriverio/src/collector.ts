@@ -230,6 +230,11 @@ export class Collector {
   private readonly frames = new Set<string>();
   /** While true, commands are not recorded (the adapter's own calls to the browser). */
   muted = false;
+  /**
+   * Commands that are never steps, whoever runs them. The adapter runs some at the same time as the test (the
+   * pictures of a video), where `muted` cannot tell its own calls from the test's.
+   */
+  readonly silent = new Set<string>();
 
   private step(name: string, message: string, kind: LumynStep['kind']): LumynStep {
     const step: LumynStep = {
@@ -251,7 +256,7 @@ export class Collector {
     const entry: { name: string; step?: LumynStep } = { name };
     const inner = this.running.some((command) => command.step);
     this.running.push(entry);
-    if (inner || this.muted) return;
+    if (inner || this.muted || this.silent.has(name)) return;
     if (this.assertion) {
       // An assertion finds its element and then reads it again and again until it passes or gives up: none of that
       // is a step of the test. The selector says what the assertion is about.

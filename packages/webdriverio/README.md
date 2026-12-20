@@ -141,10 +141,17 @@ services: [['@lumyn/webdriverio', { video: 'on-failure' }]], // or 'always'
 With `video`, each attempt is recorded and the report plays the video of the ones that failed (or of all, with
 `'always'`). It is off by default.
 
-The video is made by the browser, through the screencast of WebDriver BiDi. **Today Firefox records and Chrome and
-Edge do not**: they answer that the command is not implemented. Where the browser cannot record, the run goes on
-without videos and says so once. The replay works in the three browsers and shows the same moments, so it is the
-part to rely on; to add the video of another recorder, attach its file with `lumyn.attachFile`.
+How the video is made depends on the browser:
+
+- **Firefox** records it itself, through the screencast of WebDriver BiDi. Nothing to install.
+- **Chrome and Edge** cannot record yet (they answer that the command is not implemented), so the adapter takes a
+  picture of the page five times a second while the attempt runs and [ffmpeg](https://ffmpeg.org) makes the video of
+  them. `ffmpeg` has to be installed and on the `PATH`. Those pictures are taken while your test runs, so a run with
+  `video` is slower there.
+
+Without a screencast and without ffmpeg, the run goes on without videos and says so once. The replay needs
+neither, works in the three browsers and shows the same moments. To add the video of another recorder, attach its
+file with `lumyn.attachFile`.
 
 ## Mocha, Jasmine and Cucumber
 
@@ -173,7 +180,7 @@ titles are built at run time.
 | `environment`         |                                       | Extra values shown in the report, e.g. `{ 'App version': '2.4.1' }`                                                                                                              |
 | `screenshotOnFailure` | `true`                                | Takes a screenshot of the page when a test fails, one per failed attempt                                                                                                         |
 | `replay`              | `'on-failure'`                        | Which attempts keep the recording of the page: `'on-failure'`, `'always'` or `false`                                                                                             |
-| `video`               | `false`                               | A video of each attempt, kept for the failed ones (`'on-failure'`) or all (`'always'`). Firefox only today, see [Video](#video)                                                  |
+| `video`               | `false`                               | A video of each attempt, kept for the failed ones (`'on-failure'`) or all (`'always'`). Chrome and Edge need ffmpeg, see [Video](#video)                                         |
 | `history`             | `{ path: '.lumyn/history.json' }`     | History between runs (trends, flaky score). `{ storage: 'git' }` keeps it in your repository, `false` turns it off. See [History](../lumyn/README.md#history)                    |
 | `gates`               | `{ greenScore: 95, yellowScore: 80 }` | Rules of the traffic light at the top of the report. `false` hides it. See [Health score and quality gates](../lumyn/README.md#health-score-and-quality-gates)                   |
 | `quarantine`          | `lumyn.quarantine.json`               | File that lists the tests in quarantine: they run, but don't count in the health score or the traffic light. `false` ignores it. See [Quarantine](../lumyn/README.md#quarantine) |

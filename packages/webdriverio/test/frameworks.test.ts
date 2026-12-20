@@ -414,8 +414,9 @@ describe('@lumyn/webdriverio with Cucumber, Jasmine and several tabs', () => {
       console.warn = warn;
     }
     expect(asked).toBe(1);
+    // This browser has no screencast and no way to take the pictures a video could be made of.
     expect(warnings).toEqual([
-      '[lumyn] This browser cannot record a video of the tests: unsupported operation - Method browsingContext.startScreencast is not implemented',
+      '[lumyn] No video of the tests: this browser cannot record one by itself (unsupported operation - Method browsingContext.startScreencast is not implemented), and ffmpeg, which makes one from pictures of the page, was not found. Install ffmpeg to get videos here.',
     ]);
     expect(collector.drain().video).toBeUndefined();
 

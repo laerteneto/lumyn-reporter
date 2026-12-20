@@ -281,6 +281,19 @@ Refined in Dec 2026 with the Impeccable skill (critique 26/40, then 30/40).
   file is never rewritten.
 - **Report template**: the `__LUMYN_DATA__` placeholder must appear exactly once in the HTML; the UI code must not
   contain that string (it detects data with `startsWith('{')`).
+- **Published types** (`scripts/check-published-types.mjs`, run at the end of `pnpm build`). `@lumyn/schema` is
+  private, so its types have to be inlined into `@lumyn/core`'s `index.d.ts`. tsup only finds a package named in
+  `dts.resolve` through the `types` entry of its `package.json` (it ignores `exports`), and only follows the
+  relative imports that `dts.resolve` matches too. Until 0.14.2 neither was in place, the type file imported
+  `@lumyn/schema` and every Lumyn type was `any` in a user's project (an error with `skipLibCheck` off). The
+  `types` entry is `packages/schema/types.ts`, a file that only re-exports `src/index.ts`: tsup reaches the entry
+  through the `node_modules` link and the other files by their real path, so with `src/index.ts` as the entry
+  each type was declared twice. The check fails the build when a type file of a published package imports
+  something that is not a Node built-in, a file of the package or one of its dependencies. The demos never see
+  this, since they run from the source.
+- **Playwright annotations.** The annotations of a test and the ones of its results overlap: newer versions of
+  Playwright repeat in each result what was declared with the test, so the reporter counts each one once
+  (`uniqueAnnotations`). Without it every parameter showed up twice.
 - **Releasing a new package (learned with `@lumyn/webdriverio`, Dec 2026).** The order that works: merge the
   package; let the release that carries it go out for the packages already in `release.yml` (the new one may
   depend on a core that is only in that release); publish the first version of the new package by hand, from

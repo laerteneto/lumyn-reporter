@@ -2,7 +2,12 @@
 /** @type {Record<string, object>} */
 const BROWSERS = {
   chrome: { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new'] } },
-  edge: { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: ['--headless=new'] } },
+  // On the Linux runners of CI Edge exits at once inside its sandbox ("Chrome instance exited"), so it runs
+  // without it there. The demo only opens a file of this repository.
+  edge: {
+    browserName: 'MicrosoftEdge',
+    'ms:edgeOptions': { args: ['--headless=new', ...(process.env.CI ? ['--no-sandbox'] : [])] },
+  },
   firefox: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } },
 };
 const browser = BROWSERS[process.env.LUMYN_DEMO_BROWSER ?? 'chrome'];

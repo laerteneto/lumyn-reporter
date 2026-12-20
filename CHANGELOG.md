@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.4](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.3...v0.14.4) (2026-12-20)
+
+
+### Miscellaneous Chores
+
+* **release:** publish the adapter READMEs with their own images ([#51](https://github.com/laerteneto/lumyn-reporter/issues/51)) ([442ea2d](https://github.com/laerteneto/lumyn-reporter/commit/442ea2d7814640b98b30650a607ebdf40366551a))
+
 ## [0.14.3](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.2...v0.14.3) (2026-12-20)
 
 

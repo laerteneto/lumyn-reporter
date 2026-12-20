@@ -147,6 +147,8 @@ interface WdioBrowser {
 }
 
 const BIDI_EVENTS = ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'];
+/** Where the page is, for the URL of each step. Asked for one by one: a browser may not have all of them. */
+const URL_EVENTS = ['browsingContext.load', 'browsingContext.fragmentNavigated', 'browsingContext.historyUpdated'];
 
 /**
  * Runs in every worker: it registers the reporter with the options of the service, and gathers what the reporter
@@ -206,6 +208,21 @@ export default class LumynService {
     browser.on('network.responseCompleted', (event) => collector.requestEnd(event as BidiNetworkEvent));
     browser.on('network.fetchError', (event) => collector.requestFailed(event as BidiNetworkEvent));
     collector.capturing = true;
+    await this.followUrl(browser);
+  }
+
+  /** Keeps the URL of the page, which each step records. A browser without one of the events just tells less. */
+  private async followUrl(browser: WdioBrowser): Promise<void> {
+    if (!browser.sessionSubscribe || !browser.on) return;
+    browser.on('browsingContext.contextCreated', (event) => collector.frameCreated(event as object));
+    for (const name of URL_EVENTS) {
+      try {
+        await browser.sessionSubscribe({ events: [name] });
+        browser.on(name, (event) => collector.navigated(event as object));
+      } catch {
+        // Not an event of this browser.
+      }
+    }
   }
 
   /** The source of rrweb's recorder. It is loaded only when a page is going to be recorded. */
@@ -272,7 +289,9 @@ export default class LumynService {
     await this.freshSnapshot();
   }
 
-  afterHook(): void {
+  // A hook that fails stops its test before `afterTest`: the picture of that failure is taken here.
+  async afterHook(_test?: unknown, _context?: unknown, result?: { passed?: boolean; error?: unknown }): Promise<void> {
+    if (result && (result.passed === false || result.error)) await this.failureScreenshot();
     collector.hook = undefined;
   }
 
@@ -294,7 +313,11 @@ export default class LumynService {
 
   // WebdriverIO waits for this hook before it reports the result, so the screenshot reaches the failed attempt.
   async afterTest(_test: unknown, _context: unknown, result?: { passed?: boolean }): Promise<void> {
-    if (!result || result.passed !== false || this.options.screenshotOnFailure === false || !this.browser) return;
+    if (result?.passed === false) await this.failureScreenshot();
+  }
+
+  private async failureScreenshot(): Promise<void> {
+    if (this.options.screenshotOnFailure === false || !this.browser) return;
     collector.muted = true;
     try {
       const base64 = await this.browser.takeScreenshot();

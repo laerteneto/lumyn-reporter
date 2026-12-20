@@ -185,6 +185,12 @@ describe('@lumyn/webdriverio collector', () => {
     expect(collected.screenshots).toMatchObject([{ name: 'failure.png', base64: 'cG5n' }]);
     expect(collected.steps).toEqual([]);
 
+    // A hook that fails stops its test before `afterTest`: its failure gets the picture.
+    await service.afterHook({}, {}, { passed: true });
+    expect(collector.drain().screenshots).toEqual([]);
+    await service.afterHook({}, {}, { passed: false, error: new Error('login exploded') });
+    expect(collector.drain().screenshots).toMatchObject([{ name: 'failure.png' }]);
+
     const off = new LumynService({ screenshotOnFailure: false });
     await off.before({}, [], browser);
     await off.afterTest({}, {}, { passed: false });
@@ -356,8 +362,12 @@ describe('@lumyn/webdriverio collector', () => {
       on: (event: string, listener: (payload: any) => void) => listeners.set(event, listener),
     };
     await new LumynService().before({}, [], browser);
+    // The console and the requests in one subscription, then the events that tell where the page is, one by one.
     expect(subscribed).toEqual([
       ['log.entryAdded', 'network.beforeRequestSent', 'network.responseCompleted', 'network.fetchError'],
+      ['browsingContext.load'],
+      ['browsingContext.fragmentNavigated'],
+      ['browsingContext.historyUpdated'],
     ]);
     listeners.get('log.entryAdded')!({ type: 'console', level: 'error', text: 'boom' });
     listeners.get('network.beforeRequestSent')!({

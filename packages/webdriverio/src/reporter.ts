@@ -87,10 +87,45 @@ export function parseWdioError(error: unknown, specPath: string, rootDir: string
   };
 }
 
+/** What WebdriverIO puts in the error of the tests a failing hook stopped. */
+const HOOK_STOP = /^Test skipped due to failure in hook ""((?:before|after) (?:each|all))" hook for "([\s\S]*?)"": /;
+
+/**
+ * A failing `before` or `beforeEach` hook: WebdriverIO fails every test the hook stopped, all with the same text.
+ * This tells the test the hook ran for from the ones that never started, and gives the cause without that text.
+ */
+export function hookStop(error: unknown): { hook: string; test: string; cause: string } | undefined {
+  const message = String((error as { message?: unknown } | undefined)?.message ?? '');
+  const match = HOOK_STOP.exec(message);
+  return match ? { hook: match[1], test: match[2], cause: message.slice(match[0].length) } : undefined;
+}
+
+/** The sentence that says an error came from a hook. The report reads the hook from it (and so from Cypress's). */
+const duringHook = (hook: string) =>
+  `Because this error occurred during ${hook.startsWith('a') ? 'an' : 'a'} \`${hook}\` hook, the remaining tests of the suite were skipped.`;
+
+/** The line where a test is declared: the first line of the file that has its title between quotes. */
+export function lineOfTitle(source: string, title: string): number | undefined {
+  if (!title) return undefined;
+  const quoted = ["'", '"', '`'].map((quote) => `${quote}${title}${quote}`);
+  const index = source.split('\n').findIndex((line) => quoted.some((text) => line.includes(text)));
+  return index === -1 ? undefined : index + 1;
+}
+
 /** Numbers the attempts in place: the reporter still adds to the last one after the test is recorded. */
 function reindex(attempts: LumynAttempt[]): LumynAttempt[] {
   attempts.forEach((attempt, index) => (attempt.index = index));
   return attempts;
+}
+
+/** Used on a stack, whose first line repeats the message after the name of the error. */
+const HOOK_STOP_IN_STACK =
+  /^((?:[\w$.]+: )?)Test skipped due to failure in hook ""(?:before|after) (?:each|all)" hook for "[\s\S]*?"": /;
+
+/** `baseUrl` of the WebdriverIO config, when the project sets one. */
+function baseUrlOf(runner: RunnerStats): string | undefined {
+  const value = (runner.config as { baseUrl?: unknown } | undefined)?.baseUrl;
+  return typeof value === 'string' && value ? value : undefined;
 }
 
 /**
@@ -143,6 +178,8 @@ export class LumynReporter extends WDIOReporter {
   /** Metadata sent by the runtime API, by test id, over all the attempts of the test. */
   private readonly runtime = new Map<string, LumynRuntimeEvent[]>();
   private specPath = '';
+  /** The text of the spec file, read once, to find the line of each test. */
+  private specSource?: string;
   private relativePath = '';
   private startedAt = Date.now();
 
@@ -178,8 +215,12 @@ export class LumynReporter extends WDIOReporter {
     if (entries) attempt.console = [...(attempt.console ?? []), ...entries];
     if (requests) attempt.requests = [...(attempt.requests ?? []), ...requests];
     for (const shot of screenshots) {
-      const file = this.writer.writeAttachment(Buffer.from(shot.base64, 'base64'), shot.name, 'image/png', this.scope);
-      attempt.screenshots.push({ ...file, takenAt: shot.takenAt });
+      // Taken by the adapter or by `takeScreenshot` (in memory), or saved to a file by `saveScreenshot`.
+      const file =
+        shot.base64 !== undefined
+          ? this.writer.writeAttachment(Buffer.from(shot.base64, 'base64'), shot.name, 'image/png', this.scope)
+          : shot.path && this.writer.copyAttachment(shot.path, this.scope, { name: shot.name });
+      if (file) attempt.screenshots.push({ ...file, takenAt: shot.takenAt });
     }
     if (events.length === 0) return;
     const attachments = collectRuntimeEvents(events).attachments.map((a) =>
@@ -204,6 +245,30 @@ export class LumynReporter extends WDIOReporter {
     }
   }
 
+  /** The error of a failed attempt. One that came from a hook says so, without WebdriverIO's "Test skipped" text. */
+  private errorOf(error: unknown): LumynError {
+    const stop = hookStop(error);
+    if (!stop) return parseWdioError(error, this.specPath, this.rootDir);
+    const raw = error as { name?: string; stack?: string };
+    const parsed = parseWdioError(
+      { name: raw.name, message: stop.cause, stack: raw.stack?.replace(HOOK_STOP_IN_STACK, '$1') },
+      this.specPath,
+      this.rootDir,
+    );
+    return { ...parsed, message: `${parsed.message}\n\n${duringHook(stop.hook)}` };
+  }
+
+  private lineOf(title: string): number | undefined {
+    if (this.specSource === undefined) {
+      try {
+        this.specSource = readFileSync(this.specPath, 'utf8');
+      } catch {
+        this.specSource = '';
+      }
+    }
+    return lineOfTitle(this.specSource, title);
+  }
+
   private attempt(test: TestStats, status: LumynStatus): LumynAttempt {
     const error = test.error ?? test.errors?.[0];
     const attempt: LumynAttempt = {
@@ -211,7 +276,7 @@ export class LumynReporter extends WDIOReporter {
       status,
       startedAt: test.start.getTime(),
       durationMs: test.duration,
-      error: status === 'failed' && error ? parseWdioError(error, this.specPath, this.rootDir) : undefined,
+      error: status === 'failed' && error ? this.errorOf(error) : undefined,
       steps: [],
       screenshots: [],
     };
@@ -226,6 +291,7 @@ export class LumynReporter extends WDIOReporter {
     this.retried.delete(id);
     const titlePath = this.titlePath(test.title);
     const errorLine = attempts.find((attempt) => attempt.error?.codeFrame)?.error?.codeFrame?.line;
+    const line = this.lineOf(test.title) ?? errorLine;
     this.results.set(id, {
       id,
       title: test.title,
@@ -237,7 +303,7 @@ export class LumynReporter extends WDIOReporter {
       tags: extractTags(...titlePath),
       attempts,
       body: test.body ? truncate(test.body) : undefined,
-      location: { file: this.relativePath, line: errorLine },
+      location: { file: this.relativePath, line },
     });
   }
 
@@ -262,7 +328,14 @@ export class LumynReporter extends WDIOReporter {
     this.flush();
   }
 
+  /** True for a test that never started: a hook that ran for another test failed and stopped the suite. */
+  private stoppedByHook(test: TestStats): boolean {
+    const stop = hookStop(test.error ?? test.errors?.[0]);
+    return stop !== undefined && stop.test !== test.title;
+  }
+
   onTestRetry(test: TestStats): void {
+    if (this.stoppedByHook(test)) return;
     const id = this.idOf(test.title);
     this.retried.set(id, [...(this.retried.get(id) ?? []), this.attempt(test, 'failed')]);
   }
@@ -272,7 +345,8 @@ export class LumynReporter extends WDIOReporter {
   }
 
   onTestFail(test: TestStats): void {
-    this.finish(test, 'failed');
+    // WebdriverIO fails the tests a hook stopped. They did not run: the failure belongs to the test of the hook.
+    this.finish(test, this.stoppedByHook(test) ? 'skipped' : 'failed');
   }
 
   // `it.skip`, a test inside `describe.skip` and a test without a body: left out on purpose.
@@ -285,8 +359,8 @@ export class LumynReporter extends WDIOReporter {
   }
 
   /**
-   * A failing `before` or `beforeEach` reaches the tests it stopped as their own failure. A failing `afterEach` or
-   * `after` does not: the test already passed, so the failure of the hook is given to it here.
+   * A failing `before` or `beforeEach` reaches the tests it stopped as their own failure (see `onTestFail`). A
+   * failing `afterEach` or `after` does not: the test already passed, so the failure of the hook is given to it here.
    */
   onHookEnd(hook: HookStats): void {
     const error = hook.error ?? hook.errors?.[0];
@@ -296,10 +370,11 @@ export class LumynReporter extends WDIOReporter {
     const last = test?.attempts.at(-1);
     if (!test || !last || test.status !== 'passed') return;
     last.status = 'failed';
-    last.error = parseWdioError(error, this.specPath, this.rootDir);
+    const parsed = parseWdioError(error, this.specPath, this.rootDir);
+    const kind = /^"(after (?:each|all))"/.exec(hook.title)?.[1] ?? 'after each';
+    last.error = { ...parsed, message: `${parsed.message}\n\n${duringHook(kind)}` };
     test.status = 'failed';
     test.flaky = false;
-    test.location = { file: this.relativePath, line: last.error.codeFrame?.line };
   }
 
   onRunnerEnd(runner: RunnerStats): void {
@@ -342,6 +417,7 @@ export class LumynReporter extends WDIOReporter {
         browser: browser ? { name: browser, version: typeof version === 'string' ? version : undefined } : undefined,
         os: { name: os.platform(), version: os.release() },
         node: process.version,
+        baseUrl: baseUrlOf(runner),
         ci: detectCi(),
         custom: this.settings.environment,
       },

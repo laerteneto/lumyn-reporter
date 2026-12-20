@@ -1,12 +1,12 @@
 {
   "perProject": {
-    "total": 9,
+    "total": 11,
     "passed": 6,
-    "failed": 2,
+    "failed": 3,
     "flaky": 1,
-    "notRun": 1,
+    "notRun": 2,
     "minSteps": 100,
-    "minScreenshots": 7,
+    "minScreenshots": 8,
     "minConsole": 15
   },
   "tests": [
@@ -66,6 +66,18 @@
     {
       "title": "supports single sign-on (not implemented yet)",
       "status": "pending"
+    },
+    {
+      "title": "lists users",
+      "status": "failed",
+      "cause": ["element-after-navigation", "element-missing"],
+      "category": "element",
+      "codeFrame": true,
+      "hooks": ["before each"]
+    },
+    {
+      "title": "removes a user",
+      "status": "skipped"
     }
   ],
   "environmentKeys": ["App version", "Test server"],

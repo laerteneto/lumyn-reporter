@@ -148,7 +148,11 @@ describe('@lumyn/webdriverio', () => {
 
     const [first, second] = results(root).specs[0].tests;
     expect(first).toMatchObject({ status: 'failed', flaky: false });
-    expect(first.attempts[0]).toMatchObject({ status: 'failed', error: { message: 'cleanup exploded' } });
+    expect(first.attempts[0].status).toBe('failed');
+    // The error of the hook, and the sentence the report reads the hook from.
+    expect(first.attempts[0].error?.message).toBe(
+      'cleanup exploded\n\nBecause this error occurred during an `after each` hook, the remaining tests of the suite were skipped.',
+    );
     expect(second.status).toBe('passed');
   });
 

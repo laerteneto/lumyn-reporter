@@ -10,7 +10,9 @@ import { RUNTIME_EVENT } from './shared';
 /** A screenshot taken by the service, kept in memory until the reporter writes it next to the results. */
 export interface PendingScreenshot {
   name: string;
-  base64: string;
+  /** The picture itself, or the file `saveScreenshot` wrote it to. */
+  base64?: string;
+  path?: string;
   takenAt: number;
 }
 
@@ -163,6 +165,10 @@ export class Collector {
   private groups = 0;
   /** The hook that is running, e.g. `before each`. */
   hook?: string;
+  /** The URL of the page of the test, when the browser tells (see `navigated`). */
+  private url?: string;
+  /** Frames of a page: their navigations are not the page's. */
+  private readonly frames = new Set<string>();
   /** While true, commands are not recorded (the adapter's own calls to the browser). */
   muted = false;
 
@@ -176,6 +182,7 @@ export class Collector {
       depth: this.groups > 0 ? this.groups : undefined,
       hook: this.hook,
       startedAt: Date.now(),
+      url: this.url,
     };
     this.steps.push(step);
     return step;
@@ -209,6 +216,28 @@ export class Collector {
     step.durationMs = Date.now() - step.startedAt;
     step.state = error ? 'failed' : 'passed';
     if (error) step.error = shorten(String((error as { message?: unknown }).message ?? error));
+    else this.ownScreenshot(name, args, result);
+  }
+
+  /** A screenshot the test took itself goes into the report too, like the one of a failure. */
+  private ownScreenshot(name: string, args: unknown, result: unknown): void {
+    const first = Array.isArray(args) ? args[0] : undefined;
+    if (name === 'saveScreenshot' && typeof first === 'string') {
+      this.screenshots.push({ name: first.split(/[\\/]/).pop() || 'screenshot.png', path: first, takenAt: Date.now() });
+    } else if (name === 'takeScreenshot' && typeof result === 'string' && result) {
+      this.screenshots.push({ name: 'screenshot.png', base64: result, takenAt: Date.now() });
+    }
+  }
+
+  /** A frame was created inside a page (WebDriver BiDi `browsingContext.contextCreated` with a parent). */
+  frameCreated(event: { context?: string; parent?: string | null } = {}): void {
+    if (event.context && event.parent) this.frames.add(event.context);
+  }
+
+  /** The page went to another URL: a load, a change of `#fragment` or of the history (`pushState`). */
+  navigated(event: { context?: string; url?: string } = {}): void {
+    if (!event.url || (event.context && this.frames.has(event.context))) return;
+    this.url = shorten(event.url, MAX_URL);
   }
 
   assertionStart(info: AssertionInfo = {}): void {

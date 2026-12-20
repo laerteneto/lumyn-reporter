@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.5](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.4...v0.14.5) (2026-12-20)
+
+
+### Bug Fixes
+
+* **webdriverio:** keep what a harder suite showed the report was losing ([#54](https://github.com/laerteneto/lumyn-reporter/issues/54)) ([9aac547](https://github.com/laerteneto/lumyn-reporter/commit/9aac547aea05d690e28169522d0f48e7da71359f))
+
 ## [0.14.4](https://github.com/laerteneto/lumyn-reporter/compare/v0.14.3...v0.14.4) (2026-12-20)
 
 

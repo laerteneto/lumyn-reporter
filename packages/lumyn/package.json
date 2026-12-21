@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@lumyn/schema": "workspace:*",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@rrweb/replay": "2.4.0",
     "tsup": "^9.0.0"
   },

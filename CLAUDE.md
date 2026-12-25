@@ -8,26 +8,27 @@ Lumyn and applies to every task. Repository: <https://github.com/laerteneto/lumy
 
 ## What to read, and when
 
-| When                                      | Read                                                    |
-| ----------------------------------------- | ------------------------------------------------------- |
-| Changing code in a known area             | `docs/pitfalls/<area>.md` (areas below)                 |
-| Changing `packages/report` (the UI)       | `docs/development-notes.md` › Interface details         |
-| Changing a built feature (see below)      | `docs/development-notes.md` › How each feature is built |
-| Changing tests, demos, CI or benchmarks   | `docs/development-notes.md` › Tests, demos and CI       |
-| Changing README images or the table       | `docs/development-notes.md` › README images             |
-| Running `npx impeccable update`           | `docs/development-notes.md` › Impeccable setup          |
-| Picking, planning or delivering a feature | The section of `PLAN.md` that names it                  |
-| Asking why something was decided          | `docs/history.md`                                       |
-| Install, build or local server trouble    | `docs/pitfalls/environment.md`                          |
+| When                                    | Read                                                    |
+| --------------------------------------- | ------------------------------------------------------- |
+| Changing code in a known area           | `docs/pitfalls/<area>.md` (areas below)                 |
+| Changing `packages/report` (the UI)     | `docs/development-notes.md` › Interface details         |
+| Changing a built feature (see below)    | `docs/development-notes.md` › How each feature is built |
+| Changing tests, demos, CI or benchmarks | `docs/development-notes.md` › Tests, demos and CI       |
+| Changing README images or the table     | `docs/development-notes.md` › README images             |
+| Running `npx impeccable update`         | `docs/development-notes.md` › Impeccable setup          |
+| Delivering or changing one feature      | The section of `PLAN.md` that names it                  |
+| Planning, architecture or several areas | `PLAN.md`, whole                                        |
+| Asking why something was decided        | `docs/history.md`                                       |
+| Install, build or local server trouble  | `docs/pitfalls/environment.md`                          |
 
 Pitfall areas: cypress, playwright, replay (rrweb), webdriverio, jest, vitest, adapter-apis, core (failure
 categories, merged reports, `schemaVersion`), history-storage, report, build-and-release, environment. Built
 features: history, failure groups, quality gates, "Copy for AI", the analysis and practice rules, the timeline, the
 replays, the PR comment, quarantine.
 
-**Read `PLAN.md` one section at a time, never whole** (it is long): find the heading with
-`grep -n '^#' PLAN.md`, then read only that range with an offset and a limit. Its 23 features are numbered across
-sections, and each ends with its status (done, a phase, or no date).
+For a change in one area, read the matching files above in full and only the section of `PLAN.md` that names the
+feature. For planning, architecture or a change across several areas, read `PLAN.md` whole. When in doubt, read
+more. Its 23 features are numbered across sections, and each ends with its status (done, a phase, or no date).
 
 ## Rules for every task
 

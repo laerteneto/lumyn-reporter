@@ -72,7 +72,8 @@ Run your tests as usual, then open `lumyn-report/index.html`.
   Jest suites measured (Vitest adds about 0.06 ms per test, WebdriverIO about 10 ms per test, nearly all of it the
   replay), and a report of 5,000 tests is one 16 MB file that
   opens in under half a second. Both come from scripts in this repository (`pnpm bench:overhead`,
-  `pnpm bench:report`); the details are in [PLAN.md](PLAN.md#risks).
+  `pnpm bench:report`); the measurements are in [docs/history.md](docs/history.md#collection-overhead-measurements) and the
+  open risks in [PLAN.md](PLAN.md#risks).
 - Made for GitHub Actions: the report shows the branch, the commit and a link to the build, `lumyn comment` posts a
   summary on the pull request, and the history can live in a branch of your repository. The report reads well on a
   phone too, which is where a pull request link is often opened. Other CI providers aren't

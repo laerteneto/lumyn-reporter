@@ -5,7 +5,7 @@ project's own CI runs them there.
 
 The examples below are for other providers. **None of them has been tested.** They come from each provider's
 documentation and are here as a starting point: you may have to adjust them. Supporting these providers properly is
-on the roadmap for later (see "Other CI providers" in [PLAN.md](../PLAN.md)). If you get one of them working, or find
+on the roadmap for later (see [Other CI providers](../PLAN.md#other-ci-providers) in PLAN.md). If you get one of them working, or find
 a mistake, please open an issue.
 
 ## What works and what doesn't

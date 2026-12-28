@@ -56,8 +56,8 @@
     "@playwright/test": ">=1.42"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@rrweb/record": "2.4.0",
+    "@playwright/test": "1.66.1",
+    "@rrweb/record": "2.4.2",
     "tsup": "^9.0.0"
   },
   "publishConfig": {

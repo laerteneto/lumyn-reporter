@@ -30,7 +30,13 @@ minimumReleaseAgeExclude:
 # Security fixes for transitive dev dependencies (Dependabot alerts) that their parents have not picked up yet.
 # None of them ship in the published packages. Remove an entry once the parent depends on a fixed version.
 overrides:
-  'glob@<14.0.6': ^14.0.6 # via Jest
-  'minimatch@<11.0.8': ^11.0.8 # via Jest and build tooling
+  'glob@<15.0.14': ^15.0.14 # via Jest and WebdriverIO
+  'minimatch@<11.0.25': ^11.0.25 # via Jest and build tooling
   'katex@<0.19.0': ^0.19.0 # via markdownlint (0.18.x was deprecated by its authors)
   'semver@>=7.0.0 <7.8.6': ^7.8.6 # via @cucumber/cucumber, which pins 7.8.5 (the Cucumber demo of WebdriverIO)
+  'js-yaml@>=4.0.0 <4.3.3': ^4.3.3 # via commitlint
+  'ws@>=7.0.0 <7.5.16': ^7.5.16 # via Cypress
+  # via cheerio (WebdriverIO), whose latest version (1.2.0) still asks for the vulnerable majors. domutils is missing on
+  # purpose: version 4 breaks cheerio's selectors (see docs/pitfalls/build-and-release.md).
+  'css-what@<8.1.0': ^8.1.0
+  'parse5@>=7.0.0 <8.1.1': ^8.1.1

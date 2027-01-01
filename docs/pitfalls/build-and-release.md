@@ -33,3 +33,9 @@ Read this before changing the build, the published types, a release, a new packa
   (`gh pr merge <n> --squash --subject "<title>" --body "Release-As: <version>"`). Done for 0.14.2, after the
   note "not published yet" went out in the README of `@lumyn/webdriverio` 0.14.0 and 0.14.1, and for 0.14.4, so
   that each adapter README on npm shows the image of its own framework.
+- **Do not override `domutils` to version 4 while `cheerio` is at 1.2.0 (Jan 2027).** `cheerio` comes with
+  `webdriverio`, only in the demos and as the peer dependency of `@lumyn/webdriverio`. The security alerts of
+  `domutils` ask for 4.1.0, and with it `pnpm audit` is clean but every selector of `cheerio` throws
+  `adapter.isTag is not a function`: `css-select` 5 expects functions that `domutils` 4 no longer exports, and
+  `css-select` 7 no longer exports what `cheerio-select` 2.1.0 imports. `parse5` 8 and `css-what` 8 work and are
+  overridden in `pnpm-workspace.yaml`. Add `domutils` there only once `cheerio` accepts it.
